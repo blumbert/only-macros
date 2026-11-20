@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { fromDayKey, msUntilNextMidnight, todayKey, type DayKey } from './date';
+import { inboxToLog, type InboxEntry } from './inbox';
 import {
   loadLog,
   MAX_NAME,
@@ -139,6 +140,15 @@ export function useLog() {
     });
   }, []);
 
+  /**
+   * Food sent from the owner's laptop (see inbox.ts). Each row keeps the id it
+   * arrived with, so receiving the same one twice changes nothing.
+   */
+  const receive = useCallback((incoming: InboxEntry[]) => {
+    if (!incoming.length) return;
+    setLog((prev) => mergeLogs(prev, inboxToLog(incoming)));
+  }, []);
+
   const remove = useCallback((day: DayKey, id: string) => {
     setLog((prev) => {
       const next = (prev[day] ?? []).filter((e) => e.id !== id);
@@ -163,5 +173,5 @@ export function useLog() {
     [],
   );
 
-  return { log, today, hydrated, add, addOn, setDayTotals, remove, update };
+  return { log, today, hydrated, add, addOn, setDayTotals, remove, update, receive };
 }

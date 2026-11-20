@@ -7,6 +7,13 @@
       "runtimeArgs": ["expo", "start", "--web", "--port", "8082"],
       "port": 8082,
       "autoPort": false
+    },
+    {
+      "name": "worker-local",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server/ai-search/node_modules/wrangler/bin/wrangler.js", "dev", "--config", "server/ai-search/wrangler.jsonc", "--local", "--port", "8787"],
+      "port": 8787,
+      "autoPort": false
     }
   ]
 }

@@ -8,8 +8,18 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "kv_namespaces": [
-    // Monthly search counts and a short entitlement cache.
+    // Monthly search counts, a short entitlement cache, and the owner's
+    // food inbox.
     { "binding": "USAGE", "id": "1ff0071c780240b684ed14838e96a8e5" }
   ],
+  "vars": {
+    // Neither of these is a secret. The public half of the key that signs
+    // food sent from the laptop (scripts/send-food.mjs); the private half is
+    // .keys/inbox-private.pem and never leaves the laptop.
+    "INBOX_PUBLIC_KEY": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE12wDEm+40mqlBIxgaf5dbBBO3qrBwYl04FQGkHHyO0MTQCAfejqjO51aXTHvj6A2V2OWhcb1iY8VYmEqIMZO0Q==",
+    // SHA-256 of the owner's anonymous RevenueCat id: the only phone that may
+    // read the inbox. The id itself isn't written anywhere public.
+    "OWNER_ID_SHA256": "c3c5af489b4324da9bcd64f2d515d9a88c38c5a31bae226eb7cfce6dae10c14a"
+  },
   "observability": { "enabled": false }
 }

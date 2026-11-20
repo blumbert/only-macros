@@ -38,6 +38,7 @@ import { usePremium } from './src/premium/usePremium';
 import { sumDay } from './src/storage';
 import { formatGrams, MACROS, useTheme, type MacroKey } from './src/theme';
 import { useOtaUpdates } from './src/updates';
+import { useInbox } from './src/useInbox';
 import { useLog } from './src/useLog';
 import { KeyboardScrollView } from './src/components/KeyboardDone';
 
@@ -71,9 +72,10 @@ export default function App() {
 function Screen() {
   const { c, isDark } = useTheme();
   const insets = useSafeAreaInsets();
-  const { log, today, add, addOn, setDayTotals, remove, update } = useLog();
+  const { log, today, hydrated, add, addOn, setDayTotals, remove, update, receive } = useLog();
   const foods = useFoods();
   const premium = usePremium();
+  useInbox(hydrated, receive);
 
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [page, setPage] = useState<Page | null>(null);

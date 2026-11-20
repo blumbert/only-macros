@@ -9,6 +9,11 @@
 // Nothing is stored except a per-subscriber monthly count and a short-lived
 // entitlement cache, both keyed by RevenueCat's anonymous app user id. The
 // search text itself is not logged or kept here.
+//
+// It also holds the owner's food inbox (/inbox): food the owner sends from
+// his laptop with scripts/send-food.mjs, signed with a key that never leaves
+// it, waits here until his phone picks it up. Only his phone ever asks; no
+// one else's app contacts the inbox.
 
 import Anthropic from '@anthropic-ai/sdk';
 
@@ -16,6 +21,10 @@ export interface Env {
   ANTHROPIC_API_KEY: string;
   REVENUECAT_SECRET_KEY: string;
   USAGE: KVNamespace;
+  /** Base64 SPKI of the P-256 key that signs inbox entries. */
+  INBOX_PUBLIC_KEY: string;
+  /** Hex SHA-256 of the owner's RevenueCat app user id. */
+  OWNER_ID_SHA256: string;
 }
 
 // Haiku 5.5 matched Opus 5.5 on branded foods (same sources, same numbers)
@@ -167,9 +176,127 @@ async function estimate(env: Env, query: string): Promise<Report | null> {
   return null;
 }
 
+// ---- The owner's food inbox ------------------------------------------------
+
+/** How far a signed request's clock may be from ours. */
+const SIGNATURE_WINDOW_MS = 5 * 60 * 1000;
+/** Food the phone hasn't picked up in this long is dropped. */
+const INBOX_TTL_S = 30 * 24 * 3600;
+const INBOX_PREFIX = 'i:';
+const ENTRY_ID = /^[a-z0-9-]{8,64}$/;
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_GRAMS = 2000;
+const MAX_NAME_LEN = 60;
+
+type InboxEntry = { id: string; day: string; at?: number; c: number; p: number; f: number; name?: string };
+
+const bytes = (b64: string) => Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Whether the caller is the owner's phone, by its RevenueCat id. */
+async function isOwner(request: Request, env: Env): Promise<boolean> {
+  const id = request.headers.get('X-App-User-Id')?.trim();
+  return !!id && (await sha256Hex(id)) === env.OWNER_ID_SHA256;
+}
+
+/**
+ * Whether `body` was signed by the laptop's key: an ECDSA P-256 signature
+ * (raw r||s, base64) over `${time}.${body}`, with `time` close to now so a
+ * captured request can't be replayed later.
+ */
+async function signedByOwner(request: Request, env: Env, body: string): Promise<boolean> {
+  const time = request.headers.get('X-Inbox-Time') ?? '';
+  const signature = request.headers.get('X-Inbox-Signature') ?? '';
+  if (!/^\d{10,16}$/.test(time) || !signature) return false;
+  if (Math.abs(Date.now() - Number(time)) > SIGNATURE_WINDOW_MS) return false;
+  try {
+    const key = await crypto.subtle.importKey(
+      'spki',
+      bytes(env.INBOX_PUBLIC_KEY),
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      false,
+      ['verify'],
+    );
+    return await crypto.subtle.verify(
+      { name: 'ECDSA', hash: 'SHA-256' },
+      key,
+      bytes(signature),
+      new TextEncoder().encode(`${time}.${body}`),
+    );
+  } catch {
+    return false;
+  }
+}
+
+const grams = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_GRAMS;
+
+/** The entry if it's well formed, else null. */
+function toEntry(raw: unknown): InboxEntry | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const e = raw as Record<string, unknown>;
+  if (typeof e.id !== 'string' || !ENTRY_ID.test(e.id)) return null;
+  if (typeof e.day !== 'string' || !DAY_KEY.test(e.day)) return null;
+  if (!grams(e.c) || !grams(e.p) || !grams(e.f)) return null;
+  if ((e.c as number) + (e.p as number) + (e.f as number) <= 0) return null;
+  const entry: InboxEntry = { id: e.id, day: e.day, c: e.c as number, p: e.p as number, f: e.f as number };
+  if (typeof e.at === 'number' && Number.isFinite(e.at) && e.at > 0) entry.at = e.at;
+  const name = typeof e.name === 'string' ? e.name.trim().slice(0, MAX_NAME_LEN) : '';
+  if (name) entry.name = name;
+  return entry;
+}
+
+async function inbox(request: Request, env: Env, path: string): Promise<Response> {
+  // Sending: from the laptop, signed.
+  if (path === '/inbox' && request.method === 'POST') {
+    const body = await request.text();
+    if (!(await signedByOwner(request, env, body))) return json({ error: 'unauthorized' }, 401);
+    let entry: InboxEntry | null = null;
+    try {
+      entry = toEntry(JSON.parse(body));
+    } catch {
+      // Falls through to bad_request.
+    }
+    if (!entry) return json({ error: 'bad_request' }, 400);
+    // The entry rides in the key's metadata, so one list call returns them
+    // all. Sending the same id twice just rewrites it.
+    await env.USAGE.put(INBOX_PREFIX + entry.id, '', { metadata: entry, expirationTtl: INBOX_TTL_S });
+    return json({ ok: true, entry });
+  }
+
+  // Everything else is the phone, and only the owner's. Anyone else gets the
+  // same answer as a path that doesn't exist.
+  if (!(await isOwner(request, env))) return json({ error: 'not_found' }, 404);
+
+  if (path === '/inbox' && request.method === 'GET') {
+    const listed = await env.USAGE.list<InboxEntry>({ prefix: INBOX_PREFIX });
+    const entries = listed.keys.map((k) => toEntry(k.metadata)).filter((e): e is InboxEntry => !!e);
+    return json({ entries });
+  }
+
+  // Picked up: the phone has saved these, so forget them.
+  if (path === '/inbox/ack' && request.method === 'POST') {
+    let ids: string[] = [];
+    try {
+      const body = (await request.json()) as { ids?: unknown };
+      if (Array.isArray(body.ids)) ids = body.ids.filter((id): id is string => typeof id === 'string' && ENTRY_ID.test(id));
+    } catch {
+      return json({ error: 'bad_request' }, 400);
+    }
+    await Promise.all(ids.slice(0, 100).map((id) => env.USAGE.delete(INBOX_PREFIX + id)));
+    return json({ ok: true });
+  }
+
+  return json({ error: 'not_found' }, 404);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === '/inbox' || url.pathname === '/inbox/ack') return inbox(request, env, url.pathname);
     if (url.pathname !== '/search') return json({ error: 'not_found' }, 404);
     if (request.method !== 'POST') return json({ error: 'method' }, 405);
 
