@@ -160,7 +160,7 @@ export function useLog() {
   }, []);
 
   const update = useCallback(
-    (day: DayKey, id: string, values: { c: number; p: number; f: number }) => {
+    (day: DayKey, id: string, values: { c: number; p: number; f: number; name?: string }) => {
       setLog((prev) => {
         const entries = prev[day];
         const index = entries?.findIndex((e) => e.id === id) ?? -1;

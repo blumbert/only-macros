@@ -148,3 +148,10 @@ export type FoodsStore = ReturnType<typeof useFoods>;
 export function servingsName(name: string, servings: number): string {
   return servings === 1 ? name : `${name} ×${Math.round(servings * 100) / 100}`;
 }
+
+/** The other way round: "Clif Bar ×1.5" is 1.5 servings of "Clif Bar", and a plain name is one. */
+export function parseServingsName(name: string): { name: string; servings: number } {
+  const m = /^(.*\S) ×(\d+(?:\.\d+)?)$/.exec(name);
+  const servings = m ? Number(m[2]) : 0;
+  return m && servings > 0 ? { name: m[1], servings } : { name, servings: 1 };
+}
