@@ -20,11 +20,21 @@ type Props = {
   onShow?: () => void;
   /** The close button's label: "Done", or "Close" where nothing gets done. */
   closeLabel?: string;
+  /** Changing it starts the page over at the top, for pages that swap what they show. */
+  contentKey?: string;
   children: ReactNode;
 };
 
 /** A page sheet with a title and a close button, the frame every menu page uses. */
-export function Sheet({ visible, onClose, title, onShow, closeLabel = 'Done', children }: Props) {
+export function Sheet({
+  visible,
+  onClose,
+  title,
+  onShow,
+  closeLabel = 'Done',
+  contentKey,
+  children,
+}: Props) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -51,6 +61,7 @@ export function Sheet({ visible, onClose, title, onShow, closeLabel = 'Done', ch
 
         <View style={styles.flex}>
           <KeyboardScrollView
+            key={contentKey}
             contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"

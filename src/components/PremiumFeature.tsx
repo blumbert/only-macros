@@ -1,0 +1,182 @@
+import { Ionicons } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { useTheme } from '../theme';
+
+export type FeatureKey = 'search' | 'runner';
+
+type Feature = {
+  title: string;
+  icon: ComponentProps<typeof Ionicons>['name'];
+  /** One line under the name in the Premium page's list. */
+  summary: string;
+  /** Opens the feature's own page, under its name. */
+  lede: string;
+  steps: { title: string; body: string }[];
+  notes: string[];
+};
+
+/**
+ * What each Premium feature does, in the words its page uses. Every claim here
+ * should match the app: the search limit and what's sent are the Worker's
+ * (server/ai-search), the fueling numbers are src/fueling/rules.ts.
+ */
+export const FEATURES: Record<FeatureKey, Feature> = {
+  search: {
+    title: 'Smart Search',
+    icon: 'sparkles',
+    summary: 'Describe a meal, get its macros.',
+    lede: 'No label to scan? Say what you ate in your own words and get its macros, from the real nutrition label when there is one.',
+    steps: [
+      {
+        title: 'Describe it',
+        body: 'Type what you had, with the restaurant or brand and the amount if you know them, like “a Chipotle chicken bowl with white rice, black beans and cheese”.',
+      },
+      {
+        title: 'It finds the real numbers',
+        body: 'Smart Search looks up the restaurant’s or brand’s published nutrition on the web. When there’s nothing to find, it estimates from similar products or typical values, and tells you which it did.',
+      },
+      {
+        title: 'Check it and add it',
+        body: 'You see the macros, how they were worked out and links to the sources. Change the servings if you need to, then add it to your day or save it to your foods.',
+      },
+    ],
+    notes: [
+      '60 searches a month. A search that finds nothing doesn’t count.',
+      'A search takes about half a minute, since it reads the web.',
+      'Only what you type is sent. Your log and everything else stay on your phone.',
+    ],
+  },
+  runner: {
+    title: 'Runner fueling',
+    icon: 'footsteps',
+    summary: 'Targets that move with your runs.',
+    lede: 'Calorie and macro targets for every day of your training week, from published sports-nutrition research.',
+    steps: [
+      {
+        title: 'Tell it about you',
+        body: 'Your age, sex, weight, how active your days are and your goal: maintain, lose or recomp. A few health questions let it spot the warning signs of under-fueling.',
+      },
+      {
+        title: 'Add your training',
+        body: 'Enter your weekly mileage, your long run and which days are workouts or rest. Connect Apple Health and your runs and other workouts fill in on their own.',
+      },
+      {
+        title: 'Get targets for each day',
+        body: 'Calories and macros sized to that day. Carbs go up on workout and long-run days and down on rest days, protein stays steady and fat fills in the rest.',
+      },
+      {
+        title: 'See what’s left',
+        body: 'Each day shows its targets next to what you’ve logged, so you know how much more to eat.',
+      },
+    ],
+    notes: [
+      'Losing weight is slow on purpose: a small deficit on rest and easy days only, and none at all if there are signs of under-fueling.',
+      'Tap “How it’s worked out” under a day’s targets to see why they are what they are. The research behind them is listed under Sources.',
+      'Your profile and training stay on this phone. Estimates, not medical advice.',
+    ],
+  },
+};
+
+/** A feature's row in the Premium page's list. Tapping it opens how it works. */
+export function FeatureRow({ feature, onPress, first }: { feature: FeatureKey; onPress: () => void; first: boolean }) {
+  const { c } = useTheme();
+  const f = FEATURES[feature];
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${f.title}. ${f.summary}`}
+      accessibilityHint="Shows how it works"
+      style={({ pressed }) => [
+        styles.row,
+        !first && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: c.border },
+        { opacity: pressed ? 0.6 : 1 },
+      ]}
+    >
+      <Ionicons name={f.icon} size={20} color={c.macro.p} />
+      <View style={styles.rowText}>
+        <Text style={[styles.rowTitle, { color: c.text }]}>{f.title}</Text>
+        <Text style={[styles.rowSummary, { color: c.muted }]}>{f.summary}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={c.faint} />
+    </Pressable>
+  );
+}
+
+/** How a feature works: what it's for, the steps, and the small print. */
+export function FeatureDetail({ feature, onBack }: { feature: FeatureKey; onBack: () => void }) {
+  const { c } = useTheme();
+  const f = FEATURES[feature];
+  return (
+    <>
+      <Pressable onPress={onBack} hitSlop={10} accessibilityRole="button" style={styles.back}>
+        <Ionicons name="chevron-back" size={18} color={c.muted} />
+        <Text style={[styles.backLabel, { color: c.muted }]}>Back</Text>
+      </Pressable>
+
+      <View style={styles.head}>
+        <Ionicons name={f.icon} size={24} color={c.macro.p} />
+        <Text style={[styles.title, { color: c.text }]}>{f.title}</Text>
+      </View>
+      <Text style={[styles.lede, { color: c.muted }]}>{f.lede}</Text>
+
+      <Text style={[styles.section, { color: c.muted }]}>HOW IT WORKS</Text>
+      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+        {f.steps.map((s, i) => (
+          <View key={s.title} style={[styles.step, i > 0 && styles.stepGap]}>
+            <View style={[styles.num, { backgroundColor: c.accent }]}>
+              <Text style={[styles.numLabel, { color: c.onAccent }]}>{i + 1}</Text>
+            </View>
+            <View style={styles.stepText}>
+              <Text style={[styles.stepTitle, { color: c.text }]}>{s.title}</Text>
+              <Text style={[styles.stepBody, { color: c.muted }]}>{s.body}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <Text style={[styles.section, { color: c.muted }]}>GOOD TO KNOW</Text>
+      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+        {f.notes.map((n, i) => (
+          <View key={n} style={[styles.note, i > 0 && styles.noteGap]}>
+            <Text style={[styles.bullet, { color: c.faint }]}>•</Text>
+            <Text style={[styles.noteText, { color: c.muted }]}>{n}</Text>
+          </View>
+        ))}
+      </View>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
+  rowText: { flex: 1 },
+  rowTitle: { fontSize: 15, fontWeight: '700' },
+  rowSummary: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 2 },
+  back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, paddingVertical: 4 },
+  backLabel: { fontSize: 15, fontWeight: '600' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, paddingHorizontal: 4 },
+  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  lede: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 8, paddingHorizontal: 4 },
+  section: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginTop: 22, paddingHorizontal: 4 },
+  card: {
+    marginTop: 8,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  step: { flexDirection: 'row', gap: 12 },
+  stepGap: { marginTop: 16 },
+  num: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  numLabel: { fontSize: 13, fontWeight: '800' },
+  stepText: { flex: 1 },
+  stepTitle: { fontSize: 15, fontWeight: '700' },
+  stepBody: { fontSize: 13, fontWeight: '500', lineHeight: 19, marginTop: 3 },
+  note: { flexDirection: 'row', gap: 8 },
+  noteGap: { marginTop: 10 },
+  bullet: { fontSize: 13, fontWeight: '700', lineHeight: 19 },
+  noteText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 19 },
+});

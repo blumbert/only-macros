@@ -1,8 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../theme';
 import { useTestChannel, versionLabel } from '../updates';
+import { FeatureDetail, FeatureRow, type FeatureKey } from './PremiumFeature';
 import { PremiumOffer } from './PremiumOffer';
 import { Sheet } from './Sheet';
 
@@ -18,55 +19,63 @@ type Props = {
 /**
  * The Premium page: what Premium unlocks, then the plans. Label scanning,
  * saved foods and everything else stay free; existing users keep Runner
- * fueling free too.
+ * fueling free too. Each feature opens its own page on how it works, in
+ * place of the list, with the plans again underneath for anyone not
+ * subscribed.
  */
 export function PaywallSheet({ visible, onClose, premium, managementUrl, onChanged }: Props) {
   const { c } = useTheme();
+  const [detail, setDetail] = useState<FeatureKey | null>(null);
+
+  // Opens on the list each time.
+  useEffect(() => {
+    if (visible) setDetail(null);
+  }, [visible]);
+
+  const offer = (
+    <PremiumOffer
+      visible={visible}
+      premium={premium}
+      managementUrl={managementUrl}
+      onChanged={onChanged}
+      onEntitled={onClose}
+    />
+  );
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Premium" closeLabel="Close">
-      {premium ? (
-        <Text style={[styles.headline, { color: c.text }]}>You’re on Premium</Text>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Premium"
+      closeLabel="Close"
+      contentKey={detail ?? 'list'}
+    >
+      {detail ? (
+        <>
+          <FeatureDetail feature={detail} onBack={() => setDetail(null)} />
+          {premium ? null : offer}
+        </>
       ) : (
         <>
-          <Text style={[styles.eyebrow, { color: c.muted }]}>ONLY MACROS PREMIUM</Text>
-          <Text style={[styles.headline, { color: c.text }]}>Type what you ate.{'\n'}Get the macros.</Text>
+          {premium ? (
+            <Text style={[styles.headline, { color: c.text }]}>You’re on Premium</Text>
+          ) : (
+            <>
+              <Text style={[styles.eyebrow, { color: c.muted }]}>ONLY MACROS PREMIUM</Text>
+              <Text style={[styles.headline, { color: c.text }]}>Type what you ate.{'\n'}Get the macros.</Text>
+            </>
+          )}
+
+          <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <FeatureRow feature="search" first onPress={() => setDetail('search')} />
+            <FeatureRow feature="runner" first={false} onPress={() => setDetail('runner')} />
+          </View>
+
+          {offer}
+
+          <VersionLine />
         </>
       )}
-
-      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <View style={styles.perk}>
-          <Ionicons name="sparkles" size={20} color={c.macro.p} style={styles.perkIcon} />
-          <View style={styles.perkText}>
-            <Text style={[styles.perkTitle, { color: c.text }]}>Smart Search</Text>
-            <Text style={[styles.perkBody, { color: c.muted }]}>
-              Describe anything you ate in your own words, a restaurant meal, a brand or something
-              homemade, and AI finds its macros, from the real nutrition label when it can. 60
-              searches a month.
-            </Text>
-          </View>
-        </View>
-        <View style={[styles.perk, styles.perkGap]}>
-          <Ionicons name="footsteps" size={20} color={c.macro.p} style={styles.perkIcon} />
-          <View style={styles.perkText}>
-            <Text style={[styles.perkTitle, { color: c.text }]}>Runner fueling</Text>
-            <Text style={[styles.perkBody, { color: c.muted }]}>
-              Daily calorie and macro targets that move with your training, with your runs filled
-              in from Apple Health.
-            </Text>
-          </View>
-        </View>
-      </View>
-
-      <PremiumOffer
-        visible={visible}
-        premium={premium}
-        managementUrl={managementUrl}
-        onChanged={onChanged}
-        onEntitled={onClose}
-      />
-
-      <VersionLine />
     </Sheet>
   );
 }
@@ -110,13 +119,6 @@ const styles = StyleSheet.create({
     marginTop: 14,
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    overflow: 'hidden',
   },
-  perk: { flexDirection: 'row', gap: 12 },
-  perkGap: { marginTop: 16 },
-  perkIcon: { marginTop: 1 },
-  perkText: { flex: 1 },
-  perkTitle: { fontSize: 15, fontWeight: '700' },
-  perkBody: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 3 },
 });
