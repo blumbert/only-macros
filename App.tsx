@@ -289,7 +289,7 @@ function Screen() {
             ))}
           </View>
 
-          <View style={styles.savedFood}>
+          <View style={[styles.savedFood, !picked && styles.quickRow]}>
             <SavedFoodBar
               picked={picked?.food ?? null}
               servings={picked?.servings ?? '1'}
@@ -300,6 +300,24 @@ function Screen() {
               onServingsChange={changeServings}
               onClear={clearPicked}
             />
+            {/* A picked food fills the row with its name and servings, so the
+                link steps aside until it's added or cleared. */}
+            {!picked ? (
+              <Pressable
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setPage(searchUnlocked ? 'search' : 'premium');
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Smart Search"
+                style={({ pressed }) => [styles.searchLink, { opacity: pressed ? 0.6 : 1 }]}
+              >
+                <Ionicons name="sparkles-outline" size={15} color={c.muted} />
+                <Text style={[styles.searchLabel, { color: c.muted }]}>Smart Search</Text>
+                <Ionicons name="chevron-forward" size={13} color={c.faint} />
+              </Pressable>
+            ) : null}
           </View>
 
           <Pressable
@@ -432,6 +450,10 @@ const styles = StyleSheet.create({
   field: { flex: 1 },
   fieldGap: { marginRight: 10 },
   savedFood: { marginTop: 10 },
+  quickRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // Matches the Saved food button beside it.
+  searchLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 4 },
+  searchLabel: { fontSize: 14, fontWeight: '600' },
   addButton: {
     marginTop: 12,
     height: 54,
