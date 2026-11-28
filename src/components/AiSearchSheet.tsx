@@ -5,9 +5,11 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'r
 import type { DayKey } from '../date';
 import type { FoodsStore } from '../foods';
 import { aiSearch, type AiReport } from '../premium/aiSearch';
+import { EXAMPLE_QUERY, EXAMPLE_REPORT } from '../premium/example';
 import type { Totals } from '../storage';
-import { useTheme } from '../theme';
+import { formatGrams, formatNumber, useTheme } from '../theme';
 import { entryStyles, FoodEntryForm, type Prefill } from './FoodEntryForm';
+import { PremiumOffer } from './PremiumOffer';
 import { Sheet } from './Sheet';
 import { DoneTextInput } from './DoneTextInput';
 
@@ -17,8 +19,15 @@ type Props = {
   today: DayKey;
   onAdd: (day: DayKey, values: Totals, name?: string) => void;
   foods: FoodsStore;
-  /** Opens the paywall, when the subscription turns out to have lapsed. */
+  /** Re-reads the subscription, when a search finds it has lapsed. */
   onNeedPremium: () => void;
+  /**
+   * Not subscribed: the page shows a real example search and what it filled
+   * in, with the plans underneath, instead of searching.
+   */
+  locked: boolean;
+  /** Re-read the subscription after a purchase or restore made here. */
+  onChanged: () => void;
 };
 
 const BASIS: Record<AiReport['basis'], string> = {
@@ -34,7 +43,16 @@ const MAX_QUERY = 200;
  * macros, from the real label when it can find one. The answer fills the same
  * editable form as a scanned label, so a wrong guess is easy to fix.
  */
-export function AiSearchSheet({ visible, onClose, today, onAdd, foods, onNeedPremium }: Props) {
+export function AiSearchSheet({
+  visible,
+  onClose,
+  today,
+  onAdd,
+  foods,
+  onNeedPremium,
+  locked,
+  onChanged,
+}: Props) {
   const { c } = useTheme();
   const [opened, setOpened] = useState(0);
   const [query, setQuery] = useState('');
@@ -88,6 +106,14 @@ export function AiSearchSheet({ visible, onClose, today, onAdd, foods, onNeedPre
     setReport(null);
     setPrefill(null);
   }, [visible]);
+
+  if (locked) {
+    return (
+      <Sheet visible={visible} onClose={onClose} title="Smart Search" closeLabel="Close">
+        <LockedSearch key={opened} visible={visible} onChanged={onChanged} />
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet visible={visible} onClose={onClose} title="Smart Search">
@@ -188,7 +214,143 @@ export function AiSearchSheet({ visible, onClose, today, onAdd, foods, onNeedPre
   );
 }
 
+/**
+ * Smart Search for someone not subscribed: the same page, showing one real
+ * search and what it found, so it's plain what Premium gets you. Typing works,
+ * but searching points to the plans underneath instead of calling the server.
+ */
+function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () => void }) {
+  const { c } = useTheme();
+  const [query, setQuery] = useState(EXAMPLE_QUERY);
+  const [nudged, setNudged] = useState(false);
+  const r = EXAMPLE_REPORT;
+  const per = r.per_serving;
+
+  return (
+    <>
+      <Text style={[styles.lockedEyebrow, { color: c.muted }]}>PREMIUM</Text>
+      <Text style={[styles.lockedHeadline, { color: c.text }]}>Type what you ate.{'\n'}Get the macros.</Text>
+      <Text style={[styles.lockedIntro, { color: c.muted }]}>
+        Describe any food in your own words, a restaurant meal, a brand or something homemade, and
+        Smart Search looks up its macros, from the real nutrition label when it can find one.
+      </Text>
+
+      <View style={[entryStyles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+        <View style={styles.searchRow}>
+          <DoneTextInput
+            value={query}
+            onChangeText={(t) => {
+              setQuery(t.slice(0, MAX_QUERY));
+              setNudged(false);
+            }}
+            placeholder="What did you eat?"
+            placeholderTextColor={c.faint}
+            selectionColor={c.text}
+            multiline
+            blurOnSubmit
+            returnKeyType="search"
+            onSubmitEditing={() => setNudged(true)}
+            accessibilityLabel="Describe what you ate"
+            // Room for the whole example: the web never grows a multiline field to fit.
+            style={[
+              styles.input,
+              styles.exampleInput,
+              { color: c.text, backgroundColor: c.surfaceAlt, borderColor: c.border },
+            ]}
+          />
+          <Pressable
+            onPress={() => setNudged(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Search"
+            style={({ pressed }) => [styles.go, { backgroundColor: c.accent, opacity: pressed ? 0.75 : 1 }]}
+          >
+            <Ionicons name="sparkles" size={20} color={c.onAccent} />
+          </Pressable>
+        </View>
+
+        {nudged ? (
+          <View style={styles.status}>
+            <Ionicons name="lock-closed-outline" size={15} color={c.macro.p} />
+            <Text style={[styles.statusText, { color: c.text }]}>
+              Smart Search comes with Premium. Subscribe below to look up your own food.
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.result}>
+          <View style={[styles.exampleTag, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
+            <Text style={[styles.exampleTagText, { color: c.muted }]}>EXAMPLE SEARCH</Text>
+          </View>
+          <Text style={[styles.basis, { color: c.text }]}>{BASIS[r.basis]}</Text>
+          <Text style={[styles.statusText, { color: c.muted }]}>{r.explanation}</Text>
+          {r.sources.map((s) => (
+            <Text
+              key={s.url}
+              onPress={() => void Linking.openURL(s.url)}
+              accessibilityRole="link"
+              numberOfLines={1}
+              style={[styles.source, { color: c.muted }]}
+            >
+              {s.title}
+            </Text>
+          ))}
+        </View>
+      </View>
+
+      <View style={[entryStyles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+        <Text style={[entryStyles.eyebrow, { color: c.muted }]}>
+          WHAT IT FILLS IN · {r.serving_size.toUpperCase()}
+        </Text>
+        <Text style={[styles.foodName, { color: c.text }]}>{r.food_name}</Text>
+        <View style={styles.totalRow}>
+          <Text style={[styles.totalMacros, { color: c.text }]}>
+            <Text style={{ color: c.macro.c }}>{formatGrams(per.carbs_g)}C</Text>{'  '}
+            <Text style={{ color: c.macro.p }}>{formatGrams(per.protein_g)}P</Text>{'  '}
+            <Text style={{ color: c.macro.f }}>{formatGrams(per.fat_g)}F</Text>
+          </Text>
+          <Text style={[styles.totalKcal, { color: c.text }]}>
+            {formatNumber(per.calories)}
+            <Text style={[styles.unit, { color: c.faint }]}> kcal</Text>
+          </Text>
+        </View>
+        <Text style={[entryStyles.hint, { color: c.faint }]}>
+          Ready to check and add to your day, or save to your foods.
+        </Text>
+      </View>
+
+      <View style={styles.alsoRow}>
+        <Ionicons name="footsteps-outline" size={15} color={c.muted} />
+        <Text style={[styles.alsoText, { color: c.muted }]}>
+          Premium also includes Runner fueling: daily targets that move with your training.
+        </Text>
+      </View>
+
+      <PremiumOffer visible={visible} premium={false} managementUrl={null} onChanged={onChanged} />
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
+  lockedEyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginTop: 4, paddingHorizontal: 4 },
+  lockedHeadline: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
+  lockedIntro: { fontSize: 14, fontWeight: '500', lineHeight: 20, marginTop: 8, paddingHorizontal: 4 },
+  exampleTag: {
+    alignSelf: 'flex-start',
+    borderRadius: 6,
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    marginBottom: 4,
+  },
+  exampleTagText: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  exampleInput: { minHeight: 88 },
+  foodName: { fontSize: 16, fontWeight: '700', marginTop: 8 },
+  totalRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 6 },
+  totalMacros: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  totalKcal: { fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  unit: { fontSize: 12, fontWeight: '600' },
+  alsoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 16, paddingHorizontal: 4 },
+  alsoText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 18 },
   searchRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   input: {
     flex: 1,

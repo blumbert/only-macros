@@ -149,8 +149,9 @@ function Screen() {
     );
   };
 
-  // Premium pages open the paywall instead until they're unlocked. Runner
-  // fueling stays open to everyone who had it before Premium.
+  // Runner fueling opens the paywall instead until it's unlocked, and stays
+  // open to everyone who had it before Premium. Smart Search always opens its
+  // own page, which shows a locked example to anyone not subscribed.
   const searchUnlocked = premium.premium;
   const runnerUnlocked = premium.premium || premium.grandfathered;
   const menuItems: MenuItem[] = [
@@ -163,7 +164,7 @@ function Screen() {
       label: 'Smart Search',
       icon: 'sparkles-outline',
       badge: searchUnlocked ? undefined : 'Premium',
-      onPress: () => setPage(searchUnlocked ? 'search' : 'premium'),
+      onPress: () => setPage('search'),
     },
     {
       key: 'premium',
@@ -306,7 +307,7 @@ function Screen() {
               <Pressable
                 onPress={() => {
                   Keyboard.dismiss();
-                  setPage(searchUnlocked ? 'search' : 'premium');
+                  setPage('search');
                 }}
                 hitSlop={8}
                 accessibilityRole="button"
@@ -399,6 +400,8 @@ function Screen() {
         onAdd={addOn}
         foods={foods}
         onNeedPremium={premium.refresh}
+        locked={!searchUnlocked}
+        onChanged={premium.refresh}
       />
 
       <PaywallSheet
