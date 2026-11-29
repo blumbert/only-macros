@@ -57,14 +57,9 @@ export function PaywallSheet({ visible, onClose, premium, managementUrl, onChang
         </>
       ) : (
         <>
-          {premium ? (
-            <Text style={[styles.headline, { color: c.text }]}>You’re on Premium</Text>
-          ) : (
-            <>
-              <Text style={[styles.eyebrow, { color: c.muted }]}>ONLY MACROS PREMIUM</Text>
-              <Text style={[styles.headline, { color: c.text }]}>Type what you ate.{'\n'}Get the macros.</Text>
-            </>
-          )}
+          <Text style={[styles.headline, { color: c.text }]}>
+            {premium ? 'You’re on Premium' : 'Only Macros Premium'}
+          </Text>
 
           <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
             <FeatureRow feature="search" first onPress={() => setDetail('search')} />
@@ -113,7 +108,6 @@ function VersionLine() {
 
 const styles = StyleSheet.create({
   version: { fontSize: 11, fontWeight: '500', textAlign: 'center', marginTop: 14 },
-  eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginTop: 4, paddingHorizontal: 4 },
   headline: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
   card: {
     marginTop: 14,

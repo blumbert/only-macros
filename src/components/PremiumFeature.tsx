@@ -1,8 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ComponentType } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../theme';
+import {
+  RunnerLeftShot,
+  RunnerProfileShot,
+  RunnerTargetsShot,
+  RunnerTrainingShot,
+  SearchAddShot,
+  SearchDescribeShot,
+  SearchFindShot,
+} from './FeatureShots';
 
 export type FeatureKey = 'search' | 'runner';
 
@@ -13,7 +22,8 @@ type Feature = {
   summary: string;
   /** Opens the feature's own page, under its name. */
   lede: string;
-  steps: { title: string; body: string }[];
+  /** Each step with a small picture of that part of the app. */
+  steps: { title: string; body: string; Shot: ComponentType }[];
   notes: string[];
 };
 
@@ -31,15 +41,18 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     steps: [
       {
         title: 'Describe it',
-        body: 'Type what you had, with the restaurant or brand and the amount if you know them, like “a Chipotle chicken bowl with white rice, black beans and cheese”.',
+        body: 'Type what you had in your own words, with the restaurant or brand and the amount if you know them.',
+        Shot: SearchDescribeShot,
       },
       {
         title: 'It finds the real numbers',
         body: 'Smart Search looks up the restaurant’s or brand’s published nutrition on the web. When there’s nothing to find, it estimates from similar products or typical values, and tells you which it did.',
+        Shot: SearchFindShot,
       },
       {
         title: 'Check it and add it',
         body: 'You see the macros, how they were worked out and links to the sources. Change the servings if you need to, then add it to your day or save it to your foods.',
+        Shot: SearchAddShot,
       },
     ],
     notes: [
@@ -57,18 +70,22 @@ export const FEATURES: Record<FeatureKey, Feature> = {
       {
         title: 'Tell it about you',
         body: 'Your age, sex, weight, how active your days are and your goal: maintain, lose or recomp. A few health questions let it spot the warning signs of under-fueling.',
+        Shot: RunnerProfileShot,
       },
       {
         title: 'Add your training',
         body: 'Enter your weekly mileage, your long run and which days are workouts or rest. Connect Apple Health and your runs and other workouts fill in on their own.',
+        Shot: RunnerTrainingShot,
       },
       {
         title: 'Get targets for each day',
         body: 'Calories and macros sized to that day. Carbs go up on workout and long-run days and down on rest days, protein stays steady and fat fills in the rest.',
+        Shot: RunnerTargetsShot,
       },
       {
         title: 'See what’s left',
         body: 'Each day shows its targets next to what you’ve logged, so you know how much more to eat.',
+        Shot: RunnerLeftShot,
       },
     ],
     notes: [
@@ -132,6 +149,7 @@ export function FeatureDetail({ feature, onBack }: { feature: FeatureKey; onBack
             <View style={styles.stepText}>
               <Text style={[styles.stepTitle, { color: c.text }]}>{s.title}</Text>
               <Text style={[styles.stepBody, { color: c.muted }]}>{s.body}</Text>
+              <s.Shot />
             </View>
           </View>
         ))}

@@ -30,7 +30,7 @@ type Props = {
   onChanged: () => void;
 };
 
-const BASIS: Record<AiReport['basis'], string> = {
+export const BASIS: Record<AiReport['basis'], string> = {
   product_label: 'From the product’s own nutrition label',
   similar_products: 'Estimated from similar products',
   general_knowledge: 'Estimated from typical values',
