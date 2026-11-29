@@ -34,6 +34,7 @@ import { servingsName, useFoods, type Food } from './src/foods';
 import { buzzLight, buzzSuccess } from './src/haptics';
 import { parseMacroInput, sanitizeMacroInput } from './src/macroInput';
 import { scale } from './src/nutrition/parseLabel';
+import { cheapestPerMonth, getPlans } from './src/premium/purchases';
 import { usePremium } from './src/premium/usePremium';
 import { sumDay } from './src/storage';
 import { formatGrams, MACROS, useTheme, type MacroKey } from './src/theme';
@@ -159,6 +160,22 @@ function Screen() {
   // own page, which shows a locked example to anyone not subscribed.
   const searchUnlocked = premium.premium;
   const runnerUnlocked = premium.premium || premium.grandfathered;
+
+  // The lowest a plan comes to per month, for the menu's See plans row, from
+  // the store so it's in each person's own currency. Fetched up front so the
+  // menu doesn't change size when it arrives.
+  const [fromPrice, setFromPrice] = useState<string | null>(null);
+  useEffect(() => {
+    if (premium.premium) return;
+    let alive = true;
+    void getPlans().then(({ plans }) => {
+      if (alive) setFromPrice(cheapestPerMonth(plans));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [premium.premium]);
+
   const menuItems: MenuItem[] = [
     // Scanning a label and Runner fueling are here as well as beside the menu.
     { key: 'calendar', label: 'Calendar', icon: 'calendar-outline', onPress: () => setPage('calendar') },
@@ -182,6 +199,7 @@ function Screen() {
       key: 'premium',
       label: premium.premium ? 'Your subscription' : 'See plans',
       icon: premium.premium ? 'star' : 'star-outline',
+      detail: !premium.premium && fromPrice ? `from ${fromPrice}/mo` : undefined,
       onPress: () => setPage('premium'),
     },
   ];

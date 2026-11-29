@@ -26,6 +26,10 @@ export type Plan = {
   period: string | null;
   /** The plan to preselect: the yearly one. */
   recommended: boolean;
+  /** What it comes to per month, from the store: a year's price over 12. */
+  perMonth: number | null;
+  /** The same, formatted by the store for this person's currency. */
+  perMonthString: string | null;
 };
 
 export type PurchaseResult =
@@ -98,7 +102,22 @@ const toPlan = (p: PurchasesPackage, recommended: boolean): Plan => ({
   priceString: p.product.priceString,
   period: humanizePeriod(p.product.subscriptionPeriod),
   recommended,
+  perMonth: p.product.pricePerMonth ?? null,
+  perMonthString: p.product.pricePerMonthString ?? null,
 });
+
+/**
+ * The lowest any plan comes to per month, as the store formats it, e.g.
+ * "$2.50" for $29.99 a year. Null when the store hasn't given one.
+ */
+export function cheapestPerMonth(plans: Plan[]): string | null {
+  let best: Plan | null = null;
+  for (const p of plans) {
+    if (p.perMonth === null || !p.perMonthString) continue;
+    if (!best || p.perMonth < (best.perMonth as number)) best = p;
+  }
+  return best?.perMonthString ?? null;
+}
 
 const RANK: Partial<Record<PACKAGE_TYPE, number>> = {
   [PACKAGE_TYPE.WEEKLY]: 0,

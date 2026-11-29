@@ -10,6 +10,8 @@ export type MenuItem = {
   icon: React.ComponentProps<typeof Ionicons>['name'];
   /** Starts a new group under this heading, e.g. "PREMIUM". */
   group?: string;
+  /** Quieter text at the end of the row, e.g. a starting price. */
+  detail?: string;
   onPress: () => void;
 };
 
@@ -100,6 +102,9 @@ export function AppMenu({
             >
               <Ionicons name={item.icon} size={20} color={c.text} />
               <Text style={[styles.label, { color: c.text }]}>{item.label}</Text>
+              {item.detail ? (
+                <Text style={[styles.detail, { color: c.muted }]}>{item.detail}</Text>
+              ) : null}
             </Pressable>
           </Fragment>
         ))}
@@ -132,6 +137,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   label: { fontSize: 16, fontWeight: '600' },
+  detail: { marginLeft: 'auto', paddingLeft: 12, fontSize: 13, fontWeight: '600' },
   groupHead: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, borderBottomWidth: StyleSheet.hairlineWidth },
   groupHeadBorder: { borderTopWidth: StyleSheet.hairlineWidth },
   groupTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
