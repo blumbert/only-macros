@@ -3,6 +3,8 @@
 // but the description and RevenueCat's anonymous id leaves the phone.
 
 import { AI_SEARCH_URL } from '../links';
+import { EXAMPLE_REPORT } from './example';
+import { previewUnlocked } from './preview';
 import { appUserId } from './purchases';
 
 export type AiReport = {
@@ -27,6 +29,12 @@ export const aiSearchAvailable = () => !!AI_SEARCH_URL;
 const round1 = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.round(n * 10) / 10 : 0);
 
 export async function aiSearch(query: string): Promise<AiSearchResult> {
+  // The local web preview answers with the built-in example and never calls
+  // the server (see preview.ts).
+  if (previewUnlocked) {
+    await new Promise((r) => setTimeout(r, 1200));
+    return { ok: true, report: EXAMPLE_REPORT, used: 1, limit: 60 };
+  }
   if (!AI_SEARCH_URL) {
     return { ok: false, reason: 'unavailable', message: 'Smart Search isn’t set up in this build yet.' };
   }

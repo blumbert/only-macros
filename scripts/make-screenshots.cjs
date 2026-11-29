@@ -22,7 +22,9 @@ const load = (m) => require(require.resolve(m, DEPS ? { paths: [DEPS] } : undefi
 const puppeteer = load('puppeteer-core');
 const sharp = load('sharp');
 
-const APP_URL = process.env.SHOT_URL || 'http://localhost:8082';
+// ?premium=1 unlocks Premium in the dev web build (src/premium/preview.ts), and
+// makes Smart Search answer with the app's built-in example, never the server.
+const APP_URL = process.env.SHOT_URL || 'http://localhost:8082/?premium=1';
 const BROWSER =
   process.env.SHOT_BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const OUT = path.resolve(process.argv[2] || 'store-screenshots');
@@ -38,6 +40,8 @@ const PHONE = { width: 393, height: 852, statusBar: 54 };
 // Accent colours are the app's own macro colours (dark theme).
 const ACCENT = { c: '#FFB020', p: '#5B9BFF', f: '#B98BFF' };
 
+// Smart Search and Runner fueling need Premium, and their captions say so:
+// Guideline 2.3.2 wants anything shown that costs extra to be marked as such.
 const SHOTS = [
   {
     file: '1-log',
@@ -46,28 +50,34 @@ const SHOTS = [
     sub: 'Type carbs, protein and fat, or pick a saved food. No ads, no account.',
   },
   {
-    file: '2-scan',
+    file: '2-search',
     accent: ACCENT.p,
+    title: 'Describe it. <em>Get the macros.</em>',
+    sub: 'With Premium, type any meal and get its macros, from the real label when there is one.',
+  },
+  {
+    file: '3-scan',
+    accent: ACCENT.f,
     title: 'Snap a label. <em>Done.</em>',
     sub: 'Servings are multiplied for you, and the label is read right on your phone.',
   },
   {
-    file: '3-foods',
-    accent: ACCENT.f,
+    file: '4-foods',
+    accent: ACCENT.c,
     title: 'Your usual foods, <em>two taps</em> away',
     sub: 'Save them once. Then pick one, set the servings, add.',
   },
   {
-    file: '4-calendar',
-    accent: ACCENT.c,
+    file: '5-calendar',
+    accent: ACCENT.p,
     title: 'Every day <em>at a glance</em>',
     sub: 'Macros and calories for the whole month. Missed a day? Fix it later.',
   },
   {
-    file: '5-runner',
-    accent: ACCENT.p,
+    file: '6-runner',
+    accent: ACCENT.f,
     title: 'Fuel the <em>miles</em> you run',
-    sub: 'Daily targets that move with your training, from sports-nutrition research.',
+    sub: 'With Premium: daily targets that move with your training, from sports-nutrition research.',
   },
 ];
 
@@ -100,7 +110,8 @@ function beforeApp(lines) {
   window.__set = (label, value) => {
     const el = [...document.querySelectorAll(`[aria-label="${label}"]`)].pop();
     if (!el) throw new Error('no field ' + label);
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value);
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
+    Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(el, value);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   };
   // Icons are font glyphs in the private-use range, so a button's text is
@@ -175,23 +186,32 @@ function seed() {
     { id: 'f8', name: 'Peanut butter', c: 7, p: 7, f: 16, serving: '2 tbsp (32g)' },
   ];
 
-  const sunday = new Date(today);
-  sunday.setDate(sunday.getDate() - sunday.getDay());
-  const lastSunday = new Date(sunday);
-  lastSunday.setDate(lastSunday.getDate() - 7);
+  // Training weeks run Monday to Sunday.
+  const monday = new Date(today);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const lastMonday = new Date(monday);
+  lastMonday.setDate(lastMonday.getDate() - 7);
+  // Today is a workout day whichever weekday this runs on, to match the 5 mi
+  // set for it below: it trades places with the week's first workout.
+  const days = ['easy', 'workout', 'easy', 'workout', 'rest', 'long', 'rest'];
+  const todayIndex = (today.getDay() + 6) % 7;
+  if (days[todayIndex] !== 'workout') {
+    const swap = days.indexOf('workout');
+    [days[swap], days[todayIndex]] = [days[todayIndex], 'workout'];
+  }
   const week = {
     km: 32 * 1.609344,
     longRunKm: 12 * 1.609344,
-    days: ['rest', 'easy', 'workout', 'easy', 'workout', 'rest', 'long'],
+    days,
     // Cross-training planned on two days, so This week shows it filled in.
-    xt: { min: [0, 45, 0, 0, 30, 0, 0], effort: [5, 5, 5, 5, 6, 5, 5] },
+    xt: { min: [45, 0, 0, 30, 0, 0, 0], effort: [5, 5, 5, 6, 5, 5, 5] },
   };
   const runner = {
     // On their feet all day: a desk job at maintenance lands just under the
     // "adequate" energy availability line and shows a warning.
     profile: { sex: 'male', age: 32, weightKg: 72, lifestyle: 'onFeet', goal: 'maintain', bone: 'none', boneLongLayoff: false, cycle: 'notApplicable' },
     units: 'imperial',
-    weeks: { [key(lastSunday)]: week, [key(sunday)]: week },
+    weeks: { [key(lastMonday)]: week, [key(monday)]: week },
     // Today's run and cross-training set by hand, so they show as picked (white).
     dayKm: { [key(today)]: 5 * 1.609344 },
     dayXt: { [key(today)]: { min: 45, effort: 5 } },
@@ -200,6 +220,9 @@ function seed() {
   localStorage.setItem('macrotracker.log.v1', JSON.stringify(log));
   localStorage.setItem('macrotracker.foods.v1', JSON.stringify(foods));
   localStorage.setItem('macrotracker.runner.v1', JSON.stringify(runner));
+  // A fresh runner, not one moved from Sunday weeks: no "weeks now start on
+  // Monday" note, which on the web is a blocking alert().
+  localStorage.setItem('macrotracker.notice.mondayWeeks.v2', 'seen');
 }
 
 /**
@@ -216,7 +239,7 @@ async function iosFont() {
     document.head.appendChild(link);
     await new Promise((r) => (link.onload = r));
   }
-  for (const el of document.querySelectorAll('div, span, input')) {
+  for (const el of document.querySelectorAll('div, span, input, textarea')) {
     if (!/ionicons/i.test(getComputedStyle(el).fontFamily)) el.style.fontFamily = 'Inter, sans-serif';
   }
   await document.fonts.ready;
@@ -321,6 +344,25 @@ async function main() {
       await __wait(300);
     });
 
+    // Smart Search from the menu (the main screen's link hides while a saved
+    // food is picked). The preview answers with the app's built-in example.
+    screens['2-search'] = await captureApp(page, async () => {
+      await __menu('Smart Search');
+      __set('Describe what you ate', 'Chipotle chicken bowl with white rice, black beans, mild salsa and cheese');
+      await __wait(200);
+      __press('[aria-label="Search"]');
+      for (let i = 0; i < 60; i++) {
+        if (document.querySelector('[aria-label="Per serving Carbs in grams"]')?.value === '67') break;
+        await __wait(100);
+      }
+      await __wait(400);
+      // An iPhone grows the field to fit what's typed; the web never does.
+      const box = [...document.querySelectorAll('[aria-label="Describe what you ate"]')].pop();
+      box.style.height = `${box.scrollHeight + 2}px`;
+      await __wait(200);
+    });
+    await page.evaluate(async () => { __press('Done'); await __wait(700); });
+
     // Scan a label is the button beside the menu; it opens the camera first.
     await page.evaluate(async () => {
       __press('[aria-label="Scan a label"]');
@@ -338,7 +380,7 @@ async function main() {
       () => document.querySelector('[aria-label="Per serving Carbs in grams"]')?.value === '37',
     );
     await page.evaluate(() => __wait(300));
-    screens['2-scan'] = await captureApp(page, async () => {
+    screens['3-scan'] = await captureApp(page, async () => {
       __press('[aria-label="One more serving"]');
       await __wait(200);
       __press('[aria-label="One more serving"]');
@@ -349,14 +391,14 @@ async function main() {
     });
 
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
-    screens['3-foods'] = await captureApp(page, () => __menu('Saved foods'));
+    screens['4-foods'] = await captureApp(page, () => __menu('Saved foods'));
 
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
-    screens['4-calendar'] = await captureApp(page, () => __menu('Calendar'));
+    screens['5-calendar'] = await captureApp(page, () => __menu('Calendar'));
 
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
     // Runner fueling is the footsteps button beside the menu.
-    screens['5-runner'] = await captureApp(page, async () => {
+    screens['6-runner'] = await captureApp(page, async () => {
       __press('[aria-label="Runner fueling"]');
       await __wait(1200);
       // The sample day's numbers are hand-set (the web preview has no Apple
@@ -375,6 +417,8 @@ async function main() {
     for (const size of SIZES) {
       const dir = path.join(OUT, size.name);
       fs.mkdirSync(dir, { recursive: true });
+      // Last run's set goes first, so a renamed or dropped shot can't linger.
+      for (const f of fs.readdirSync(dir)) if (f.endsWith('.png')) fs.rmSync(path.join(dir, f));
       await framer.setViewport({ width: size.width / 3, height: size.height / 3, deviceScaleFactor: 3 });
       for (const shot of SHOTS) {
         await framer.setContent(frameHtml(shot, screens[shot.file], size), {
