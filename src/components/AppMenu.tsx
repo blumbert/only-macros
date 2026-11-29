@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useTheme } from '../theme';
@@ -10,6 +10,8 @@ export type MenuItem = {
   icon: React.ComponentProps<typeof Ionicons>['name'];
   /** A small tag at the end of the row, e.g. "Premium" on a locked page. */
   badge?: string;
+  /** Starts a new group, set off from the rows above by a thicker divider. */
+  startsGroup?: boolean;
   onPress: () => void;
 };
 
@@ -72,27 +74,32 @@ export function AppMenu({
       >
         <View style={[styles.inner, { backgroundColor: c.surface, borderColor: c.border }]}>
         {items.map((item, i) => (
-          <Pressable
-            key={item.key}
-            onPress={() => {
-              onClose();
-              item.onPress();
-            }}
-            accessibilityRole="menuitem"
-            style={({ pressed }) => [
-              styles.item,
-              i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
-              pressed && { backgroundColor: c.surfaceAlt },
-            ]}
-          >
-            <Ionicons name={item.icon} size={20} color={c.text} />
-            <Text style={[styles.label, { color: c.text }]}>{item.label}</Text>
-            {item.badge ? (
-              <Text style={[styles.badge, { color: c.muted, borderColor: c.border }]}>
-                {item.badge}
-              </Text>
+          <Fragment key={item.key}>
+            {item.startsGroup && i > 0 ? (
+              <View style={[styles.groupGap, { backgroundColor: c.surfaceAlt, borderColor: c.border }]} />
             ) : null}
-          </Pressable>
+            <Pressable
+              onPress={() => {
+                onClose();
+                item.onPress();
+              }}
+              accessibilityRole="menuitem"
+              style={({ pressed }) => [
+                styles.item,
+                i > 0 &&
+                  !item.startsGroup && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+                pressed && { backgroundColor: c.surfaceAlt },
+              ]}
+            >
+              <Ionicons name={item.icon} size={20} color={c.text} />
+              <Text style={[styles.label, { color: c.text }]}>{item.label}</Text>
+              {item.badge ? (
+                <Text style={[styles.badge, { color: c.muted, borderColor: c.border }]}>
+                  {item.badge}
+                </Text>
+              ) : null}
+            </Pressable>
+          </Fragment>
         ))}
         </View>
       </Animated.View>
@@ -123,6 +130,11 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   label: { fontSize: 16, fontWeight: '600' },
+  groupGap: {
+    height: 7,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   badge: {
     marginLeft: 'auto',
     fontSize: 11,

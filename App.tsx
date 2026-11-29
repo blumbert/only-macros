@@ -168,6 +168,8 @@ function Screen() {
       key: 'search',
       label: 'Smart Search',
       icon: 'sparkles-outline',
+      // Everything Premium together, under the free pages.
+      startsGroup: true,
       badge: searchUnlocked ? undefined : 'Premium',
       onPress: () => setPage('search'),
     },
