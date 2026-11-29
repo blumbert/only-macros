@@ -28,6 +28,7 @@ import { MacroField } from './src/components/MacroField';
 import { PaywallSheet } from './src/components/PaywallSheet';
 import { RecentEntries } from './src/components/RecentEntries';
 import { RunnerSheet } from './src/components/RunnerSheet';
+import { ScanLabelIcon } from './src/components/ScanLabelIcon';
 import { TotalsPanel } from './src/components/TotalsPanel';
 import { describeDay, longDate, type DayKey } from './src/date';
 import { servingsName, useFoods, type Food } from './src/foods';
@@ -238,7 +239,7 @@ function Screen() {
                 { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
               ]}
             >
-              <Ionicons name="scan-outline" size={20} color={c.text} />
+              <ScanLabelIcon size={20} color={c.text} />
             </Pressable>
             <Pressable
               onPress={() => {
