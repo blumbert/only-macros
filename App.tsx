@@ -28,7 +28,6 @@ import { MacroField } from './src/components/MacroField';
 import { PaywallSheet } from './src/components/PaywallSheet';
 import { RecentEntries } from './src/components/RecentEntries';
 import { RunnerSheet } from './src/components/RunnerSheet';
-import { ScanLabelIcon } from './src/components/ScanLabelIcon';
 import { TotalsPanel } from './src/components/TotalsPanel';
 import { describeDay, longDate, type DayKey } from './src/date';
 import { servingsName, useFoods, type Food } from './src/foods';
@@ -156,9 +155,10 @@ function Screen() {
   const searchUnlocked = premium.premium;
   const runnerUnlocked = premium.premium || premium.grandfathered;
   const menuItems: MenuItem[] = [
-    // Scanning a label and Runner fueling have their own buttons beside the
-    // menu, so they aren't repeated in it.
+    // Scanning a label is here and beside the menu; Runner fueling only has
+    // its button beside the menu.
     { key: 'calendar', label: 'Calendar', icon: 'calendar-outline', onPress: () => setPage('calendar') },
+    { key: 'label', label: 'Scan a label', icon: 'scan-outline', onPress: () => setPage('label') },
     { key: 'foods', label: 'Saved foods', icon: 'bookmark-outline', onPress: () => setPage('foods') },
     {
       key: 'search',
@@ -239,7 +239,7 @@ function Screen() {
                 { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
               ]}
             >
-              <ScanLabelIcon size={20} color={c.text} />
+              <Ionicons name="scan-outline" size={20} color={c.text} />
             </Pressable>
             <Pressable
               onPress={() => {
