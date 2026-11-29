@@ -89,6 +89,7 @@ function Screen() {
   >(null);
 
   const menuButton = useRef<View>(null);
+  const screen = useRef<View>(null);
   const carbRef = useRef<TextInput>(null);
   const proteinRef = useRef<TextInput>(null);
   const fatRef = useRef<TextInput>(null);
@@ -144,8 +145,12 @@ function Screen() {
 
   const openMenu = () => {
     Keyboard.dismiss();
-    menuButton.current?.measureInWindow((x, y, width, height) =>
-      setMenuAnchor({ x, y, width, height }),
+    // The button's place relative to the screen view the menu is drawn in, so
+    // nothing between that view and the window can push the menu off it.
+    screen.current?.measureInWindow((sx, sy) =>
+      menuButton.current?.measureInWindow((x, y, width, height) =>
+        setMenuAnchor({ x: x - sx, y: y - sy, width, height }),
+      ),
     );
   };
 
@@ -155,8 +160,7 @@ function Screen() {
   const searchUnlocked = premium.premium;
   const runnerUnlocked = premium.premium || premium.grandfathered;
   const menuItems: MenuItem[] = [
-    // Scanning a label is here and beside the menu; Runner fueling only has
-    // its button beside the menu.
+    // Scanning a label and Runner fueling are here as well as beside the menu.
     { key: 'calendar', label: 'Calendar', icon: 'calendar-outline', onPress: () => setPage('calendar') },
     { key: 'label', label: 'Scan a label', icon: 'scan-outline', onPress: () => setPage('label') },
     { key: 'foods', label: 'Saved foods', icon: 'bookmark-outline', onPress: () => setPage('foods') },
@@ -166,6 +170,13 @@ function Screen() {
       icon: 'sparkles-outline',
       badge: searchUnlocked ? undefined : 'Premium',
       onPress: () => setPage('search'),
+    },
+    {
+      key: 'runner',
+      label: 'Runner fueling',
+      icon: 'footsteps-outline',
+      badge: runnerUnlocked ? undefined : 'Premium',
+      onPress: () => setPage(runnerUnlocked ? 'runner' : 'premium'),
     },
     {
       key: 'premium',
@@ -202,9 +213,9 @@ function Screen() {
   }, [lastAdd, toastOpacity]);
 
   return (
-    // The menu is positioned in window coordinates, so it's drawn over this
-    // full-screen view rather than inside the safe-area padding.
-    <View style={[styles.root, { backgroundColor: c.bg }]}>
+    // The menu is positioned from the menu button's place on screen, so it's
+    // drawn over this full-screen view rather than inside the safe-area padding.
+    <View ref={screen} style={[styles.root, { backgroundColor: c.bg }]}>
     <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
 

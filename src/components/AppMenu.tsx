@@ -13,7 +13,7 @@ export type MenuItem = {
   onPress: () => void;
 };
 
-/** Where the menu button is on screen, from `measureInWindow`. */
+/** Where the menu button is, relative to the full-screen view the menu is drawn in. */
 export type Anchor = { x: number; y: number; width: number; height: number };
 
 /**
@@ -60,7 +60,7 @@ export function AppMenu({
         style={[
           styles.card,
           {
-            top: anchor.y + anchor.height + 6,
+            top: anchor.y + anchor.height + 2,
             right: Math.max(width - (anchor.x + anchor.width), 12),
             shadowOpacity: isDark ? 0.5 : 0.18,
             opacity: fade,
