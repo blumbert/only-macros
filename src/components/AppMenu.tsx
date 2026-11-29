@@ -8,10 +8,8 @@ export type MenuItem = {
   key: string;
   label: string;
   icon: React.ComponentProps<typeof Ionicons>['name'];
-  /** A small tag at the end of the row, e.g. "Premium" on a locked page. */
-  badge?: string;
-  /** Starts a new group, set off from the rows above by a thicker divider. */
-  startsGroup?: boolean;
+  /** Starts a new group under this heading, e.g. "PREMIUM". */
+  group?: string;
   onPress: () => void;
 };
 
@@ -75,8 +73,17 @@ export function AppMenu({
         <View style={[styles.inner, { backgroundColor: c.surface, borderColor: c.border }]}>
         {items.map((item, i) => (
           <Fragment key={item.key}>
-            {item.startsGroup && i > 0 ? (
-              <View style={[styles.groupGap, { backgroundColor: c.surfaceAlt, borderColor: c.border }]} />
+            {item.group ? (
+              <View
+                accessibilityRole="header"
+                style={[
+                  styles.groupHead,
+                  i > 0 && styles.groupHeadBorder,
+                  { backgroundColor: c.surfaceAlt, borderColor: c.border },
+                ]}
+              >
+                <Text style={[styles.groupTitle, { color: c.muted }]}>{item.group}</Text>
+              </View>
             ) : null}
             <Pressable
               onPress={() => {
@@ -87,17 +94,12 @@ export function AppMenu({
               style={({ pressed }) => [
                 styles.item,
                 i > 0 &&
-                  !item.startsGroup && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+                  !item.group && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
                 pressed && { backgroundColor: c.surfaceAlt },
               ]}
             >
               <Ionicons name={item.icon} size={20} color={c.text} />
               <Text style={[styles.label, { color: c.text }]}>{item.label}</Text>
-              {item.badge ? (
-                <Text style={[styles.badge, { color: c.muted, borderColor: c.border }]}>
-                  {item.badge}
-                </Text>
-              ) : null}
             </Pressable>
           </Fragment>
         ))}
@@ -130,19 +132,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   label: { fontSize: 16, fontWeight: '600' },
-  groupGap: {
-    height: 7,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  badge: {
-    marginLeft: 'auto',
-    fontSize: 11,
-    fontWeight: '700',
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    overflow: 'hidden',
-  },
+  groupHead: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, borderBottomWidth: StyleSheet.hairlineWidth },
+  groupHeadBorder: { borderTopWidth: StyleSheet.hairlineWidth },
+  groupTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
 });

@@ -168,21 +168,19 @@ function Screen() {
       key: 'search',
       label: 'Smart Search',
       icon: 'sparkles-outline',
-      // Everything Premium together, under the free pages.
-      startsGroup: true,
-      badge: searchUnlocked ? undefined : 'Premium',
+      // Everything Premium together under its own heading, below the free pages.
+      group: 'PREMIUM',
       onPress: () => setPage('search'),
     },
     {
       key: 'runner',
       label: 'Runner fueling',
       icon: 'footsteps-outline',
-      badge: runnerUnlocked ? undefined : 'Premium',
       onPress: () => setPage(runnerUnlocked ? 'runner' : 'premium'),
     },
     {
       key: 'premium',
-      label: premium.premium ? 'Premium' : 'Get Premium',
+      label: premium.premium ? 'Your subscription' : 'See plans',
       icon: premium.premium ? 'star' : 'star-outline',
       onPress: () => setPage('premium'),
     },
