@@ -60,7 +60,7 @@ export function AppMenu({
         style={[
           styles.card,
           {
-            top: anchor.y + anchor.height + 2,
+            top: anchor.y + anchor.height + 5,
             right: Math.max(width - (anchor.x + anchor.width), 12),
             shadowOpacity: isDark ? 0.5 : 0.18,
             opacity: fade,
