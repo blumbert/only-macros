@@ -335,17 +335,19 @@ async function main() {
 
     const screens = {};
 
+    // Grams typed straight in, so nobody takes saved foods to be required, and
+    // the Saved food and Smart Search links under the fields stay in view.
     screens['1-log'] = await captureApp(page, async () => {
-      __press('[aria-label="Pick a saved food"]');
-      await __wait(700);
-      __press('[aria-label="Pick Greek yogurt"]');
-      await __wait(600);
-      __press('[aria-label="One more serving"]');
-      await __wait(300);
+      __set('Carbs in grams', '45');
+      await __wait(150);
+      __set('Protein in grams', '32');
+      await __wait(150);
+      __set('Fat in grams', '12');
+      await __wait(400);
     });
 
-    // Smart Search from the menu (the main screen's link hides while a saved
-    // food is picked). The preview answers with the app's built-in example.
+    // Smart Search from the menu. The preview answers with the app's built-in
+    // example.
     screens['2-search'] = await captureApp(page, async () => {
       await __menu('Smart Search');
       __set('Describe what you ate', 'Chipotle chicken bowl with white rice, black beans, mild salsa and cheese');
