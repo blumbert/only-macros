@@ -1,8 +1,8 @@
-// Food the owner sends from his laptop (scripts/send-food.mjs) waits on the AI
-// search Worker until his phone picks it up, the next time the app opens.
+// Food the owner sends from the laptop (scripts/send-food.mjs) waits on the AI
+// search Worker until the owner's phone picks it up, the next time the app opens.
 //
 // Only the owner's phone ever asks. The app compares a fingerprint of its
-// RevenueCat id with his; on anyone else's phone nothing here contacts the
+// RevenueCat id with the owner's; on anyone else's phone nothing here contacts the
 // server. Sending needs a key that never leaves the laptop, so knowing the
 // phone's id doesn't let anyone add food.
 

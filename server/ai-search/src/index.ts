@@ -11,8 +11,8 @@
 // search text itself is not logged or kept here.
 //
 // It also holds the owner's food inbox (/inbox): food the owner sends from
-// his laptop with scripts/send-food.mjs, signed with a key that never leaves
-// it, waits here until his phone picks it up. Only his phone ever asks; no
+// the laptop with scripts/send-food.mjs, signed with a key that never leaves
+// it, waits here until the owner's phone picks it up. Only that phone ever asks; no
 // one else's app contacts the inbox.
 
 import Anthropic from '@anthropic-ai/sdk';

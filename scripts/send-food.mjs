@@ -1,5 +1,5 @@
 // Sends one food to the owner's phone: it waits on the AI search Worker until
-// Only Macros next opens on his phone, which adds it to the day given.
+// Only Macros next opens on that phone, which adds it to the day given.
 //
 //   node scripts/send-food.mjs --name "Chipotle chicken bowl" --carbs 95 --protein 52 --fat 38
 //   node scripts/send-food.mjs --name "Oatmeal" --carbs 54 --protein 10 --fat 5 --day 2026-11-19
