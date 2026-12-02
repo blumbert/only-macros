@@ -1081,8 +1081,9 @@ const styles = StyleSheet.create({
   // Sits in the gap under the run's boxes, so it doesn't push the card down.
   useHealth: { position: 'absolute', top: '100%', marginTop: 4, alignSelf: 'center' },
   useHealthLabel: { fontSize: 12, fontWeight: '700' },
-  kcalBlock: { alignItems: 'center', marginTop: 8 },
-  kcalVs: { fontSize: 15, marginTop: 2 },
+  // The target, then what was logged beside it on the same baseline.
+  kcalBlock: { flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', marginTop: 8 },
+  kcalVs: { fontSize: 18, marginLeft: 14 },
   kcalValue: { fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
   diff: { fontSize: 11, fontWeight: '700' },
   vsValue: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
