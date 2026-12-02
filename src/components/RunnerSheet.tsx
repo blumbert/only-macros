@@ -474,6 +474,8 @@ function DayTargetsCard({
   // The reasoning behind the numbers, folded away until asked for.
   const [showWhy, setShowWhy] = useState(false);
   const [narrow, setNarrow] = useState(false);
+  // Where the carbs target starts, so calories below can line up with it.
+  const [carbsX, setCarbsX] = useState(0);
 
   const day = addDays(today, offset);
   // "How it's worked out" starts closed, and closes again on another day.
@@ -770,7 +772,12 @@ function DayTargetsCard({
       <View style={styles.valueRow}>
         {MACRO_COLUMNS.map((m) => (
           <View key={m.key} style={styles.macroCol}>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.macroValue, { color: c.text }]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              onLayout={m.key === 'c' ? (e) => setCarbsX(e.nativeEvent.layout.x) : undefined}
+              style={[styles.macroValue, { color: c.text }]}
+            >
               {formatNumber(targetOf[m.key])}
               <Text style={[styles.unit, { color: c.faint }]}>g</Text>
             </Text>
@@ -789,7 +796,7 @@ function DayTargetsCard({
         </View>
       ) : null}
       <View style={[styles.kcalLine, { backgroundColor: c.border }]} />
-      <View style={styles.kcalRow}>
+      <View style={[styles.kcalRow, { paddingLeft: carbsX }]}>
         <View style={styles.kcalRight}>
           <Text numberOfLines={1} style={[styles.kcalValue, { color: c.text }]}>
             {formatNumber(targetOf.kcal)}
@@ -1100,7 +1107,7 @@ const styles = StyleSheet.create({
   useHealth: { position: 'absolute', top: '100%', marginTop: 4, alignSelf: 'center' },
   useHealthLabel: { fontSize: 12, fontWeight: '700' },
   kcalLine: { height: 1, marginTop: 14 },
-  // The target and what was logged, from the left.
+  // The target and what was logged, lined up with the carbs target above.
   kcalRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 12 },
   kcalRight: { flexDirection: 'row', alignItems: 'baseline', flexShrink: 1 },
   kcalVs: { fontSize: 16, marginLeft: 10 },
