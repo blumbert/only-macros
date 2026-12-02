@@ -270,6 +270,8 @@ function NavButton({
       disabled={disabled}
       hitSlop={10}
       accessibilityRole="button"
+      accessibilityLabel={icon === 'chevron-back' ? 'Previous month' : 'Next month'}
+      accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => [
         styles.navButton,
         { backgroundColor: surface, borderColor: border, opacity: pressed ? 0.6 : 1 },
