@@ -333,12 +333,12 @@ function Screen() {
               rather than stretching to a metre-wide row. */}
           <View style={styles.content}>
           <View style={styles.header}>
-            <View style={styles.headerText}>
-              <Text style={[styles.title, { color: c.text }]}>Macros</Text>
-              <Text style={[styles.subtitle, { color: c.muted }]}>{longDate(today)}</Text>
-            </View>
-            {/* Scanning a label and Runner fueling also get their own buttons,
-                so each is one tap from the main screen instead of two. */}
+          {/* The date sits below the title and buttons, so it has the full
+              width and stays on one line on a small phone. */}
+          <View style={styles.headerRow}>
+            <Text style={[styles.title, styles.headerText, { color: c.text }]}>Macros</Text>
+            {/* Scanning a label, Daily Targets and Runner fueling also get their
+                own buttons, so each is one tap from the main screen instead of two. */}
             <Pressable
               onPress={() => {
                 Keyboard.dismiss();
@@ -354,6 +354,22 @@ function Screen() {
               ]}
             >
               <Ionicons name="scan-outline" size={20} color={c.text} />
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                Keyboard.dismiss();
+                setPage(targetsUnlocked ? 'targets' : 'premium');
+              }}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Daily Targets"
+              style={({ pressed }) => [
+                styles.menuButton,
+                styles.headerGap,
+                { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
+              ]}
+            >
+              <Ionicons name="locate-outline" size={20} color={c.text} />
             </Pressable>
             <Pressable
               onPress={() => {
@@ -384,6 +400,8 @@ function Screen() {
             >
               <Ionicons name="menu" size={22} color={c.text} />
             </Pressable>
+          </View>
+          <Text style={[styles.subtitle, { color: c.muted }]}>{longDate(today)}</Text>
           </View>
 
           <View style={styles.fields}>
@@ -581,11 +599,13 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 16, paddingTop: 8 },
   content: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   header: {
+    paddingHorizontal: 4,
+    paddingBottom: 18,
+  },
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    paddingHorizontal: 4,
-    paddingBottom: 18,
   },
   headerText: { flexShrink: 1, marginRight: 'auto' },
   headerGap: { marginRight: 10 },
