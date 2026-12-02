@@ -46,6 +46,7 @@ export function SheetFrame({
   onShow,
   closeLabel = 'Done',
   header,
+  tabs = false,
   children,
 }: {
   visible: boolean;
@@ -53,6 +54,11 @@ export function SheetFrame({
   onShow?: () => void;
   closeLabel?: string;
   header: ReactNode;
+  /**
+   * `header` is a row of tabs standing on the bar's bottom line, so the open
+   * one (drawn in the page's colour over the line) runs into the page.
+   */
+  tabs?: boolean;
   children: ReactNode;
 }) {
   const { c } = useTheme();
@@ -72,9 +78,18 @@ export function SheetFrame({
           { backgroundColor: c.bg, paddingTop: Platform.OS === 'android' ? insets.top : 0 },
         ]}
       >
-        <View style={[styles.header, { borderBottomColor: c.border }]}>
+        <View
+          style={[styles.header, tabs ? styles.tabsHeader : { borderBottomColor: c.border }]}
+        >
+          {/* The bar's bottom line, under the tabs so the open one covers it. */}
+          {tabs ? <View style={[styles.tabsLine, { backgroundColor: c.border }]} /> : null}
           <View style={styles.headerMain}>{header}</View>
-          <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button">
+          <Pressable
+            onPress={onClose}
+            hitSlop={12}
+            accessibilityRole="button"
+            style={tabs ? styles.tabsDone : undefined}
+          >
             <Text style={[styles.done, { color: c.text }]}>{closeLabel}</Text>
           </Pressable>
         </View>
@@ -116,6 +131,22 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerMain: { flexShrink: 1 },
+  tabsHeader: {
+    alignItems: 'flex-end',
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 0,
+    borderBottomWidth: 0,
+  },
+  tabsLine: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: StyleSheet.hairlineWidth,
+  },
+  // Level with the tabs' labels.
+  tabsDone: { paddingBottom: 11, paddingRight: 8 },
   title: { fontSize: 18, fontWeight: '700' },
   done: { fontSize: 16, fontWeight: '600' },
   scroll: { paddingHorizontal: 16, paddingTop: 12 },

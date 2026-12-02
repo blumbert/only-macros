@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../theme';
@@ -6,9 +7,10 @@ import { SheetFrame } from './Sheet';
 
 export type TargetsTab = 'targets' | 'runner';
 
-const TABS: { value: TargetsTab; label: string }[] = [
-  { value: 'targets', label: 'Daily Targets' },
-  { value: 'runner', label: 'Runner fueling' },
+const TABS: { value: TargetsTab; label: string; icon: ComponentProps<typeof Ionicons>['name'] }[] = [
+  // The same icons as the menu's rows.
+  { value: 'targets', label: 'Daily Targets', icon: 'locate-outline' },
+  { value: 'runner', label: 'Runner fueling', icon: 'footsteps-outline' },
 ];
 
 /**
@@ -44,29 +46,29 @@ export function TargetsSheet({
   if (tab) last.current = tab;
   const showing = last.current;
 
+  // Folder tabs: the open one is the page's own colour, outlined, and runs
+  // into the page below; the other is just its label.
   const header = targetsUnlocked ? (
-    <View
-      style={[styles.tabs, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}
-      accessibilityRole="tablist"
-    >
+    <View style={styles.tabs} accessibilityRole="tablist">
       {TABS.map((t) => {
         const selected = t.value === showing;
+        const color = selected ? c.text : c.muted;
         return (
           <Pressable
             key={t.value}
             onPress={() => onTab(t.value)}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
+            accessibilityLabel={t.label}
             style={({ pressed }) => [
               styles.tab,
-              selected && [styles.tabSelected, { backgroundColor: c.surface, borderColor: c.border }],
-              { opacity: pressed && !selected ? 0.6 : 1 },
+              selected
+                ? [styles.tabOpen, { backgroundColor: c.bg, borderColor: c.border }]
+                : { opacity: pressed ? 0.6 : 1 },
             ]}
           >
-            <Text
-              numberOfLines={1}
-              style={[styles.tabLabel, { color: selected ? c.text : c.muted }]}
-            >
+            <Ionicons name={t.icon} size={15} color={color} />
+            <Text numberOfLines={1} style={[styles.tabLabel, { color }]}>
               {t.label}
             </Text>
           </Pressable>
@@ -78,36 +80,36 @@ export function TargetsSheet({
   );
 
   return (
-    <SheetFrame visible={tab !== null} onClose={onClose} onShow={() => setShown(true)} header={header}>
+    <SheetFrame
+      visible={tab !== null}
+      onClose={onClose}
+      onShow={() => setShown(true)}
+      header={header}
+      tabs={targetsUnlocked}
+    >
       {page(showing, shown)}
     </SheetFrame>
   );
 }
 
 const styles = StyleSheet.create({
+  // Runner fueling alone: a plain title, as every sheet has.
   title: { fontSize: 18, fontWeight: '700' },
-  // Sized so the bar is no taller than a titled sheet's.
-  tabs: {
-    flexDirection: 'row',
-    borderRadius: 11,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    padding: 2,
-    marginVertical: -6,
-  },
+  tabs: { flexDirection: 'row' },
   tab: {
-    height: 30,
-    paddingHorizontal: 12,
-    borderRadius: 9,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: 'transparent',
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 5,
+    height: 40,
+    paddingHorizontal: 10,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
   },
-  tabSelected: {
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    shadowOffset: { width: 0, height: 1 },
+  // Outlined on three sides; its bottom covers the bar's line.
+  tabOpen: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
   },
-  tabLabel: { fontSize: 14, fontWeight: '700' },
+  tabLabel: { fontSize: 15, fontWeight: '700' },
 });
