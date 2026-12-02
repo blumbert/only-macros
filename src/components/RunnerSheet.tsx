@@ -80,11 +80,8 @@ function dayHeading(day: DayKey, offset: number): string {
 const OVER_COLOR = '#1F9D55';
 /** Narrowest half of the training row that still fits cross-training on one line. */
 const NARROW_COL = 120;
-/** The day card's columns: the three macros, then the calories they add up to. */
-const COLUMNS = [
-  ...MACROS.map((m) => ({ key: m.key, letter: m.letter })),
-  { key: 'kcal' as const, letter: 'CAL' },
-];
+/** The day card's macro columns, under its calories. */
+const MACRO_COLUMNS = MACROS.map((m) => ({ key: m.key, letter: m.letter }));
 const UNDER_COLOR = '#E5484D';
 
 /** The day's type, for the card's heading: "TODAY – REST DAY". */
@@ -589,6 +586,23 @@ function DayTargetsCard({
   const eaten = sumDay(log[day]);
   const targetOf = { ...grams, kcal: calories(grams) };
   const eatenOf = { ...eaten, kcal: calories(eaten) };
+  /** What was logged, then how far off the target: green over, red under. */
+  const vsLogged = (key: keyof typeof targetOf) => {
+    const got = Math.round(eatenOf[key]);
+    const diff = got - targetOf[key];
+    return (
+      <>
+        {formatNumber(got)}
+        {diff !== 0 ? (
+          <Text style={[styles.diff, { color: diff > 0 ? OVER_COLOR : UNDER_COLOR }]}>
+            {' '}
+            {diff > 0 ? '+' : '−'}
+            {formatNumber(Math.abs(diff))}
+          </Text>
+        ) : null}
+      </>
+    );
+  };
   const range = RULES.carbs[plan.type];
   const carbsPerKg = Math.round((t.carbsG / profile.weightKg) * 10) / 10;
   const proteinPerKg = Math.round((t.proteinG / profile.weightKg) * 10) / 10;
@@ -727,54 +741,49 @@ function DayTargetsCard({
       </View>
 
 
-      {/* One heading over the numbers; carbs, protein, fat, then calories. The
-          second row is what was logged that day (so far, for today). */}
+      {/* One heading over the numbers: calories first, then carbs, protein and
+          fat in grams. Under each target is what was logged that day (so far,
+          for today). */}
       <Text style={[styles.tvtHead, { color: c.muted }]}>
-        {offset > 0 ? 'Targets (g)' : offset === 0 ? 'Targets vs today (g)' : 'Targets vs logged (g)'}
+        {offset > 0 ? 'Targets' : offset === 0 ? 'Targets vs today' : 'Targets vs logged'}
       </Text>
+      <View style={styles.kcalBlock}>
+        <Text numberOfLines={1} style={[styles.kcalValue, { color: c.text }]}>
+          {formatNumber(targetOf.kcal)}
+          <Text style={[styles.unit, { color: c.faint }]}> kcal</Text>
+        </Text>
+        {offset <= 0 ? (
+          <Text numberOfLines={1} style={[styles.vsValue, styles.kcalVs, { color: c.muted }]}>
+            {vsLogged('kcal')}
+          </Text>
+        ) : null}
+      </View>
       <View style={styles.macroRow}>
-        {COLUMNS.map((m) => (
-          <View key={m.key} style={[styles.macroCol, m.key === 'kcal' && styles.kcalCol]}>
-            <Text style={[styles.macroLetter, { color: m.key === 'kcal' ? c.muted : c.macro[m.key] }]}>
-              {m.letter}
-            </Text>
+        {MACRO_COLUMNS.map((m) => (
+          <View key={m.key} style={styles.macroCol}>
+            <Text style={[styles.macroLetter, { color: c.macro[m.key] }]}>{m.letter}</Text>
           </View>
         ))}
       </View>
       <View style={styles.valueRow}>
-        {COLUMNS.map((m) => (
-          <View key={m.key} style={[styles.macroCol, m.key === 'kcal' && styles.kcalCol]}>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={[m.key === 'kcal' ? styles.kcalValue : styles.macroValue, { color: c.text }]}>
+        {MACRO_COLUMNS.map((m) => (
+          <View key={m.key} style={styles.macroCol}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.macroValue, { color: c.text }]}>
               {formatNumber(targetOf[m.key])}
+              <Text style={[styles.unit, { color: c.faint }]}>g</Text>
             </Text>
           </View>
         ))}
       </View>
       {offset <= 0 ? (
         <View style={[styles.macroRow, styles.vsRow]}>
-          {COLUMNS.map((m) => {
-            const got = Math.round(eatenOf[m.key]);
-            const diff = got - targetOf[m.key];
-            return (
-              <View key={m.key} style={[styles.macroCol, m.key === 'kcal' && styles.kcalCol]}>
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  style={[styles.vsValue, m.key === 'kcal' && styles.kcalVs, { color: c.muted }]}
-                >
-                  {formatNumber(got)}
-                  {/* Green over the target, red under. */}
-                  {diff !== 0 ? (
-                    <Text style={[styles.diff, { color: diff > 0 ? OVER_COLOR : UNDER_COLOR }]}>
-                      {' '}
-                      {diff > 0 ? '+' : '−'}
-                      {formatNumber(Math.abs(diff))}
-                    </Text>
-                  ) : null}
-                </Text>
-              </View>
-            );
-          })}
+          {MACRO_COLUMNS.map((m) => (
+            <View key={m.key} style={styles.macroCol}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.vsValue, { color: c.muted }]}>
+                {vsLogged(m.key)}
+              </Text>
+            </View>
+          ))}
         </View>
       ) : null}
 
@@ -1072,10 +1081,9 @@ const styles = StyleSheet.create({
   // Sits in the gap under the run's boxes, so it doesn't push the card down.
   useHealth: { position: 'absolute', top: '100%', marginTop: 4, alignSelf: 'center' },
   useHealthLabel: { fontSize: 12, fontWeight: '700' },
-  // Same width as the macros; calories are just set smaller to fit four digits.
-  kcalCol: {},
-  kcalVs: { fontSize: 13 },
-  kcalValue: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  kcalBlock: { alignItems: 'center', marginTop: 8 },
+  kcalVs: { fontSize: 15, marginTop: 2 },
+  kcalValue: { fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
   diff: { fontSize: 11, fontWeight: '700' },
   vsValue: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
   macroLetter: { fontSize: 13, fontWeight: '800', letterSpacing: 1, marginBottom: 2 },
