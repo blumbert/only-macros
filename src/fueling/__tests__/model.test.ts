@@ -254,3 +254,12 @@ describe('loggedEnergyAvailability', () => {
     expect(loggedEnergyAvailability(female, log, { '2026-09-20': week }, today)).toBeNull();
   });
 });
+
+describe('daily life from Apple Health', () => {
+  it('replaces the day job estimate, with training added on top as before', () => {
+    const estimate = dayTargets(female, femaleEasy);
+    const fromHealth = dayTargets(female, femaleEasy, null, 1900);
+    expect(fromHealth.runningKcal).toBe(estimate.runningKcal);
+    expect(fromHealth.maintenanceKcal).toBe(Math.round(1900 + estimate.runningKcal));
+  });
+});

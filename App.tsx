@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Keyboard,
@@ -32,7 +32,14 @@ import { RunnerSheet } from './src/components/RunnerSheet';
 import { TotalsPanel } from './src/components/TotalsPanel';
 import { describeDay, longDate, type DayKey } from './src/date';
 import { runnerGoalForToday } from './src/fueling/dayGoal';
-import { healthAvailable } from './src/fueling/health';
+import {
+  energyReadable,
+  healthAvailable,
+  readDailyEnergy,
+  readLatestWeight,
+  requestEnergyAccess,
+} from './src/fueling/health';
+import { restingRate } from './src/fueling/model';
 import { useRunner } from './src/fueling/profile';
 import { servingsName, useFoods, type Food } from './src/foods';
 import { buzzLight, buzzSuccess } from './src/haptics';
@@ -41,7 +48,13 @@ import { scale } from './src/nutrition/parseLabel';
 import { cheapestPerMonth, getPlans } from './src/premium/purchases';
 import { usePremium } from './src/premium/usePremium';
 import { sumDay } from './src/storage';
-import { targetsForDay, useTargets } from './src/targets/store';
+import {
+  energyWindow,
+  runnerHealthEnergy,
+  targetsForDay,
+  targetsHealthEnergy,
+  useTargets,
+} from './src/targets/store';
 import { formatGrams, MACROS, useTheme, type MacroKey } from './src/theme';
 import { useOtaUpdates } from './src/updates';
 import { useInbox } from './src/useInbox';
@@ -175,10 +188,57 @@ function Screen() {
   // The day's targets under the totals, when Daily Targets says to show them:
   // Runner fueling's on a day it has a plan for, otherwise Daily Targets'.
   const canUseHealth = useMemo(healthAvailable, []);
+
+  // Calories burned and weight from Apple Health, for Daily Targets and as
+  // Runner fueling's daily life, each only when turned on. Read when the app
+  // opens and whenever either page does, so it's never more than a day old.
+  const canReadEnergy = useMemo(energyReadable, []);
+  const energyOn = canReadEnergy && (targets.health.forTargets || targets.health.forRunner);
+  const [energyBusy, setEnergyBusy] = useState(false);
+  const [energyError, setEnergyError] = useState<string | null>(null);
+  const { setEnergy, setHealthUse } = targets;
+  const syncEnergy = useCallback(async () => {
+    setEnergyBusy(true);
+    setEnergyError(null);
+    try {
+      const [days, weight] = await Promise.all([readDailyEnergy(energyWindow(today)), readLatestWeight()]);
+      setEnergy(days, weight);
+    } catch {
+      setEnergyError('Couldn’t read Apple Health just now. Try again in a moment.');
+    } finally {
+      setEnergyBusy(false);
+    }
+  }, [today, setEnergy]);
+  const energyRead = useRef(false);
+  useEffect(() => {
+    if (!energyOn || !targets.hydrated) return;
+    if (energyRead.current && page !== 'targets' && page !== 'runner') return;
+    energyRead.current = true;
+    void syncEnergy();
+  }, [energyOn, targets.hydrated, page, syncEnergy]);
+  const toggleHealthFor = async (kind: 'forTargets' | 'forRunner', on: boolean) => {
+    if (on) {
+      try {
+        await requestEnergyAccess();
+      } catch {
+        setEnergyError('Couldn’t open Apple Health’s permission screen.');
+        return;
+      }
+    }
+    setHealthUse(kind, on);
+  };
+  const targetsEnergy = targetsHealthEnergy(targets, today, canReadEnergy);
+  const runnerEnergy = runner.profile
+    ? runnerHealthEnergy(targets, today, canReadEnergy, restingRate(runner.profile))
+    : null;
+
   const mainGoal = useMemo(() => {
     if (!targetsUnlocked || !targets.onMain) return null;
-    return runnerGoalForToday(runner, canUseHealth, log, today) ?? targetsForDay(targets, today);
-  }, [targetsUnlocked, targets, runner, canUseHealth, log, today]);
+    return (
+      runnerGoalForToday(runner, canUseHealth, log, today, runnerEnergy?.kcal) ??
+      targetsForDay(targets, today, targetsEnergy ? { kcal: targetsEnergy.kcal, source: 'health' } : undefined)
+    );
+  }, [targetsUnlocked, targets, runner, canUseHealth, log, today, runnerEnergy, targetsEnergy]);
 
   // The lowest a plan comes to per month, for the menu's See plans row, from
   // the store so it's in each person's own currency. Fetched up front so the
@@ -435,7 +495,19 @@ function Screen() {
         foods={foods}
       />
 
-      <RunnerSheet visible={page === 'runner'} onClose={closePage} log={log} today={today} runner={runner} />
+      <RunnerSheet
+        visible={page === 'runner'}
+        onClose={closePage}
+        log={log}
+        today={today}
+        runner={runner}
+        energyReadable={canReadEnergy}
+        dailyLife={runnerEnergy}
+        useHealthDailyLife={targets.health.forRunner}
+        energyBusy={energyBusy}
+        energyError={energyError}
+        onUseHealthDailyLife={(on) => void toggleHealthFor('forRunner', on)}
+      />
 
       <DailyTargetsSheet
         visible={page === 'targets'}
@@ -454,6 +526,11 @@ function Screen() {
             : null
         }
         prefillUnits={runner.units}
+        healthReadable={canReadEnergy}
+        healthEnergy={targetsEnergy}
+        healthBusy={energyBusy}
+        healthError={energyError}
+        onUseHealth={(on) => void toggleHealthFor('forTargets', on)}
       />
 
       <LabelSheet

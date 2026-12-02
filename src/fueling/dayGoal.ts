@@ -18,6 +18,8 @@ export function runnerGoalForToday(
   healthAvailable: boolean,
   log: Log,
   today: DayKey,
+  /** Everything but training from Apple Health, when Runner fueling uses it. */
+  dailyLifeKcal?: number,
 ): DayGoal | null {
   const profile = runner.profile;
   if (!profile) return null;
@@ -48,6 +50,7 @@ export function runnerGoalForToday(
     profile,
     { type: plan.type, km: plan.km, crossTrainingKcal: xtFor(today).kcal },
     logged?.ea ?? null,
+    dailyLifeKcal,
   );
   return asDayGoal({ c: t.carbsG, p: t.proteinG, f: t.fatG });
 }

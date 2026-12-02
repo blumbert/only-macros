@@ -5,10 +5,18 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { addDays, fromDayKey, shortDate, type DayKey } from '../date';
 import type { Units } from '../fueling/profile';
 import { sumDay, type Log } from '../storage';
-import { autoTargets, manualFor, type AutoTargets, type BodyProfile, type ManualTargets } from '../targets/model';
+import {
+  autoTargets,
+  manualFor,
+  type AutoTargets,
+  type BodyProfile,
+  type HealthEnergy,
+  type ManualTargets,
+} from '../targets/model';
 import { TARGET_RULES, TARGET_SOURCES } from '../targets/rules';
-import { targetsForDay, type useTargets } from '../targets/store';
+import { effectiveProfile, targetsForDay, type useTargets } from '../targets/store';
 import { formatGrams, formatNumber, useTheme } from '../theme';
+import { HealthEnergyCard } from './HealthEnergyCard';
 import { ManualTargetsForm } from './ManualTargetsForm';
 import { Sheet } from './Sheet';
 import { TargetsNumbers } from './TargetsNumbers';
@@ -31,6 +39,13 @@ type Props = {
   /** From Runner fueling, so the questions it already asked aren't asked again. */
   prefill: Prefill;
   prefillUnits: Units;
+  /** Whether this build can read calories burned from Apple Health. */
+  healthReadable: boolean;
+  /** Apple Health's calories burned, when in use and with enough days. */
+  healthEnergy: HealthEnergy | null;
+  healthBusy: boolean;
+  healthError: string | null;
+  onUseHealth: (on: boolean) => void;
 };
 
 function dayHeading(day: DayKey, offset: number): string {
@@ -87,7 +102,7 @@ function whyLines(p: BodyProfile, t: AutoTargets, units: Units): string[] {
       ? `Resting energy ${formatNumber(t.restingKcal)} kcal, from your lean mass.`
       : `Resting energy ${formatNumber(t.restingKcal)} kcal, from your height, weight and age.`,
     t.source === 'health'
-      ? `Apple Health puts what you burn at ${formatNumber(t.maintenanceKcal)} kcal a day.`
+      ? `Apple Health puts what you burn at ${formatNumber(t.maintenanceKcal)} kcal a day, counting ${Math.round(TARGET_RULES.health.activeShare * 100)}% of your active calories, since watches and rings tend to overestimate them.`
       : `× ${TARGET_RULES.activity[p.activity]} for ${activity.label.toLowerCase()}: ${formatNumber(t.maintenanceKcal)} kcal to maintain.`,
   ];
   if (t.changeKcal < 0) {
@@ -114,7 +129,20 @@ function whyLines(p: BodyProfile, t: AutoTargets, units: Units): string[] {
   return lines;
 }
 
-export function DailyTargetsSheet({ visible, onClose, log, today, targets, prefill, prefillUnits }: Props) {
+export function DailyTargetsSheet({
+  visible,
+  onClose,
+  log,
+  today,
+  targets,
+  prefill,
+  prefillUnits,
+  healthReadable,
+  healthEnergy,
+  healthBusy,
+  healthError,
+  onUseHealth,
+}: Props) {
   const { c } = useTheme();
   const [editing, setEditing] = useState<'auto' | 'manual' | null>(null);
   const [offset, setOffset] = useState(0);
@@ -126,8 +154,11 @@ export function DailyTargetsSheet({ visible, onClose, log, today, targets, prefi
   useEffect(() => setShowWhy(false), [day]);
 
   const setUp = targets.mode !== null;
-  const auto = targets.mode === 'auto' && targets.profile ? autoTargets(targets.profile) : null;
-  const goal = targetsForDay(targets, day);
+  // Worked out from Apple Health's weight and calories burned when they're in use.
+  const profile = effectiveProfile(targets);
+  const maintenance = healthEnergy ? { kcal: healthEnergy.kcal, source: 'health' as const } : undefined;
+  const auto = targets.mode === 'auto' && profile ? autoTargets(profile, maintenance) : null;
+  const goal = targetsForDay(targets, day, maintenance);
 
   const nav = (
     <View style={styles.dayNav}>
@@ -218,15 +249,15 @@ export function DailyTargetsSheet({ visible, onClose, log, today, targets, prefi
           <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
             {goal ? <TargetsNumbers target={goal} eaten={offset <= 0 ? sumDay(log[day]) : null} /> : null}
 
-            {auto && targets.profile
+            {auto && profile
               ? auto.notes.map((n) => (
                   <View key={n} style={[styles.notice, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
-                    <Text style={[styles.noticeText, { color: c.muted }]}>{noteCopy(n, targets.profile!, auto)}</Text>
+                    <Text style={[styles.noticeText, { color: c.muted }]}>{noteCopy(n, profile, auto)}</Text>
                   </View>
                 ))
               : null}
 
-            {auto && targets.profile ? (
+            {auto && profile ? (
               <>
                 <View style={[styles.divider, { backgroundColor: c.border }]} />
                 <Pressable
@@ -239,7 +270,7 @@ export function DailyTargetsSheet({ visible, onClose, log, today, targets, prefi
                   <Ionicons name={showWhy ? 'chevron-up' : 'chevron-down'} size={14} color={c.muted} />
                 </Pressable>
                 {showWhy
-                  ? whyLines(targets.profile, auto, targets.units).map((line) => (
+                  ? whyLines(profile, auto, targets.units).map((line) => (
                       <Text key={line} style={[styles.why, { color: c.muted }]}>
                         {line}
                       </Text>
@@ -262,6 +293,19 @@ export function DailyTargetsSheet({ visible, onClose, log, today, targets, prefi
               accessibilityLabel="Show targets on the main screen"
             />
           </View>
+
+          {targets.mode === 'auto' && healthReadable ? (
+            <HealthEnergyCard
+              title="Use calories burned from Apple Health"
+              hint="In place of your answer about a typical day, from your last week of resting and active calories. Your latest weight comes from Health too."
+              on={targets.health.forTargets}
+              busy={healthBusy}
+              error={healthError}
+              energy={healthEnergy}
+              fallback="your answers"
+              onChange={onUseHealth}
+            />
+          ) : null}
 
           <Summary targets={targets} day={day} onEdit={() => setEditing(targets.mode)} />
 
@@ -341,13 +385,14 @@ function Choice({
 /** What the targets come from, with a way to change it. */
 function Summary({ targets, day, onEdit }: { targets: Targets; day: DayKey; onEdit: () => void }) {
   const { c } = useTheme();
-  const p = targets.profile;
+  const p = effectiveProfile(targets);
+  const weightFromHealth = !!p && !!targets.profile && p.weightKg !== targets.profile.weightKg;
   const m = targets.manual;
   let heading = 'YOUR DETAILS';
   let lines: string[] = [];
   if (targets.mode === 'auto' && p) {
     lines = [
-      `${p.sex === 'male' ? 'Male' : 'Female'} · ${p.age} · ${heightText(p.heightCm, targets.units)} · ${weightText(p.weightKg, targets.units)}${
+      `${p.sex === 'male' ? 'Male' : 'Female'} · ${p.age} · ${heightText(p.heightCm, targets.units)} · ${weightText(p.weightKg, targets.units)}${weightFromHealth ? ' (Apple Health)' : ''}${
         p.bodyFat !== undefined ? ` · ${Math.round(p.bodyFat * 100)}% body fat` : ''
       }`,
       ACTIVITY_OPTIONS.find((a) => a.value === p.activity)!.label,

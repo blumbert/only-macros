@@ -40,10 +40,12 @@ import {
   type DayKm,
 } from '../fueling/training';
 import { calories, sumDay, type Log } from '../storage';
+import type { HealthEnergy } from '../targets/model';
 import { formatNumber, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { Dropdown, range as optionRange } from './Dropdown';
 import { RunnerProfileForm } from './RunnerProfileForm';
+import { HealthEnergyCard } from './HealthEnergyCard';
 import { TargetsNumbers } from './TargetsNumbers';
 import { TrainingWeekEditor } from './TrainingWeekEditor';
 import { KeyboardScrollView } from './KeyboardDone';
@@ -55,6 +57,14 @@ type Props = {
   today: DayKey;
   /** The runner's profile and training, held by the main screen so its targets can show there too. */
   runner: ReturnType<typeof useRunner>;
+  /** Whether this build can read calories burned from Apple Health. */
+  energyReadable: boolean;
+  /** Daily life from Apple Health, when it's in use and has enough days. */
+  dailyLife: HealthEnergy | null;
+  useHealthDailyLife: boolean;
+  energyBusy: boolean;
+  energyError: string | null;
+  onUseHealthDailyLife: (on: boolean) => void;
 };
 
 /**
@@ -138,7 +148,19 @@ function warningCopy(guard: Guard, t: DayTargets, loggedEa: number | null): stri
   }
 }
 
-export function RunnerSheet({ visible, onClose, log, today, runner }: Props) {
+export function RunnerSheet({
+  visible,
+  onClose,
+  log,
+  today,
+  runner,
+  energyReadable,
+  dailyLife,
+  useHealthDailyLife,
+  energyBusy,
+  energyError,
+  onUseHealthDailyLife,
+}: Props) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const [editingProfile, setEditingProfile] = useState(false);
@@ -348,6 +370,7 @@ export function RunnerSheet({ visible, onClose, log, today, runner }: Props) {
                     healthXt={healthXt}
                     xtKcal={xtKcal}
                     onSetXt={runner.setDayXt}
+                    dailyLife={dailyLife}
                   />
                   <Text style={[styles.sectionTitle, { color: c.text }]}>Weekly Plan</Text>
                   <TrainingWeekEditor
@@ -372,6 +395,18 @@ export function RunnerSheet({ visible, onClose, log, today, runner }: Props) {
                         setHealthError(null);
                         setHealth({ connected: false, days: {} });
                       }}
+                    />
+                  ) : null}
+                  {energyReadable ? (
+                    <HealthEnergyCard
+                      title="Use Apple Health for daily life"
+                      hint="In place of your day job answer, from your last week of resting and active calories, with your runs and cross-training taken out so they aren't counted twice."
+                      on={useHealthDailyLife}
+                      busy={energyBusy}
+                      error={energyError}
+                      energy={dailyLife}
+                      fallback="your day job answer"
+                      onChange={onUseHealthDailyLife}
                     />
                   ) : null}
                   <LastWeek
@@ -441,6 +476,7 @@ function DayTargetsCard({
   healthXt,
   xtKcal,
   onSetXt,
+  dailyLife,
 }: {
   profile: Profile;
   units: Units;
@@ -461,6 +497,8 @@ function DayTargetsCard({
   /** Cross-training energy for the last 7 days, for energy availability. */
   xtKcal: Record<DayKey, number>;
   onSetXt: (day: DayKey, xt: { min: number; effort: number } | null) => void;
+  /** Everything but training from Apple Health, in place of the day job estimate. */
+  dailyLife: HealthEnergy | null;
 }) {
   const { c } = useTheme();
   // Days from today: ahead for meal prep, back to set what was actually run.
@@ -557,6 +595,7 @@ function DayTargetsCard({
     profile,
     { type: plan.type, km: plan.km, crossTrainingKcal: xt.kcal },
     logged?.ea ?? null,
+    dailyLife?.kcal,
   );
   // The day's distance in the runner's unit, split for the two dropdowns.
   const tenths = Math.round(toUnit(plan.km) * 10);
@@ -603,6 +642,11 @@ function DayTargetsCard({
       : `Protein ${proteinPerKg} g/kg — higher while ${t.goal === 'lose' ? 'losing' : 'recomping'}, to hold on to muscle.`,
     'Fat fills the rest, kept between 20% and 35% of the day.',
   ];
+  if (dailyLife) {
+    why.push(
+      `Daily life from Apple Health: ${formatNumber(dailyLife.kcal)} kcal, from the last ${dailyLife.days} days, with runs and cross-training taken out.`,
+    );
+  }
   if (t.crossTrainingKcal > 0) {
     why.push(`Includes ${formatNumber(t.crossTrainingKcal)} kcal of cross-training.`);
   }

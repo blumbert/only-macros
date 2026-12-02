@@ -164,8 +164,28 @@ export function asDayGoal(t: Totals): DayGoal {
   return { ...g, kcal: Math.round(calories(g)) };
 }
 
-/** One day of Apple Health energy. Either can be missing. */
-export type HealthEnergyDay = { resting?: number; active?: number };
+/**
+ * One day of Apple Health energy. Any can be missing. `workouts` is the active
+ * energy of the runs and cross-training in it, which Runner fueling counts on
+ * its own.
+ */
+export type HealthEnergyDay = { resting?: number; active?: number; workouts?: number };
+
+export type HealthEnergy = { kcal: number; days: number; restingFromHealth: boolean };
+
+function fromHealth(days: HealthEnergyDay[], estimatedResting: number, withoutWorkouts: boolean): HealthEnergy | null {
+  const used = days.filter((d) => (d.resting ?? 0) > 0 || (d.active ?? 0) > 0);
+  if (used.length < R.health.minDays) return null;
+  const withResting = used.filter((d) => (d.resting ?? 0) > 0);
+  const restingFromHealth = withResting.length >= R.health.minDays;
+  const resting = restingFromHealth
+    ? withResting.reduce((s, d) => s + (d.resting ?? 0), 0) / withResting.length
+    : estimatedResting;
+  const activeOf = (d: HealthEnergyDay) =>
+    Math.max((d.active ?? 0) - (withoutWorkouts ? (d.workouts ?? 0) : 0), 0);
+  const active = used.reduce((s, d) => s + activeOf(d), 0) / used.length;
+  return { kcal: Math.round(resting + R.health.activeShare * active), days: used.length, restingFromHealth };
+}
 
 /**
  * Calories to maintain weight from Apple Health: average resting energy plus a
@@ -173,21 +193,15 @@ export type HealthEnergyDay = { resting?: number; active?: number };
  * nothing recorded are skipped. A device that writes only active energy gets
  * the estimated resting energy. Too few days and it says nothing.
  */
-export function healthMaintenance(
-  days: HealthEnergyDay[],
-  estimatedResting: number,
-): { kcal: number; days: number; restingFromHealth: boolean } | null {
-  const used = days.filter((d) => (d.resting ?? 0) > 0 || (d.active ?? 0) > 0);
-  if (used.length < R.health.minDays) return null;
-  const withResting = used.filter((d) => (d.resting ?? 0) > 0);
-  const resting =
-    withResting.length >= R.health.minDays
-      ? withResting.reduce((s, d) => s + (d.resting ?? 0), 0) / withResting.length
-      : estimatedResting;
-  const active = used.reduce((s, d) => s + Math.max(d.active ?? 0, 0), 0) / used.length;
-  return {
-    kcal: Math.round(resting + R.health.activeShare * active),
-    days: used.length,
-    restingFromHealth: withResting.length >= R.health.minDays,
-  };
+export function healthMaintenance(days: HealthEnergyDay[], estimatedResting: number): HealthEnergy | null {
+  return fromHealth(days, estimatedResting, false);
+}
+
+/**
+ * Runner fueling's daily life from Apple Health: the same, with the runs and
+ * cross-training taken out of active energy first, since Runner fueling adds
+ * each day's training on top.
+ */
+export function healthDailyLife(days: HealthEnergyDay[], estimatedResting: number): HealthEnergy | null {
+  return fromHealth(days, estimatedResting, true);
 }

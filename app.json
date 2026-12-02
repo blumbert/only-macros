@@ -53,8 +53,8 @@
       [
         "@kingstinct/react-native-healthkit",
         {
-          "NSHealthShareUsageDescription": "Macros reads your workouts from Apple Health to fill in how far you ran and how much you cross-trained each day, which sets your targets. It's read on your phone and never sent anywhere.",
-          "NSHealthUpdateUsageDescription": "Macros never saves anything to Apple Health. It only reads your running workouts to fill in how far you ran each day.",
+          "NSHealthShareUsageDescription": "Macros reads your workouts, calories burned and weight from Apple Health to fill in your training and set your daily targets. It's read on your phone and never sent anywhere.",
+          "NSHealthUpdateUsageDescription": "Macros never saves anything to Apple Health. It only reads your workouts, calories burned and weight.",
           "background": false
         }
       ]

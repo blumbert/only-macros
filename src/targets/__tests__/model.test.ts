@@ -3,6 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import {
   asDayGoal,
   autoTargets,
+  healthDailyLife,
   healthMaintenance,
   manualFor,
   proteinReferenceKg,
@@ -158,5 +159,19 @@ describe('healthMaintenance', () => {
   it('fills in resting energy when the device only writes active energy', () => {
     const days = [{ active: 500 }, { active: 500 }, { active: 500 }, { active: 500 }];
     expect(healthMaintenance(days, 1600)).toEqual({ kcal: 2000, days: 4, restingFromHealth: false });
+  });
+});
+
+describe('healthDailyLife', () => {
+  it('takes the runs and cross-training out of active energy first', () => {
+    const days = [1, 2, 3, 4].map(() => ({ resting: 1700, active: 1100, workouts: 600 }));
+    // 1700 + 0.8 × (1100 − 600)
+    expect(healthDailyLife(days, 1600)?.kcal).toBe(2100);
+    expect(healthMaintenance(days, 1600)?.kcal).toBe(1700 + 880);
+  });
+
+  it('never counts negative active energy', () => {
+    const days = [1, 2, 3, 4].map(() => ({ resting: 1700, active: 300, workouts: 500 }));
+    expect(healthDailyLife(days, 1600)?.kcal).toBe(1700);
   });
 });

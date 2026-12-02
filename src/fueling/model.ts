@@ -80,6 +80,11 @@ export function crossTrainingKcal(
   return (kcalPerKgHourPerEffort * e * weightKg * Math.max(minutes, 0)) / 60;
 }
 
+/** Resting rate from fat-free mass. [cunningham1980] */
+export function restingRate(p: Profile): number {
+  return RULES.rmr.base + RULES.rmr.perKgFfm * fatFreeMass(p);
+}
+
 /** Everything but training: resting rate scaled up for daily life. */
 export function baseKcal(p: Profile): number {
   const rmr = RULES.rmr.base + RULES.rmr.perKgFfm * fatFreeMass(p);
@@ -116,17 +121,23 @@ export function profileGuards(p: Profile, loggedEa: number | null) {
   return { blocks, warnings };
 }
 
+/**
+ * A day's targets. `dailyLifeKcal` replaces the estimate of everything but
+ * training (resting rate times the day job) when Apple Health has a better
+ * number, with the training already taken out of it.
+ */
 export function dayTargets(
   p: Profile,
   day: { type: DayType; km: number; crossTrainingKcal?: number },
   loggedEa: number | null = null,
+  dailyLifeKcal?: number,
 ): DayTargets {
   const ffm = fatFreeMass(p);
   const running = runningKcal(p.weightKg, day.km);
   const crossTraining = Math.max(day.crossTrainingKcal ?? 0, 0);
   // All of the day's training, which is what energy availability takes out.
   const exercise = running + crossTraining;
-  const maintenance = baseKcal(p) + exercise;
+  const maintenance = (dailyLifeKcal ?? baseKcal(p)) + exercise;
   const { blocks, warnings } = profileGuards(p, loggedEa);
 
   const goal: Goal = p.goal === 'lose' && blocks.length ? 'maintain' : p.goal;

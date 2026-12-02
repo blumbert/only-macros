@@ -1,6 +1,6 @@
 import { Platform, TurboModuleRegistry } from 'react-native';
 
-import { addDays, fromDayKey, type DayKey } from '../date';
+import { addDays, fromDayKey, toDayKey, type DayKey } from '../date';
 import {
   crossTrainingByDay,
   healthWindow,
@@ -165,4 +165,101 @@ export async function readRecentRuns(today: DayKey): Promise<HealthRead> {
     meters: toMeters(w.totalDistance),
   }));
   return { visible: true, days: runKmByDay(runs, covered), xt };
+}
+
+// ---- Energy and weight, for Daily Targets and Runner fueling's option -----
+
+const ACTIVE = 'HKQuantityTypeIdentifierActiveEnergyBurned';
+const RESTING = 'HKQuantityTypeIdentifierBasalEnergyBurned';
+const WEIGHT = 'HKQuantityTypeIdentifierBodyMass';
+
+/**
+ * Reading calories burned and weight needs the permission text that says so,
+ * which ships in the 1.0.11 build. Older builds only say workouts are read,
+ * so on them none of this is offered. The runtime is the build's version.
+ */
+export function energyReadable(): boolean {
+  if (!healthAvailable()) return false;
+  let runtime: string | null = null;
+  try {
+    runtime = require('expo-updates').runtimeVersion ?? null;
+  } catch {
+    return false;
+  }
+  if (!runtime) return false;
+  const [a = 0, b = 0, c = 0] = runtime.split('.').map((n) => parseInt(n, 10) || 0);
+  return a > 1 || (a === 1 && (b > 0 || c >= 11));
+}
+
+/** Shows iOS's Health permission sheet for calories burned, weight and workouts. */
+export async function requestEnergyAccess(): Promise<void> {
+  const hk = healthKit();
+  if (!hk) throw new Error('Apple Health isn’t available on this device.');
+  await hk.requestAuthorization({ toRead: [ACTIVE, RESTING, WEIGHT, 'HKWorkoutTypeIdentifier'] });
+}
+
+/**
+ * One day's energy from Health: resting and active calories, and the active
+ * calories of the workouts Runner fueling counts on its own (runs and
+ * cross-training), so it can take them out rather than count them twice.
+ */
+export type EnergyDay = { resting?: number; active?: number; workouts?: number };
+
+/** Daily sums of one energy type over `days`, by local day. */
+async function dailySums(hk: any, type: string, days: DayKey[]): Promise<Record<DayKey, number>> {
+  const start = fromDayKey(days[0]);
+  const end = fromDayKey(addDays(days[days.length - 1], 1));
+  const rows: any[] =
+    (await hk.queryStatisticsCollectionForQuantity(type, ['cumulativeSum'], start, { day: 1 }, {
+      filter: { date: { startDate: start, endDate: end } },
+      unit: 'kcal',
+    })) ?? [];
+  const out: Record<DayKey, number> = {};
+  for (const r of rows) {
+    const at = r.startDate instanceof Date ? r.startDate : r.startDate ? new Date(r.startDate) : null;
+    const kcal = toKcal(r.sumQuantity);
+    if (at && kcal > 0) out[toDayKey(at)] = (out[toDayKey(at)] ?? 0) + kcal;
+  }
+  return out;
+}
+
+/**
+ * Resting and active energy for each of `days` (finished days, oldest first),
+ * and the energy of the runs and cross-training in them.
+ */
+export async function readDailyEnergy(days: DayKey[]): Promise<Record<DayKey, EnergyDay>> {
+  const hk = healthKit();
+  if (!hk || !days.length) throw new Error('Apple Health isn’t available on this device.');
+  const [active, resting] = await Promise.all([dailySums(hk, ACTIVE, days), dailySums(hk, RESTING, days)]);
+  const start = fromDayKey(days[0]);
+  const end = fromDayKey(addDays(days[days.length - 1], 1));
+  const workouts: any[] =
+    (await hk.queryWorkoutSamples({ filter: { date: { startDate: start, endDate: end } }, limit: 0, ascending: true })) ??
+    [];
+  const counted: Record<DayKey, number> = {};
+  for (const w of workouts) {
+    if (w.workoutActivityType !== RUNNING && !CROSS_TRAINING.has(w.workoutActivityType)) continue;
+    const at = w.startDate instanceof Date ? w.startDate : new Date(w.startDate);
+    const key = toDayKey(at);
+    counted[key] = (counted[key] ?? 0) + toKcal(w.totalEnergyBurned);
+  }
+  const out: Record<DayKey, EnergyDay> = {};
+  for (const d of days) {
+    const day: EnergyDay = {};
+    if (resting[d]) day.resting = Math.round(resting[d]);
+    if (active[d]) day.active = Math.round(active[d]);
+    if (counted[d]) day.workouts = Math.round(counted[d]);
+    out[d] = day;
+  }
+  return out;
+}
+
+/** The most recent weight in Health, if any. */
+export async function readLatestWeight(): Promise<{ kg: number; at: number } | null> {
+  const hk = healthKit();
+  if (!hk) return null;
+  const s = await hk.getMostRecentQuantitySample(WEIGHT, 'kg');
+  if (!s || typeof s.quantity !== 'number' || s.quantity <= 0) return null;
+  const at = s.startDate instanceof Date ? s.startDate : new Date(s.startDate);
+  return { kg: s.quantity, at: at.getTime() };
 }
