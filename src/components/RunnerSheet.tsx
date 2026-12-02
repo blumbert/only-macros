@@ -1,15 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Alert,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { addDays, formatTime, fromDayKey, shortDate, type DayKey } from '../date';
 import { healthAvailable, readRecentRuns, requestHealthAccess } from '../fueling/health';
@@ -48,11 +39,13 @@ import { RunnerProfileForm } from './RunnerProfileForm';
 import { HealthEnergyCard } from './HealthEnergyCard';
 import { TargetsNumbers } from './TargetsNumbers';
 import { TrainingWeekEditor } from './TrainingWeekEditor';
-import { KeyboardScrollView } from './KeyboardDone';
+import { SheetScroll } from './Sheet';
 
 type Props = {
+  /** Whether it's the page showing. */
   visible: boolean;
-  onClose: () => void;
+  /** Whether the sheet has finished sliding up, for anything that pops up over it. */
+  shown: boolean;
   log: Log;
   today: DayKey;
   /** The runner's profile and training, held by the main screen so its targets can show there too. */
@@ -148,9 +141,10 @@ function warningCopy(guard: Guard, t: DayTargets, loggedEa: number | null): stri
   }
 }
 
-export function RunnerSheet({
+/** Runner fueling, the page. It shares a sheet with Daily Targets (TargetsSheet). */
+export function RunnerPage({
   visible,
-  onClose,
+  shown,
   log,
   today,
   runner,
@@ -162,7 +156,6 @@ export function RunnerSheet({
   onUseHealthDailyLife,
 }: Props) {
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   const [editingProfile, setEditingProfile] = useState(false);
   const [showSources, setShowSources] = useState(false);
 
@@ -176,11 +169,8 @@ export function RunnerSheet({
   // Once ever, for a runner whose weeks were saved Sunday-first: say they now
   // run Monday to Sunday. Only after the sheet has finished sliding up (iOS
   // won't show an alert mid-animation), and only marked seen once tapped away.
-  const [sheetShown, setSheetShown] = useState(false);
+  const sheetShown = visible && shown;
   const mondayAsked = useRef(false);
-  useEffect(() => {
-    if (!visible) setSheetShown(false);
-  }, [visible]);
   useEffect(() => {
     if (!sheetShown || !runner.hydrated || mondayAsked.current) return;
     mondayAsked.current = true;
@@ -305,38 +295,10 @@ export function RunnerSheet({
     setHealth({ connected: true, days: {} });
   };
 
+  // The page is only there while it's showing, so it always opens on the
+  // targets, never part-way through editing the profile.
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
-      onShow={() => {
-        setEditingProfile(false);
-        setSheetShown(true);
-      }}
-    >
-      <View
-        style={[
-          styles.sheet,
-          { backgroundColor: c.bg, paddingTop: Platform.OS === 'android' ? insets.top : 0 },
-        ]}
-      >
-        <View style={[styles.sheetHeader, { borderBottomColor: c.border }]}>
-          <Text style={[styles.sheetTitle, { color: c.text }]}>Runner fueling</Text>
-          <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button">
-            <Text style={[styles.done, { color: c.text }]}>Done</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.flex}>
-          <KeyboardScrollView
-            contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="interactive"
-          >
-            <View style={styles.content}>
+    <SheetScroll>
               {!runner.hydrated ? null : !profile || editingProfile ? (
                 <>
                   {!profile ? (
@@ -454,11 +416,7 @@ export function RunnerSheet({
                   </Text>
                 </>
               )}
-            </View>
-          </KeyboardScrollView>
-        </View>
-      </View>
-    </Modal>
+    </SheetScroll>
   );
 }
 
@@ -1042,20 +1000,7 @@ const styles = StyleSheet.create({
   // The first heading sits right under the sheet's header bar.
   underNav: { marginTop: 10 },
   sectionTitle: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3, marginTop: 18, marginBottom: 2, textAlign: 'center' },
-  sheet: { flex: 1 },
   flex: { flex: 1 },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  sheetTitle: { fontSize: 18, fontWeight: '700' },
-  done: { fontSize: 16, fontWeight: '600' },
-  scroll: { paddingHorizontal: 16, paddingTop: 12 },
-  content: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   intro: { fontSize: 14, fontWeight: '500', lineHeight: 20, marginBottom: 14, paddingHorizontal: 4 },
   card: {
     marginTop: 14,

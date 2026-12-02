@@ -18,7 +18,7 @@ import { effectiveProfile, targetsForDay, type useTargets } from '../targets/sto
 import { formatGrams, formatNumber, useTheme } from '../theme';
 import { HealthEnergyCard } from './HealthEnergyCard';
 import { ManualTargetsForm } from './ManualTargetsForm';
-import { Sheet } from './Sheet';
+import { SheetScroll } from './Sheet';
 import { TargetsNumbers } from './TargetsNumbers';
 import { ACTIVITY_OPTIONS, GOAL_LABELS, TargetsProfileForm, weeklyText, type Prefill } from './TargetsProfileForm';
 
@@ -31,8 +31,6 @@ const WEEKDAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDA
 type Targets = ReturnType<typeof useTargets>;
 
 type Props = {
-  visible: boolean;
-  onClose: () => void;
   log: Log;
   today: DayKey;
   targets: Targets;
@@ -129,9 +127,12 @@ function whyLines(p: BodyProfile, t: AutoTargets, units: Units): string[] {
   return lines;
 }
 
-export function DailyTargetsSheet({
-  visible,
-  onClose,
+/**
+ * Daily Targets, the page. It shares a sheet with Runner fueling
+ * (TargetsSheet), and is only there while it's showing, so it always opens on
+ * the targets, never part-way through a form.
+ */
+export function DailyTargetsPage({
   log,
   today,
   targets,
@@ -212,13 +213,7 @@ export function DailyTargetsSheet({
     ) : null;
 
   return (
-    <Sheet
-      visible={visible}
-      onClose={onClose}
-      title="Daily Targets"
-      onShow={() => setEditing(null)}
-      contentKey={editing ?? (setUp ? 'view' : 'start')}
-    >
+    <SheetScroll contentKey={editing ?? (setUp ? 'view' : 'start')}>
       {!targets.hydrated ? null : form ? (
         form
       ) : !setUp ? (
@@ -347,7 +342,7 @@ export function DailyTargetsSheet({
           </Text>
         </>
       )}
-    </Sheet>
+    </SheetScroll>
   );
 }
 

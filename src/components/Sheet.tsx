@@ -26,15 +26,35 @@ type Props = {
 };
 
 /** A page sheet with a title and a close button, the frame every menu page uses. */
-export function Sheet({
+export function Sheet({ title, contentKey, children, ...frame }: Props) {
+  const { c } = useTheme();
+  return (
+    <SheetFrame {...frame} header={<Text style={[styles.title, { color: c.text }]}>{title}</Text>}>
+      <SheetScroll contentKey={contentKey}>{children}</SheetScroll>
+    </SheetFrame>
+  );
+}
+
+/**
+ * The sheet itself: the slide-up page, with `header` on the left of the top
+ * bar and the close button on the right. The body is `children`, usually a
+ * SheetScroll.
+ */
+export function SheetFrame({
   visible,
   onClose,
-  title,
   onShow,
   closeLabel = 'Done',
-  contentKey,
+  header,
   children,
-}: Props) {
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onShow?: () => void;
+  closeLabel?: string;
+  header: ReactNode;
+  children: ReactNode;
+}) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -53,25 +73,33 @@ export function Sheet({
         ]}
       >
         <View style={[styles.header, { borderBottomColor: c.border }]}>
-          <Text style={[styles.title, { color: c.text }]}>{title}</Text>
+          <View style={styles.headerMain}>{header}</View>
           <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button">
             <Text style={[styles.done, { color: c.text }]}>{closeLabel}</Text>
           </Pressable>
         </View>
 
-        <View style={styles.flex}>
-          <KeyboardScrollView
-            key={contentKey}
-            contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="interactive"
-          >
-            <View style={styles.content}>{children}</View>
-          </KeyboardScrollView>
-        </View>
+        {children}
       </View>
     </Modal>
+  );
+}
+
+/** A sheet's scrolling body, centred and capped in width like every page. */
+export function SheetScroll({ contentKey, children }: { contentKey?: string; children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={styles.flex}>
+      <KeyboardScrollView
+        key={contentKey}
+        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+      >
+        <View style={styles.content}>{children}</View>
+      </KeyboardScrollView>
+    </View>
   );
 }
 
@@ -82,10 +110,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 16,
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  headerMain: { flexShrink: 1 },
   title: { fontSize: 18, fontWeight: '700' },
   done: { fontSize: 16, fontWeight: '600' },
   scroll: { paddingHorizontal: 16, paddingTop: 12 },

@@ -22,15 +22,17 @@ import {
 import { AiSearchSheet } from './src/components/AiSearchSheet';
 import { AppMenu, type Anchor, type MenuItem } from './src/components/AppMenu';
 import { CalendarSheet } from './src/components/CalendarSheet';
-import { DailyTargetsSheet } from './src/components/DailyTargetsSheet';
+import { DailyTargetsPage } from './src/components/DailyTargetsSheet';
 import { FoodPickerSheet, SavedFoodBar } from './src/components/FoodPicker';
 import { FoodsSheet } from './src/components/FoodsSheet';
 import { LabelSheet } from './src/components/LabelSheet';
 import { MacroField } from './src/components/MacroField';
 import { PaywallSheet } from './src/components/PaywallSheet';
 import { RecentEntries } from './src/components/RecentEntries';
-import { RunnerSheet } from './src/components/RunnerSheet';
+import { RunnerPage } from './src/components/RunnerSheet';
+import { TargetsSheet, type TargetsTab } from './src/components/TargetsSheet';
 import { TotalsPanel } from './src/components/TotalsPanel';
+import { AppLogo } from './src/components/AppLogo';
 import { describeDay, longDate, type DayKey } from './src/date';
 import { runnerGoalForToday } from './src/fueling/dayGoal';
 import {
@@ -211,13 +213,16 @@ function Screen() {
       setEnergyBusy(false);
     }
   }, [today, setEnergy]);
+  // Daily Targets and Runner fueling share a sheet, a tab each; `page` says
+  // which tab is open. Switching tabs isn't opening the sheet again.
+  const targetsOpen = page === 'targets' || page === 'runner';
   const energyRead = useRef(false);
   useEffect(() => {
     if (!energyOn || !targets.hydrated) return;
-    if (energyRead.current && page !== 'targets' && page !== 'runner') return;
+    if (energyRead.current && !targetsOpen) return;
     energyRead.current = true;
     void syncEnergy();
-  }, [energyOn, targets.hydrated, page, syncEnergy]);
+  }, [energyOn, targets.hydrated, targetsOpen, syncEnergy]);
   const toggleHealthFor = async (kind: 'forTargets' | 'forRunner', on: boolean) => {
     if (on) {
       try {
@@ -234,13 +239,34 @@ function Screen() {
     ? runnerHealthEnergy(targets, today, canReadEnergy, restingRate(runner.profile))
     : null;
 
+  const runnerGoal = useMemo(
+    () => runnerGoalForToday(runner, canUseHealth, log, today, runnerEnergy?.kcal),
+    [runner, canUseHealth, log, today, runnerEnergy],
+  );
   const mainGoal = useMemo(() => {
     if (!targetsUnlocked || !targets.onMain) return null;
     return (
-      runnerGoalForToday(runner, canUseHealth, log, today, runnerEnergy?.kcal) ??
+      runnerGoal ??
       targetsForDay(targets, today, targetsEnergy ? { kcal: targetsEnergy.kcal, source: 'health' } : undefined)
     );
-  }, [targetsUnlocked, targets, runner, canUseHealth, log, today, runnerEnergy, targetsEnergy]);
+  }, [targetsUnlocked, targets, runnerGoal, today, targetsEnergy]);
+
+  // The targets button opens the tab that was open last. The first time, it's
+  // Runner fueling on a day it has a plan for, or for a runner who hasn't set
+  // up Daily Targets, and Daily Targets otherwise.
+  const [lastTab, setLastTab] = useState<TargetsTab | null>(null);
+  useEffect(() => {
+    if (page === 'targets' || page === 'runner') setLastTab(page);
+  }, [page]);
+  const openTargets = (tab?: TargetsTab) => {
+    const pick: TargetsTab =
+      tab ??
+      (!targetsUnlocked
+        ? 'runner'
+        : (lastTab ?? (runnerGoal || (runner.profile && targets.mode === null) ? 'runner' : 'targets')));
+    const unlocked = pick === 'targets' ? targetsUnlocked : runnerUnlocked;
+    setPage(unlocked ? pick : 'premium');
+  };
 
   // The lowest a plan comes to per month, for the menu's See plans row, from
   // the store so it's in each person's own currency. Fetched up front so the
@@ -258,7 +284,7 @@ function Screen() {
   }, [premium.premium]);
 
   const menuItems: MenuItem[] = [
-    // Scanning a label and Runner fueling are here as well as beside the menu.
+    // Scanning a label, Daily Targets and Runner fueling are here as well as beside the menu.
     { key: 'calendar', label: 'Calendar', icon: 'calendar-outline', onPress: () => setPage('calendar') },
     { key: 'label', label: 'Scan a label', icon: 'scan-outline', onPress: () => setPage('label') },
     { key: 'foods', label: 'Saved foods', icon: 'bookmark-outline', onPress: () => setPage('foods') },
@@ -274,13 +300,13 @@ function Screen() {
       key: 'targets',
       label: 'Daily Targets',
       icon: 'locate-outline',
-      onPress: () => setPage(targetsUnlocked ? 'targets' : 'premium'),
+      onPress: () => openTargets('targets'),
     },
     {
       key: 'runner',
       label: 'Runner fueling',
       icon: 'footsteps-outline',
-      onPress: () => setPage(runnerUnlocked ? 'runner' : 'premium'),
+      onPress: () => openTargets('runner'),
     },
     {
       key: 'premium',
@@ -338,16 +364,32 @@ function Screen() {
           {/* The date sits below the title and buttons, so it has the full
               width and stays on one line on a small phone. */}
           <View style={styles.headerRow}>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={[styles.title, styles.headerText, { color: c.text, fontSize: titleSize }]}
+            {/* "Only Macros", with the logo for the M. */}
+            <View
+              style={[styles.headerText, styles.brand]}
+              accessible
+              accessibilityRole="header"
+              accessibilityLabel="Only Macros"
             >
-              Only Macros
-            </Text>
-            {/* Scanning a label, Daily Targets and Runner fueling also get their
-                own buttons, so each is one tap from the main screen instead of two. */}
+              <Text
+                numberOfLines={1}
+                style={[styles.title, { color: c.text, fontSize: titleSize, marginRight: Math.round(titleSize * WORD_GAP) }]}
+              >
+                Only
+              </Text>
+              <View style={{ marginRight: Math.max(1, Math.round(titleSize * LETTER_GAP)) }}>
+                <AppLogo height={Math.round(titleSize * LOGO_HEIGHT)} />
+              </View>
+              <Text
+                numberOfLines={1}
+                style={[styles.title, styles.brandText, { color: c.text, fontSize: titleSize }]}
+              >
+                acros
+              </Text>
+            </View>
+            {/* Scanning a label, and the targets sheet (Daily Targets and Runner
+                fueling), also get their own buttons, so each is one tap from the
+                main screen instead of two. */}
             <Pressable
               onPress={() => {
                 Keyboard.dismiss();
@@ -367,11 +409,11 @@ function Screen() {
             <Pressable
               onPress={() => {
                 Keyboard.dismiss();
-                setPage(targetsUnlocked ? 'targets' : 'premium');
+                openTargets();
               }}
               hitSlop={10}
               accessibilityRole="button"
-              accessibilityLabel="Daily Targets"
+              accessibilityLabel={targetsUnlocked || !runnerUnlocked ? 'Targets' : 'Runner fueling'}
               style={({ pressed }) => [
                 styles.menuButton,
                 styles.headerGap,
@@ -379,22 +421,6 @@ function Screen() {
               ]}
             >
               <Ionicons name="locate-outline" size={20} color={c.text} />
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                Keyboard.dismiss();
-                setPage(runnerUnlocked ? 'runner' : 'premium');
-              }}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Runner fueling"
-              style={({ pressed }) => [
-                styles.menuButton,
-                styles.headerGap,
-                { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
-              ]}
-            >
-              <Ionicons name="footsteps-outline" size={20} color={c.text} />
             </Pressable>
             <Pressable
               ref={menuButton}
@@ -522,42 +548,50 @@ function Screen() {
         foods={foods}
       />
 
-      <RunnerSheet
-        visible={page === 'runner'}
+      <TargetsSheet
+        tab={targetsOpen ? (page as TargetsTab) : null}
+        onTab={(tab) => openTargets(tab)}
         onClose={closePage}
-        log={log}
-        today={today}
-        runner={runner}
-        energyReadable={canReadEnergy}
-        dailyLife={runnerEnergy}
-        useHealthDailyLife={targets.health.forRunner}
-        energyBusy={energyBusy}
-        energyError={energyError}
-        onUseHealthDailyLife={(on) => void toggleHealthFor('forRunner', on)}
-      />
-
-      <DailyTargetsSheet
-        visible={page === 'targets'}
-        onClose={closePage}
-        log={log}
-        today={today}
-        targets={targets}
-        prefill={
-          runner.profile
-            ? {
-                sex: runner.profile.sex,
-                age: runner.profile.age,
-                weightKg: runner.profile.weightKg,
-                bodyFat: runner.profile.bodyFat,
+        targetsUnlocked={targetsUnlocked}
+        page={(tab, shown) =>
+          tab === 'runner' ? (
+            <RunnerPage
+              visible={page === 'runner'}
+              shown={shown}
+              log={log}
+              today={today}
+              runner={runner}
+              energyReadable={canReadEnergy}
+              dailyLife={runnerEnergy}
+              useHealthDailyLife={targets.health.forRunner}
+              energyBusy={energyBusy}
+              energyError={energyError}
+              onUseHealthDailyLife={(on) => void toggleHealthFor('forRunner', on)}
+            />
+          ) : (
+            <DailyTargetsPage
+              log={log}
+              today={today}
+              targets={targets}
+              prefill={
+                runner.profile
+                  ? {
+                      sex: runner.profile.sex,
+                      age: runner.profile.age,
+                      weightKg: runner.profile.weightKg,
+                      bodyFat: runner.profile.bodyFat,
+                    }
+                  : null
               }
-            : null
+              prefillUnits={runner.units}
+              healthReadable={canReadEnergy}
+              healthEnergy={targetsEnergy}
+              healthBusy={energyBusy}
+              healthError={energyError}
+              onUseHealth={(on) => void toggleHealthFor('forTargets', on)}
+            />
+          )
         }
-        prefillUnits={runner.units}
-        healthReadable={canReadEnergy}
-        healthEnergy={targetsEnergy}
-        healthBusy={energyBusy}
-        healthError={energyError}
-        onUseHealth={(on) => void toggleHealthFor('forTargets', on)}
       />
 
       <LabelSheet
@@ -604,18 +638,25 @@ function Screen() {
 }
 
 const TITLE_SIZE = 30;
+/**
+ * The logo standing in for the M: a capital's height, a word space before it
+ * and a letter's spacing after it, as shares of the title's size.
+ */
+const LOGO_HEIGHT = 0.72;
+const WORD_GAP = 0.26;
+const LETTER_GAP = 0.05;
 /** Width "Only Macros" takes at full size, with a little to spare. */
-const TITLE_WIDTH = 184;
+const TITLE_WIDTH = 190;
 
 /**
- * The main screen's title size: full size where it fits beside the four
+ * The main screen's title size: full size where it fits beside the three
  * buttons, smaller on a narrower phone so it stays on one line. iOS shrinks it
  * further if its font comes out wider than this allows for.
  */
 function headerTitleSize(windowWidth: number): number {
   // The content is 16 in from each edge and at most 560 wide, the header pads
-  // 4 more, and the four 42 buttons with their gaps take 198, plus 8 before them.
-  const room = Math.min(windowWidth - 32, 560) - 8 - (4 * 42 + 3 * 10) - 8;
+  // 4 more, and the three 42 buttons with their gaps take 146, plus 8 before them.
+  const room = Math.min(windowWidth - 32, 560) - 8 - (3 * 42 + 2 * 10) - 8;
   return Math.max(20, Math.min(TITLE_SIZE, Math.floor((room * TITLE_SIZE) / TITLE_WIDTH)));
 }
 
@@ -633,6 +674,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   headerText: { flexShrink: 1, marginRight: 'auto' },
+  // The logo stands on the text's baseline, like the capital it stands for.
+  brand: { flexDirection: 'row', alignItems: 'baseline' },
+  brandText: { flexShrink: 1 },
   headerGap: { marginRight: 10 },
   title: { fontSize: 30, fontWeight: '800', letterSpacing: -0.6 },
   subtitle: { fontSize: 14, fontWeight: '600', marginTop: 8 },
