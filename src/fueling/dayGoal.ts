@@ -5,13 +5,21 @@ import { dayCrossTraining, healthWindow, mergeDayKm, withHealthWeeks } from './h
 import { dayTargets, loggedEnergyAvailability } from './model';
 import type { RunnerState } from './profile';
 import { RULES } from './rules';
-import { checkWeek, planFor, plannedCrossTraining, weekFor } from './training';
+import { checkWeek, planFor, plannedCrossTraining, weekFor, type Week } from './training';
+
+/** A week with any running or cross-training in it. */
+function hasTraining(week: Week): boolean {
+  return week.km > 0 || (week.xt?.min.some((m) => m > 0) ?? false);
+}
 
 /**
  * Today's Runner fueling targets, worked out the way its page works them out,
- * for the main screen. Null when Runner fueling has no plan for today (no
- * profile, no training entered, or a week that isn't finished), which is
- * when Daily Targets speaks instead. Keep in step with RunnerSheet.
+ * for the main screen. Null when Runner fueling has no plan for today, which
+ * is when Daily Targets speaks instead. A plan is a week the runner entered
+ * (or one carried on from it) with some running or cross-training in it: a
+ * week left at 0 doesn't count, and nor does a week Runner fueling guessed
+ * from Apple Health's runs. Null too for a week that isn't finished. Keep in
+ * step with RunnerSheet.
  */
 export function runnerGoalForToday(
   runner: RunnerState,
@@ -23,6 +31,8 @@ export function runnerGoalForToday(
 ): DayGoal | null {
   const profile = runner.profile;
   if (!profile) return null;
+  const entered = weekFor(runner.weeks, today);
+  if (!entered || !hasTraining(entered.week)) return null;
 
   const healthConnected = healthAvailable && runner.health.connected;
   const healthDays = healthConnected ? runner.health.days : null;
