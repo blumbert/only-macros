@@ -53,6 +53,32 @@ describe('runKmByDay', () => {
     const runs = [{ start: at('2026-10-10', 9), meters: 15000 }];
     expect(Object.values(runKmByDay(runs, days))).toEqual([0, 0, 0]);
   });
+
+  it('counts a run saved by the watch and by a running app once, the longer copy', () => {
+    const min = (day: string, hour: number, m: number) => new Date(at(day, hour).getTime() + m * 60_000);
+    const runs = [
+      // The watch's workout, and Strava's copy a few seconds later and a little longer.
+      { start: at('2026-10-20', 7), end: min('2026-10-20', 7, 50), meters: 10000 },
+      { start: min('2026-10-20', 7, 0.1), end: min('2026-10-20', 7, 50.2), meters: 10050 },
+    ];
+    expect(runKmByDay(runs, days)['2026-10-20']).toBe(10.05);
+  });
+
+  it('counts the same run once when copies start together', () => {
+    const runs = [
+      { start: at('2026-10-20', 7), meters: 8000 },
+      { start: at('2026-10-20', 7), meters: 8000 },
+    ];
+    expect(runKmByDay(runs, days)['2026-10-20']).toBe(8);
+  });
+
+  it('still adds up separate runs that only touch', () => {
+    const runs = [
+      { start: at('2026-10-20', 7), end: at('2026-10-20', 8), meters: 10000 },
+      { start: at('2026-10-20', 8), end: at('2026-10-20', 9), meters: 9000 },
+    ];
+    expect(runKmByDay(runs, days)['2026-10-20']).toBe(19);
+  });
 });
 
 describe('mergeDayKm', () => {
@@ -174,6 +200,17 @@ describe('cross-training', () => {
       ['2026-10-19', '2026-10-20', '2026-10-21'],
     );
     expect(xt).toEqual({ '2026-10-20': { min: 50, kcal: 291 } });
+  });
+
+  it('counts a workout saved by two apps once', () => {
+    const xt = crossTrainingByDay(
+      [
+        { start: at('2026-10-20', 7), minutes: 45, kcal: 380 },
+        { start: new Date(at('2026-10-20', 7).getTime() + 20_000), minutes: 44, kcal: 360 },
+      ],
+      ['2026-10-20'],
+    );
+    expect(xt).toEqual({ '2026-10-20': { min: 45, kcal: 380 } });
   });
 
   it('takes the runner’s own entry, then Health’s measured energy, then nothing', () => {

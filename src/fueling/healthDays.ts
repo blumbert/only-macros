@@ -3,23 +3,56 @@ import { crossTrainingKcal } from './model';
 import { RULES, type DayType } from './rules';
 import { dayIndex, weekFor, weekKey, type DayKm, type Week, type Weeks } from './training';
 
-/** A run as Apple Health reports it: when it started, and how far. */
-export type HealthRun = { start: Date; meters: number };
+/** A run as Apple Health reports it: when it started and ended, and how far. */
+export type HealthRun = { start: Date; end?: Date; meters: number };
 
 /** The days a sync speaks for: the last `back` days, and today. */
 export function healthWindow(today: DayKey, back: number): DayKey[] {
   return Array.from({ length: back + 1 }, (_, i) => addDays(today, i - back));
 }
 
+type Span = { start: number; end: number };
+
+/** Two workouts are one session recorded twice when they overlap for at least half the shorter one. */
+function sameSession(a: Span, b: Span): boolean {
+  if (a.start === b.start) return true;
+  const overlap = Math.min(a.end, b.end) - Math.max(a.start, b.start);
+  const shorter = Math.min(a.end - a.start, b.end - b.start);
+  return overlap > 0 && overlap >= shorter / 2;
+}
+
 /**
- * Kilometres run on each day of `days`, by the run's local start date. Every
- * day in `days` gets an entry, 0 when nothing was run: a day Health covers
- * with no run in it is a day off, which is the point of covering it.
+ * Each session once. The same run is often in Apple Health twice: the
+ * watch's own workout, and a running app's copy of it (Strava, Garmin
+ * Connect, Nike Run Club and the like all save theirs there too). Copies
+ * overlap almost exactly in time, so overlapping workouts count as one, and
+ * the copy with the most in it (`size`) is the one kept.
+ */
+export function oneCopyEach<T>(items: T[], span: (t: T) => Span, size: (t: T) => number): T[] {
+  const kept: T[] = [];
+  for (const item of items) {
+    const i = kept.findIndex((k) => sameSession(span(item), span(k)));
+    if (i === -1) kept.push(item);
+    else if (size(item) > size(kept[i])) kept[i] = item;
+  }
+  return kept;
+}
+
+const runSpan = (r: HealthRun): Span => ({
+  start: r.start.getTime(),
+  end: (r.end ?? r.start).getTime(),
+});
+
+/**
+ * Kilometres run on each day of `days`, by the run's local start date, each
+ * run once however many apps saved it. Every day in `days` gets an entry, 0
+ * when nothing was run: a day Health covers with no run in it is a day off,
+ * which is the point of covering it.
  */
 export function runKmByDay(runs: HealthRun[], days: DayKey[]): Record<DayKey, number> {
   const out: Record<DayKey, number> = {};
   for (const day of days) out[day] = 0;
-  for (const run of runs) {
+  for (const run of oneCopyEach(runs, runSpan, (r) => r.meters)) {
     const day = toDayKey(run.start);
     if (day in out && run.meters > 0) out[day] += run.meters / 1000;
   }
@@ -126,15 +159,21 @@ export type HealthXt = Record<DayKey, { min: number; kcal: number }>;
 /** Cross-training the runner set for a day: minutes, and effort from 1 to 10. */
 export type ManualXt = Record<DayKey, { min: number; effort: number }>;
 
+const workoutSpan = (w: HealthWorkout): Span => ({
+  start: w.start.getTime(),
+  end: w.start.getTime() + w.minutes * 60_000,
+});
+
 /**
  * Cross-training minutes and energy on each day of `days`, by local start
- * date. Only days with a workout get an entry — unlike runs, a day without
- * cross-training isn't something the plan needs told.
+ * date, each workout once however many apps saved it. Only days with a
+ * workout get an entry — unlike runs, a day without cross-training isn't
+ * something the plan needs told.
  */
 export function crossTrainingByDay(workouts: HealthWorkout[], days: DayKey[]): HealthXt {
   const out: HealthXt = {};
   const covered = new Set(days);
-  for (const w of workouts) {
+  for (const w of oneCopyEach(workouts, workoutSpan, (x) => x.minutes)) {
     const day = toDayKey(w.start);
     if (!covered.has(day) || w.minutes <= 0) continue;
     const prev = out[day] ?? { min: 0, kcal: 0 };

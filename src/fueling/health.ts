@@ -149,6 +149,8 @@ export async function readRecentRuns(today: DayKey): Promise<HealthRead> {
       ascending: true,
     })) ?? [];
   const startOf = (w: any) => (w.startDate instanceof Date ? w.startDate : new Date(w.startDate));
+  const endOf = (w: any) =>
+    w.endDate instanceof Date ? w.endDate : w.endDate ? new Date(w.endDate) : undefined;
   const covered = healthWindow(today, RULES.loggedEa.lookbackDays);
   const others: HealthWorkout[] = all
     .filter((w) => CROSS_TRAINING.has(w.workoutActivityType))
@@ -162,6 +164,7 @@ export async function readRecentRuns(today: DayKey): Promise<HealthRead> {
   if (!workouts.length) return { visible: false, xt };
   const runs: HealthRun[] = workouts.map((w) => ({
     start: startOf(w),
+    end: endOf(w),
     meters: toMeters(w.totalDistance),
   }));
   return { visible: true, days: runKmByDay(runs, covered), xt };
