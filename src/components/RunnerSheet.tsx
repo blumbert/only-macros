@@ -329,7 +329,6 @@ export function RunnerSheet({ visible, onClose, log, today }: Props) {
                 </>
               ) : (
                 <>
-                  <Text style={[styles.sectionTitle, styles.firstTitle, { color: c.text }]}>Daily Targets</Text>
                   <DayTargetsCard
                     profile={profile}
                     units={runner.units}
@@ -526,6 +525,7 @@ function DayTargetsCard({
     return (
       <>
         {header}
+        <Text style={[styles.sectionTitle, { color: c.text }]}>Daily Targets</Text>
         <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
         <Text style={[styles.empty, styles.emptyFirst, { color: c.faint }]}>
           {plan
@@ -640,7 +640,8 @@ function DayTargetsCard({
   return (
     <>
       {header}
-      {/* The day picked above, in two cards: its training, then its targets. */}
+      {/* The day picked above, in two cards: its training, then (under the
+          Daily Targets heading) its targets. */}
       <View style={[styles.card, styles.raisedCard, { backgroundColor: c.surface, borderColor: c.border }]}>
 
       {/* The day's training, side by side: the run, and cross-training. Each
@@ -745,6 +746,7 @@ function DayTargetsCard({
       </View>
       </View>
 
+      <Text style={[styles.sectionTitle, { color: c.text }]}>Daily Targets</Text>
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
       {/* One heading over the numbers: calories first, then carbs, protein and
           fat in grams. Under each target is what was logged that day (so far,
@@ -1050,7 +1052,6 @@ function Signs() {
 
 const styles = StyleSheet.create({
   // The first heading sits right under the sheet's header bar.
-  firstTitle: { marginTop: 0 },
   sectionTitle: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3, marginTop: 18, marginBottom: 2, textAlign: 'center' },
   sheet: { flex: 1 },
   flex: { flex: 1 },
@@ -1075,7 +1076,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   // The day selector, over the training and targets cards.
-  dayNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, paddingHorizontal: 16 },
+  dayNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
   eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
   emptyFirst: { marginTop: 0 },
   empty: { marginTop: 10, fontSize: 14, fontWeight: '500', lineHeight: 19 },
