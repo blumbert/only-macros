@@ -1,0 +1,16 @@
+{
+  "web": {
+    "start": "npx expo start --web --port 8082",
+    "url": "http://localhost:8082",
+    "ready": "[aria-label=\"Menu\"]"
+  },
+  "viewport": {
+    "width": 393,
+    "height": 798,
+    "scale": 3
+  },
+  "colorScheme": "dark",
+  "iosFont": true,
+  "seed": ".promomaster/seed.js",
+  "notes": "This is the web build of the iPhone app. Scanning a nutrition label (camera or photo picker), Apple Health and the in-app purchase sheet don't work here, so don't plan captures of them. Most screens open from the Menu button (aria-label \"Menu\") at the top: Saved foods, Calendar, Runner fueling, Scan a label. Sheets close with their Done button. The seed gives today four entries, eight saved foods, 45 days of history and a runner profile. The Calendar opens on the current month; its arrows are labeled \"Previous month\" and \"Next month\". Early in a month most of the history is in the previous month."
+}
