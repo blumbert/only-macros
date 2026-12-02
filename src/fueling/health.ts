@@ -4,6 +4,7 @@ import { addDays, fromDayKey, toDayKey, type DayKey } from '../date';
 import {
   crossTrainingByDay,
   healthWindow,
+  oneCopyEach,
   runKmByDay,
   type HealthRun,
   type HealthWorkout,
@@ -240,10 +241,15 @@ export async function readDailyEnergy(days: DayKey[]): Promise<Record<DayKey, En
     (await hk.queryWorkoutSamples({ filter: { date: { startDate: start, endDate: end } }, limit: 0, ascending: true })) ??
     [];
   const counted: Record<DayKey, number> = {};
-  for (const w of workouts) {
-    if (w.workoutActivityType !== RUNNING && !CROSS_TRAINING.has(w.workoutActivityType)) continue;
-    const at = w.startDate instanceof Date ? w.startDate : new Date(w.startDate);
-    const key = toDayKey(at);
+  const timeOf = (d: any) => (d instanceof Date ? d : new Date(d)).getTime();
+  const training = oneCopyEach(
+    workouts.filter((w) => w.workoutActivityType === RUNNING || CROSS_TRAINING.has(w.workoutActivityType)),
+    // Each session once, however many apps saved it, as with the runs themselves.
+    (w) => ({ start: timeOf(w.startDate), end: w.endDate ? timeOf(w.endDate) : timeOf(w.startDate) }),
+    (w) => toKcal(w.totalEnergyBurned),
+  );
+  for (const w of training) {
+    const key = toDayKey(new Date(timeOf(w.startDate)));
     counted[key] = (counted[key] ?? 0) + toKcal(w.totalEnergyBurned);
   }
   const out: Record<DayKey, EnergyDay> = {};
