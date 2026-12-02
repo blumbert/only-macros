@@ -36,7 +36,7 @@ export function TotalsPanel({ totals, dayLabel, goal }: Props) {
               <Text style={[styles.macroUnit, { color: c.faint }]}>g</Text>
             </Text>
             {goal ? (
-              <Text style={[styles.of, { color: c.muted }]}>of {formatNumber(goal[m.key])}g</Text>
+              <Text style={[styles.of, { color: c.muted }]}>{formatNumber(goal[m.key])}g</Text>
             ) : null}
           </View>
         ))}
@@ -55,7 +55,7 @@ export function TotalsPanel({ totals, dayLabel, goal }: Props) {
         <Text style={[styles.calorieValue, { color: c.text }]}>
           {formatNumber(kcal)}
           <Text style={[styles.calorieUnit, { color: c.faint }]}>
-            {goal ? ` of ${formatNumber(goal.kcal)}` : ' kcal'}
+            {goal ? ` / ${formatNumber(goal.kcal)}` : ' kcal'}
           </Text>
         </Text>
       </View>
