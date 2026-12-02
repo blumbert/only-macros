@@ -790,7 +790,6 @@ function DayTargetsCard({
       ) : null}
       <View style={[styles.kcalLine, { backgroundColor: c.border }]} />
       <View style={styles.kcalRow}>
-        <Text style={[styles.eyebrow, { color: c.muted }]}>CALORIES</Text>
         <View style={styles.kcalRight}>
           <Text numberOfLines={1} style={[styles.kcalValue, { color: c.text }]}>
             {formatNumber(targetOf.kcal)}
@@ -1101,8 +1100,8 @@ const styles = StyleSheet.create({
   useHealth: { position: 'absolute', top: '100%', marginTop: 4, alignSelf: 'center' },
   useHealthLabel: { fontSize: 12, fontWeight: '700' },
   kcalLine: { height: 1, marginTop: 14 },
-  // The label on the left; the target and what was logged on the right.
-  kcalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 12 },
+  // The target and what was logged, from the left.
+  kcalRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 12 },
   kcalRight: { flexDirection: 'row', alignItems: 'baseline', flexShrink: 1 },
   kcalVs: { fontSize: 16, marginLeft: 10 },
   kcalValue: { fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
