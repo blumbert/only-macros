@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { addDays, formatTime, fromDayKey, shortDate, type DayKey } from '../date';
+import { addDays, formatTime, type DayKey } from '../date';
 import { healthAvailable, readRecentRuns, requestHealthAccess } from '../fueling/health';
 import {
   dayCrossTraining,
@@ -33,6 +33,7 @@ import {
 import { calories, sumDay, type Log } from '../storage';
 import type { HealthEnergy } from '../targets/model';
 import { formatNumber, useTheme } from '../theme';
+import { DayNav } from './DayNav';
 import { DoneTextInput } from './DoneTextInput';
 import { Dropdown, range as optionRange } from './Dropdown';
 import { RunnerProfileForm } from './RunnerProfileForm';
@@ -72,15 +73,6 @@ const MAX_DAYS_AHEAD = 6;
  * sharper; further back changes nothing the page shows.
  */
 const MAX_DAYS_BACK = RULES.loggedEa.lookbackDays;
-
-const WEEKDAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-
-function dayHeading(day: DayKey, offset: number): string {
-  if (offset === 0) return 'TODAY';
-  if (offset === 1) return 'TOMORROW';
-  if (offset === -1) return 'YESTERDAY';
-  return `${WEEKDAYS[fromDayKey(day).getDay()]} · ${shortDate(day).toUpperCase()}`;
-}
 
 /** The headings over the day's cards: "Today’s Training", "Yesterday’s Targets". */
 function cardHeading(offset: number, noun: 'Training' | 'Targets'): string {
@@ -487,39 +479,23 @@ function DayTargetsCard({
   const problem = found ? checkWeek(found.week) : null;
   // A later week that hasn't been entered borrows the most recent one.
 
+  // The day's training beside its date, in the Weekly Plan's colours:
+  // workouts blue, long runs purple, easy and rest days plain.
+  const tagColor =
+    plan?.type === 'workout' ? c.macro.p : plan?.type === 'long' ? c.macro.f : c.muted;
   const header = (
-    <View style={styles.dayNav}>
-      <Pressable
-        onPress={() => setOffset((o) => Math.max(o - 1, -MAX_DAYS_BACK))}
-        disabled={offset === -MAX_DAYS_BACK}
-        hitSlop={12}
-        accessibilityRole="button"
-        accessibilityLabel="Previous day"
-      >
-        <Ionicons
-          name="chevron-back"
-          size={18}
-          color={offset === -MAX_DAYS_BACK ? c.faint : c.text}
-        />
-      </Pressable>
-      <Text style={[styles.eyebrow, { color: c.muted }]}>
-        {dayHeading(day, offset)}
-        {plan && !problem ? ` – ${DAY_HEADING[plan.type]}` : ''}
-      </Text>
-      <Pressable
-        onPress={() => setOffset((o) => Math.min(o + 1, MAX_DAYS_AHEAD))}
-        disabled={offset === MAX_DAYS_AHEAD}
-        hitSlop={12}
-        accessibilityRole="button"
-        accessibilityLabel="Next day"
-      >
-        <Ionicons
-          name="chevron-forward"
-          size={18}
-          color={offset === MAX_DAYS_AHEAD ? c.faint : c.text}
-        />
-      </Pressable>
-    </View>
+    <DayNav
+      day={day}
+      offset={offset}
+      min={-MAX_DAYS_BACK}
+      max={MAX_DAYS_AHEAD}
+      onOffset={setOffset}
+      tag={
+        plan && !problem
+          ? { label: DAY_HEADING[plan.type], color: tagColor, tint: plan.type === 'workout' || plan.type === 'long' }
+          : null
+      }
+    />
   );
 
   if (!plan || problem) {
@@ -998,7 +974,7 @@ function Signs() {
 
 const styles = StyleSheet.create({
   // The first heading sits right under the sheet's header bar.
-  underNav: { marginTop: 10 },
+  underNav: { marginTop: 20 },
   sectionTitle: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3, marginTop: 18, marginBottom: 2, textAlign: 'center' },
   flex: { flex: 1 },
   intro: { fontSize: 14, fontWeight: '500', lineHeight: 20, marginBottom: 14, paddingHorizontal: 4 },
@@ -1010,7 +986,6 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   // The day selector, over the training and targets cards.
-  dayNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
   eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
   emptyFirst: { marginTop: 0 },
   empty: { marginTop: 10, fontSize: 14, fontWeight: '500', lineHeight: 19 },

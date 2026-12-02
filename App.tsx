@@ -30,7 +30,7 @@ import { MacroField } from './src/components/MacroField';
 import { PaywallSheet } from './src/components/PaywallSheet';
 import { RecentEntries } from './src/components/RecentEntries';
 import { RunnerPage } from './src/components/RunnerSheet';
-import { TargetsSheet, type TargetsTab } from './src/components/TargetsSheet';
+import { TargetsIcon, TargetsSheet, type TargetsTab } from './src/components/TargetsSheet';
 import { TotalsPanel } from './src/components/TotalsPanel';
 import { AppLogo } from './src/components/AppLogo';
 import { describeDay, longDate, type DayKey } from './src/date';
@@ -420,7 +420,12 @@ function Screen() {
                 { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
               ]}
             >
-              <Ionicons name="locate-outline" size={20} color={c.text} />
+              {/* Both pages' icons, or Runner fueling's alone for a runner who only has that. */}
+              {targetsUnlocked || !runnerUnlocked ? (
+                <TargetsIcon color={c.text} />
+              ) : (
+                <Ionicons name="footsteps-outline" size={20} color={c.text} />
+              )}
             </Pressable>
             <Pressable
               ref={menuButton}

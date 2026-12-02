@@ -14,6 +14,27 @@ const TABS: { value: TargetsTab; label: string; icon: ComponentProps<typeof Ioni
 ];
 
 /**
+ * The main screen button's icon for the sheet: Daily Targets' target in the
+ * top left, then a slash, then Runner fueling's footsteps in the bottom right.
+ */
+export function TargetsIcon({ color, size = 24 }: { color: string; size?: number }) {
+  const icon = Math.round(size * 0.54);
+  const line = size * 0.75;
+  return (
+    <View style={{ width: size, height: size }}>
+      <Ionicons name="locate-outline" size={icon} color={color} style={styles.iconTopLeft} />
+      <View
+        style={[
+          styles.iconSlash,
+          { backgroundColor: color, height: line, top: (size - line) / 2, left: size / 2 - 0.75 },
+        ]}
+      />
+      <Ionicons name="footsteps-outline" size={icon} color={color} style={styles.iconBottomRight} />
+    </View>
+  );
+}
+
+/**
  * Daily Targets and Runner fueling, one sheet with a tab for each at the top.
  * Switching tabs swaps the page inside without closing the sheet. Without
  * Daily Targets (Runner fueling kept from before Premium), it's Runner
@@ -93,6 +114,10 @@ export function TargetsSheet({
 }
 
 const styles = StyleSheet.create({
+  iconTopLeft: { position: 'absolute', left: 0, top: 0 },
+  iconBottomRight: { position: 'absolute', right: 0, bottom: 0 },
+  // A "/" between them: a thin upright line turned 45° clockwise.
+  iconSlash: { position: 'absolute', width: 1.5, borderRadius: 1, transform: [{ rotate: '45deg' }] },
   // Runner fueling alone: a plain title, as every sheet has.
   title: { fontSize: 18, fontWeight: '700' },
   tabs: { flexDirection: 'row' },

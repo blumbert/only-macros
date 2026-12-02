@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { addDays, fromDayKey, shortDate, type DayKey } from '../date';
+import { addDays, type DayKey } from '../date';
 import type { Units } from '../fueling/profile';
 import { sumDay, type Log } from '../storage';
 import {
@@ -16,6 +16,7 @@ import {
 import { TARGET_RULES, TARGET_SOURCES } from '../targets/rules';
 import { effectiveProfile, targetsForDay, type useTargets } from '../targets/store';
 import { formatGrams, formatNumber, useTheme } from '../theme';
+import { DayNav } from './DayNav';
 import { HealthEnergyCard } from './HealthEnergyCard';
 import { ManualTargetsForm } from './ManualTargetsForm';
 import { SheetScroll } from './Sheet';
@@ -26,7 +27,6 @@ const KG_PER_LB = 0.45359237;
 const CM_PER_IN = 2.54;
 const MAX_DAYS_BACK = 7;
 const MAX_DAYS_AHEAD = 6;
-const WEEKDAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
 type Targets = ReturnType<typeof useTargets>;
 
@@ -45,13 +45,6 @@ type Props = {
   healthError: string | null;
   onUseHealth: (on: boolean) => void;
 };
-
-function dayHeading(day: DayKey, offset: number): string {
-  if (offset === 0) return 'TODAY';
-  if (offset === 1) return 'TOMORROW';
-  if (offset === -1) return 'YESTERDAY';
-  return `${WEEKDAYS[fromDayKey(day).getDay()]} · ${shortDate(day).toUpperCase()}`;
-}
 
 function cardHeading(offset: number): string {
   if (offset === 0) return 'Today’s Targets';
@@ -162,27 +155,7 @@ export function DailyTargetsPage({
   const goal = targetsForDay(targets, day, maintenance);
 
   const nav = (
-    <View style={styles.dayNav}>
-      <Pressable
-        onPress={() => setOffset((o) => Math.max(o - 1, -MAX_DAYS_BACK))}
-        disabled={offset === -MAX_DAYS_BACK}
-        hitSlop={12}
-        accessibilityRole="button"
-        accessibilityLabel="Previous day"
-      >
-        <Ionicons name="chevron-back" size={18} color={offset === -MAX_DAYS_BACK ? c.faint : c.text} />
-      </Pressable>
-      <Text style={[styles.eyebrow, { color: c.muted }]}>{dayHeading(day, offset)}</Text>
-      <Pressable
-        onPress={() => setOffset((o) => Math.min(o + 1, MAX_DAYS_AHEAD))}
-        disabled={offset === MAX_DAYS_AHEAD}
-        hitSlop={12}
-        accessibilityRole="button"
-        accessibilityLabel="Next day"
-      >
-        <Ionicons name="chevron-forward" size={18} color={offset === MAX_DAYS_AHEAD ? c.faint : c.text} />
-      </Pressable>
-    </View>
+    <DayNav day={day} offset={offset} min={-MAX_DAYS_BACK} max={MAX_DAYS_AHEAD} onOffset={setOffset} />
   );
 
   const saveAuto = (profile: BodyProfile, units: Units) => {
@@ -435,13 +408,13 @@ const styles = StyleSheet.create({
   choiceText: { flex: 1 },
   choiceTitle: { fontSize: 16, fontWeight: '700' },
   choiceBody: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 2 },
-  dayNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
   eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
   title: {
     fontSize: 22,
     fontWeight: '800',
     letterSpacing: -0.3,
-    marginTop: 10,
+    // Clear of the day picker above it.
+    marginTop: 20,
     marginBottom: 2,
     textAlign: 'center',
   },
