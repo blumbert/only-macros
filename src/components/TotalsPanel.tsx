@@ -6,9 +6,11 @@ import { formatGrams, formatNumber, MACROS, useTheme } from '../theme';
 type Props = {
   totals: Totals;
   dayLabel: string;
+  /** The day's targets, shown under each total when Daily Targets is set to. */
+  goal?: (Totals & { kcal: number }) | null;
 };
 
-export function TotalsPanel({ totals, dayLabel }: Props) {
+export function TotalsPanel({ totals, dayLabel, goal }: Props) {
   const { c } = useTheme();
   const kcal = calories(totals);
 
@@ -33,6 +35,9 @@ export function TotalsPanel({ totals, dayLabel }: Props) {
               {formatGrams(totals[m.key])}
               <Text style={[styles.macroUnit, { color: c.faint }]}>g</Text>
             </Text>
+            {goal ? (
+              <Text style={[styles.of, { color: c.muted }]}>of {formatNumber(goal[m.key])}g</Text>
+            ) : null}
           </View>
         ))}
       </View>
@@ -49,7 +54,9 @@ export function TotalsPanel({ totals, dayLabel }: Props) {
         <Text style={[styles.eyebrow, { color: c.muted }]}>DAILY CALORIES</Text>
         <Text style={[styles.calorieValue, { color: c.text }]}>
           {formatNumber(kcal)}
-          <Text style={[styles.calorieUnit, { color: c.faint }]}> kcal</Text>
+          <Text style={[styles.calorieUnit, { color: c.faint }]}>
+            {goal ? ` of ${formatNumber(goal.kcal)}` : ' kcal'}
+          </Text>
         </Text>
       </View>
     </View>
@@ -93,6 +100,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     marginBottom: 4,
   },
+  of: { fontSize: 13, fontWeight: '600', marginTop: 2, fontVariant: ['tabular-nums'] },
   macroValue: {
     fontSize: 27,
     fontWeight: '700',

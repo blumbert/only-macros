@@ -21,6 +21,7 @@ import {
 import { AiSearchSheet } from './src/components/AiSearchSheet';
 import { AppMenu, type Anchor, type MenuItem } from './src/components/AppMenu';
 import { CalendarSheet } from './src/components/CalendarSheet';
+import { DailyTargetsSheet } from './src/components/DailyTargetsSheet';
 import { FoodPickerSheet, SavedFoodBar } from './src/components/FoodPicker';
 import { FoodsSheet } from './src/components/FoodsSheet';
 import { LabelSheet } from './src/components/LabelSheet';
@@ -30,6 +31,9 @@ import { RecentEntries } from './src/components/RecentEntries';
 import { RunnerSheet } from './src/components/RunnerSheet';
 import { TotalsPanel } from './src/components/TotalsPanel';
 import { describeDay, longDate, type DayKey } from './src/date';
+import { runnerGoalForToday } from './src/fueling/dayGoal';
+import { healthAvailable } from './src/fueling/health';
+import { useRunner } from './src/fueling/profile';
 import { servingsName, useFoods, type Food } from './src/foods';
 import { buzzLight, buzzSuccess } from './src/haptics';
 import { parseMacroInput, sanitizeMacroInput } from './src/macroInput';
@@ -37,6 +41,7 @@ import { scale } from './src/nutrition/parseLabel';
 import { cheapestPerMonth, getPlans } from './src/premium/purchases';
 import { usePremium } from './src/premium/usePremium';
 import { sumDay } from './src/storage';
+import { targetsForDay, useTargets } from './src/targets/store';
 import { formatGrams, MACROS, useTheme, type MacroKey } from './src/theme';
 import { useOtaUpdates } from './src/updates';
 import { useInbox } from './src/useInbox';
@@ -49,7 +54,7 @@ const EMPTY_DRAFT: Draft = { c: '', p: '', f: '' };
 const sanitize = sanitizeMacroInput;
 const parse = parseMacroInput;
 
-type Page = 'calendar' | 'runner' | 'label' | 'foods' | 'search' | 'premium';
+type Page = 'calendar' | 'runner' | 'targets' | 'label' | 'foods' | 'search' | 'premium';
 
 /** The grams for `servings` of a saved food, as the fields show them. */
 const draftFor = (food: Food, servings: number): Draft => {
@@ -76,6 +81,10 @@ function Screen() {
   const { log, today, hydrated, add, addOn, setDayTotals, remove, update, receive } = useLog();
   const foods = useFoods();
   const premium = usePremium();
+  // Held here rather than in their pages, so the day's targets can show on
+  // the main screen as well.
+  const runner = useRunner();
+  const targets = useTargets();
   useInbox(hydrated, receive);
 
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
@@ -160,6 +169,16 @@ function Screen() {
   // own page, which shows a locked example to anyone not subscribed.
   const searchUnlocked = premium.premium;
   const runnerUnlocked = premium.premium || premium.grandfathered;
+  // Daily Targets is for subscribers only; grandfathering covers Runner fueling alone.
+  const targetsUnlocked = premium.premium;
+
+  // The day's targets under the totals, when Daily Targets says to show them:
+  // Runner fueling's on a day it has a plan for, otherwise Daily Targets'.
+  const canUseHealth = useMemo(healthAvailable, []);
+  const mainGoal = useMemo(() => {
+    if (!targetsUnlocked || !targets.onMain) return null;
+    return runnerGoalForToday(runner, canUseHealth, log, today) ?? targetsForDay(targets, today);
+  }, [targetsUnlocked, targets, runner, canUseHealth, log, today]);
 
   // The lowest a plan comes to per month, for the menu's See plans row, from
   // the store so it's in each person's own currency. Fetched up front so the
@@ -188,6 +207,12 @@ function Screen() {
       // Everything Premium together under its own heading, below the free pages.
       group: 'PREMIUM',
       onPress: () => setPage('search'),
+    },
+    {
+      key: 'targets',
+      label: 'Daily Targets',
+      icon: 'locate-outline',
+      onPress: () => setPage(targetsUnlocked ? 'targets' : 'premium'),
     },
     {
       key: 'runner',
@@ -366,7 +391,7 @@ function Screen() {
           </Pressable>
 
           <View style={styles.totals}>
-            <TotalsPanel totals={totals} dayLabel={describeDay(today, today)} />
+            <TotalsPanel totals={totals} dayLabel={describeDay(today, today)} goal={mainGoal} />
           </View>
 
           <View style={styles.recent}>
@@ -410,7 +435,26 @@ function Screen() {
         foods={foods}
       />
 
-      <RunnerSheet visible={page === 'runner'} onClose={closePage} log={log} today={today} />
+      <RunnerSheet visible={page === 'runner'} onClose={closePage} log={log} today={today} runner={runner} />
+
+      <DailyTargetsSheet
+        visible={page === 'targets'}
+        onClose={closePage}
+        log={log}
+        today={today}
+        targets={targets}
+        prefill={
+          runner.profile
+            ? {
+                sex: runner.profile.sex,
+                age: runner.profile.age,
+                weightKg: runner.profile.weightKg,
+                bodyFat: runner.profile.bodyFat,
+              }
+            : null
+        }
+        prefillUnits={runner.units}
+      />
 
       <LabelSheet
         visible={page === 'label'}

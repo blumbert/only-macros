@@ -57,7 +57,7 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
       onChanged();
       if (result.entitled) {
         onEntitled?.();
-        Alert.alert('Welcome to Premium', 'Smart Search and Runner fueling are unlocked.');
+        Alert.alert('Welcome to Premium', 'Smart Search, Daily Targets and Runner fueling are unlocked.');
       } else {
         Alert.alert(
           restoring ? 'Nothing to restore' : 'Not active',

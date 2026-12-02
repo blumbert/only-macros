@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../theme';
 
-type Option<T extends string> = { value: T; label: string };
+/** `detail` is a second, smaller line under the label, in stacked rows only. */
+type Option<T extends string> = { value: T; label: string; detail?: string };
 
 type Props<T extends string> = {
   options: Option<T>[];
@@ -54,6 +55,9 @@ export function Segmented<T extends string>({
             >
               {o.label}
             </Text>
+            {vertical && o.detail ? (
+              <Text style={[styles.detail, { color: selected ? c.onAccent : c.muted }]}>{o.detail}</Text>
+            ) : null}
           </Pressable>
         );
       })}
@@ -73,4 +77,5 @@ const styles = StyleSheet.create({
   optionVertical: { minHeight: 42, paddingHorizontal: 14, paddingVertical: 10 },
   label: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
   labelVertical: { textAlign: 'left' },
+  detail: { fontSize: 12, fontWeight: '500', marginTop: 2, opacity: 0.85 },
 });

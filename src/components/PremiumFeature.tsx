@@ -11,9 +11,12 @@ import {
   SearchAddShot,
   SearchDescribeShot,
   SearchFindShot,
+  TargetsGoalShot,
+  TargetsLeftShot,
+  TargetsManualShot,
 } from './FeatureShots';
 
-export type FeatureKey = 'search' | 'runner';
+export type FeatureKey = 'search' | 'targets' | 'runner';
 
 type Feature = {
   title: string;
@@ -30,7 +33,8 @@ type Feature = {
 /**
  * What each Premium feature does, in the words its page uses. Every claim here
  * should match the app: the search limit and what's sent are the Worker's
- * (server/ai-search), the fueling numbers are src/fueling/rules.ts.
+ * (server/ai-search), the targets numbers src/targets/rules.ts, the fueling
+ * numbers src/fueling/rules.ts.
  */
 export const FEATURES: Record<FeatureKey, Feature> = {
   search: {
@@ -59,6 +63,34 @@ export const FEATURES: Record<FeatureKey, Feature> = {
       '60 searches a month. A search that finds nothing doesn’t count.',
       'A search takes about half a minute, since it reads the web.',
       'Only what you type is sent. Your log and everything else stay on your phone.',
+    ],
+  },
+  targets: {
+    title: 'Daily Targets',
+    icon: 'locate',
+    summary: 'Targets for your goal, every day.',
+    lede: 'Calorie and macro targets for whatever you’re working toward, worked out for you or set by you.',
+    steps: [
+      {
+        title: 'Pick your goal',
+        body: 'Answer a few questions about you and how active your days are, then pick a goal: lose at one of three speeds, maintain, recomp or gain.',
+        Shot: TargetsGoalShot,
+      },
+      {
+        title: 'Or set your own',
+        body: 'Already have numbers from a coach or another app? Type them in, the same every day or different for each day of the week.',
+        Shot: TargetsManualShot,
+      },
+      {
+        title: 'See what’s left',
+        body: 'Your targets sit next to what you’ve logged, on their own page or right under your totals on the main screen.',
+        Shot: TargetsLeftShot,
+      },
+    ],
+    notes: [
+      'Weight change is set as a share of your body weight, so it suits any size. A deficit never takes your day below a safe minimum.',
+      'On days Runner fueling has a plan, its targets show on the main screen instead.',
+      'Tap “How it’s worked out” to see why your targets are what they are. Everything stays on this phone. Estimates, not medical advice.',
     ],
   },
   runner: {

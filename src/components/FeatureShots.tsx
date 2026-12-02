@@ -5,8 +5,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { dayTargets, type Profile } from '../fueling/model';
 import type { DayType } from '../fueling/rules';
 import { EXAMPLE_QUERY, EXAMPLE_REPORT } from '../premium/example';
+import { asDayGoal, autoTargets, type BodyProfile } from '../targets/model';
 import { formatGrams, formatNumber, MACROS, useTheme } from '../theme';
 import { BASIS } from './AiSearchSheet';
+import { weeklyText } from './TargetsProfileForm';
 
 /*
  * Small pictures of the app for the Premium feature pages, one per step.
@@ -284,37 +286,172 @@ export function RunnerTargetsShot() {
   );
 }
 
-/** The real day card's colours for over and under a target. */
+/** The real targets card's colour for under a target. */
 const UNDER_COLOR = '#E5484D';
 
-export function RunnerLeftShot() {
+type Goal = { c: number; p: number; f: number; kcal: number };
+
+/**
+ * The targets card as Runner fueling and Daily Targets both draw it: macros,
+ * what's been logged under each, then calories under a line.
+ */
+function MiniTargets({ heading, target, got }: { heading: string; target: Goal; got: Goal }) {
   const { c } = useTheme();
-  const target = targetValues(targets('easy', 6));
-  // Breakfast and lunch in: about two thirds of the way there.
+  const vs = (key: keyof Goal) => (
+    <Text numberOfLines={1} style={[styles.tiny, { color: c.muted }]}>
+      {formatNumber(got[key])}
+      <Text style={{ color: UNDER_COLOR, fontWeight: '700' }}> −{formatNumber(target[key] - got[key])}</Text>
+    </Text>
+  );
+  return (
+    <Card>
+      <Text style={[styles.miniTitle, { color: c.text }]}>{heading}</Text>
+      <View style={styles.cols}>
+        {MACROS.map((m) => (
+          <View key={m.key} style={styles.col}>
+            <Text style={[styles.colHead, { color: c.macro[m.key] }]}>{m.letter}</Text>
+            <Text numberOfLines={1} style={[styles.bigValue, { color: c.text }]}>
+              {formatNumber(target[m.key])}
+              <Text style={[styles.tiny, { color: c.faint }]}>g</Text>
+            </Text>
+            {vs(m.key)}
+          </View>
+        ))}
+      </View>
+      <View style={[styles.miniLine, { backgroundColor: c.border }]} />
+      <View style={styles.miniKcal}>
+        <Text numberOfLines={1} style={[styles.bigValue, { color: c.text }]}>
+          {formatNumber(target.kcal)}
+          <Text style={[styles.tiny, { color: c.faint }]}> kcal</Text>
+        </Text>
+        {vs('kcal')}
+      </View>
+    </Card>
+  );
+}
+
+/** Breakfast and lunch in: about two thirds of the way there. */
+function partWay(target: Goal): Goal {
   const eaten = { c: Math.round(target.c * 0.6), p: Math.round(target.p * 0.7), f: Math.round(target.f * 0.75) };
-  const got = { ...eaten, kcal: eaten.c * 4 + eaten.p * 4 + eaten.f * 9 };
+  return { ...eaten, kcal: eaten.c * 4 + eaten.p * 4 + eaten.f * 9 };
+}
+
+export function RunnerLeftShot() {
+  const target = targetValues(targets('easy', 6));
+  return (
+    <Shot>
+      <MiniTargets heading="Today’s Targets" target={target} got={partWay(target)} />
+    </Shot>
+  );
+}
+
+// ---- Daily Targets ---------------------------------------------------------
+
+/** The plan's worked example: 170 lb, 5′10″, 35, lightly active, losing steadily. */
+const PERSON: BodyProfile = {
+  sex: 'male',
+  age: 35,
+  heightCm: 178,
+  weightKg: 77,
+  activity: 'light',
+  goal: 'loseSteady',
+  pregnant: false,
+};
+const personGoal = (): Goal => {
+  const t = autoTargets(PERSON);
+  return asDayGoal({ c: t.carbsG, p: t.proteinG, f: t.fatG });
+};
+
+export function TargetsGoalShot() {
+  const { c } = useTheme();
+  const options = [
+    ['Lose, steady', weeklyText('loseSteady', PERSON.weightKg, 'imperial')],
+    ['Maintain', weeklyText('maintain', PERSON.weightKg, 'imperial')],
+    ['Gain, lean', weeklyText('gainLean', PERSON.weightKg, 'imperial')],
+  ];
   return (
     <Shot>
       <Card>
-        <Text style={[styles.eyebrow, { color: c.muted }]}>TODAY – EASY DAY</Text>
-        <Text style={[styles.tiny, styles.tvt, { color: c.muted }]}>Targets vs today (g)</Text>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>GOAL</Text>
+        {options.map(([label, detail], i) => (
+          <View
+            key={label}
+            style={[
+              styles.option,
+              { backgroundColor: i === 0 ? c.accent : c.surfaceAlt, borderColor: i === 0 ? c.accent : c.border },
+            ]}
+          >
+            <Text style={[styles.optionLabel, { color: i === 0 ? c.onAccent : c.text }]}>{label}</Text>
+            <Text style={[styles.tiny, { color: i === 0 ? c.onAccent : c.muted }]}>{detail}</Text>
+          </View>
+        ))}
+      </Card>
+    </Shot>
+  );
+}
+
+export function TargetsManualShot() {
+  const { c } = useTheme();
+  // More carbs on the days with a hard session, the way a coach might set it.
+  const days: [string, number, number, number][] = [
+    ['Mon', 250, 150, 65],
+    ['Tue', 200, 150, 65],
+    ['Wed', 250, 150, 65],
+  ];
+  return (
+    <Shot>
+      <Card>
+        <View style={styles.weekRow}>
+          <View style={styles.manualDay} />
+          {MACROS.map((m) => (
+            <Text key={m.key} style={[styles.dayHead, { color: c.macro[m.key] }]}>
+              {m.letter}
+            </Text>
+          ))}
+        </View>
+        {days.map(([day, ...grams]) => (
+          <View key={day} style={styles.weekRow}>
+            <Text style={[styles.manualDay, styles.tiny, styles.bold, { color: c.text }]}>{day}</Text>
+            {grams.map((g, i) => (
+              <View key={i} style={[styles.manualBox, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
+                <Text style={[styles.fieldValue, { color: c.text }]}>{g}</Text>
+              </View>
+            ))}
+          </View>
+        ))}
+      </Card>
+    </Shot>
+  );
+}
+
+export function TargetsLeftShot() {
+  const { c } = useTheme();
+  const target = personGoal();
+  const got = partWay(target);
+  return (
+    <Shot>
+      <Card>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>DAILY TOTALS</Text>
         <View style={styles.cols}>
-          {COLUMNS.map((m) => (
-            <View key={m.key} style={[styles.col, m.key === 'kcal' && styles.kcalCol]}>
-              <Text style={[styles.colHead, { color: m.key === 'kcal' ? c.muted : c.macro[m.key] }]}>
-                {m.letter}
-              </Text>
+          {MACROS.map((m) => (
+            <View key={m.key} style={styles.col}>
+              <Text style={[styles.colHead, { color: c.macro[m.key] }]}>{m.letter}</Text>
               <Text numberOfLines={1} style={[styles.bigValue, { color: c.text }]}>
-                {formatNumber(target[m.key])}
+                {formatNumber(got[m.key])}
+                <Text style={[styles.tiny, { color: c.faint }]}>g</Text>
               </Text>
               <Text numberOfLines={1} style={[styles.tiny, { color: c.muted }]}>
-                {formatNumber(got[m.key])}
-                <Text style={{ color: UNDER_COLOR, fontWeight: '700' }}>
-                  {' '}−{formatNumber(target[m.key] - got[m.key])}
-                </Text>
+                of {formatNumber(target[m.key])}g
               </Text>
             </View>
           ))}
+        </View>
+        <View style={[styles.between, styles.gapTop]}>
+          <Text style={[styles.eyebrow, { color: c.muted }]}>DAILY CALORIES</Text>
+          <Text style={[styles.bigValue, { color: c.text }]}>
+            {formatNumber(got.kcal)}
+            <Text style={[styles.tiny, { color: c.faint }]}> of {formatNumber(target.kcal)}</Text>
+          </Text>
         </View>
       </Card>
     </Shot>
@@ -391,9 +528,16 @@ const styles = StyleSheet.create({
   tableValue: { flex: 1, fontSize: 12, fontWeight: '700', textAlign: 'right', fontVariant: ['tabular-nums'] },
   kcalCol: { flex: 1.4 },
 
-  tvt: { marginTop: 4 },
+  bold: { fontWeight: '700' },
+  miniTitle: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  miniLine: { height: hairline, marginTop: 8 },
+  miniKcal: { flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', gap: 6, marginTop: 6 },
+  option: { borderRadius: 8, borderWidth: hairline, paddingHorizontal: 8, paddingVertical: 5, marginTop: 5 },
+  optionLabel: { fontSize: 11, fontWeight: '700' },
+  manualDay: { width: 30 },
+  manualBox: { flex: 1, marginHorizontal: 2, borderRadius: 6, borderWidth: hairline, paddingVertical: 4, alignItems: 'center' },
   cols: { flexDirection: 'row', gap: 4, marginTop: 4 },
-  col: { flex: 1 },
+  col: { flex: 1, alignItems: 'center' },
   colHead: { fontSize: 9, fontWeight: '800' },
   bigValue: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'], marginVertical: 1 },
 });

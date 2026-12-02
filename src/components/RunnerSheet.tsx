@@ -29,7 +29,7 @@ import {
   type Guard,
   type Profile,
 } from '../fueling/model';
-import { markMondayNoticeSeen, mondayNoticeDue, useRunner, type Units } from '../fueling/profile';
+import { markMondayNoticeSeen, mondayNoticeDue, type Units, type useRunner } from '../fueling/profile';
 import { RULES, SOURCES, type DayType } from '../fueling/rules';
 import {
   checkWeek,
@@ -40,10 +40,11 @@ import {
   type DayKm,
 } from '../fueling/training';
 import { calories, sumDay, type Log } from '../storage';
-import { formatNumber, MACROS, useTheme } from '../theme';
+import { formatNumber, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { Dropdown, range as optionRange } from './Dropdown';
 import { RunnerProfileForm } from './RunnerProfileForm';
+import { TargetsNumbers } from './TargetsNumbers';
 import { TrainingWeekEditor } from './TrainingWeekEditor';
 import { KeyboardScrollView } from './KeyboardDone';
 
@@ -52,6 +53,8 @@ type Props = {
   onClose: () => void;
   log: Log;
   today: DayKey;
+  /** The runner's profile and training, held by the main screen so its targets can show there too. */
+  runner: ReturnType<typeof useRunner>;
 };
 
 /**
@@ -84,13 +87,8 @@ function cardHeading(offset: number, noun: 'Training' | 'Targets'): string {
   return noun;
 }
 
-/** Logged against a target: green over it, red under it. */
-const OVER_COLOR = '#1F9D55';
 /** Narrowest half of the training row that still fits cross-training on one line. */
 const NARROW_COL = 120;
-/** The day card's macro columns, under its calories. */
-const MACRO_COLUMNS = MACROS.map((m) => ({ key: m.key, letter: m.letter }));
-const UNDER_COLOR = '#E5484D';
 
 /** The day's type, for the card's heading: "TODAY – REST DAY". */
 const DAY_HEADING: Record<DayType, string> = {
@@ -140,10 +138,9 @@ function warningCopy(guard: Guard, t: DayTargets, loggedEa: number | null): stri
   }
 }
 
-export function RunnerSheet({ visible, onClose, log, today }: Props) {
+export function RunnerSheet({ visible, onClose, log, today, runner }: Props) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const runner = useRunner();
   const [editingProfile, setEditingProfile] = useState(false);
   const [showSources, setShowSources] = useState(false);
 
@@ -595,24 +592,6 @@ function DayTargetsCard({
   const grams = { c: t.carbsG, p: t.proteinG, f: t.fatG };
   const eaten = sumDay(log[day]);
   const targetOf = { ...grams, kcal: calories(grams) };
-  const eatenOf = { ...eaten, kcal: calories(eaten) };
-  /** What was logged, then how far off the target: green over, red under. */
-  const vsLogged = (key: keyof typeof targetOf) => {
-    const got = Math.round(eatenOf[key]);
-    const diff = got - targetOf[key];
-    return (
-      <>
-        {formatNumber(got)}
-        {diff !== 0 ? (
-          <Text style={[styles.diff, { color: diff > 0 ? OVER_COLOR : UNDER_COLOR }]}>
-            {' '}
-            {diff > 0 ? '+' : '−'}
-            {formatNumber(Math.abs(diff))}
-          </Text>
-        ) : null}
-      </>
-    );
-  };
   const range = RULES.carbs[plan.type];
   const carbsPerKg = Math.round((t.carbsG / profile.weightKg) * 10) / 10;
   const proteinPerKg = Math.round((t.proteinG / profile.weightKg) * 10) / 10;
@@ -757,51 +736,7 @@ function DayTargetsCard({
 
       <Text style={[styles.sectionTitle, { color: c.text }]}>{cardHeading(offset, 'Targets')}</Text>
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
-      {/* Carbs, protein and fat in grams, then calories under a line, as on
-          the main screen. With each target is what was logged that day (so
-          far, for today). */}
-      <View style={styles.macroRow}>
-        {MACRO_COLUMNS.map((m) => (
-          <View key={m.key} style={styles.macroCol}>
-            <Text style={[styles.macroLetter, { color: c.macro[m.key] }]}>{m.letter}</Text>
-          </View>
-        ))}
-      </View>
-      <View style={styles.valueRow}>
-        {MACRO_COLUMNS.map((m) => (
-          <View key={m.key} style={styles.macroCol}>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.macroValue, { color: c.text }]}>
-              {formatNumber(targetOf[m.key])}
-              <Text style={[styles.unit, { color: c.faint }]}>g</Text>
-            </Text>
-          </View>
-        ))}
-      </View>
-      {offset <= 0 ? (
-        <View style={[styles.macroRow, styles.vsRow]}>
-          {MACRO_COLUMNS.map((m) => (
-            <View key={m.key} style={styles.macroCol}>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.vsValue, { color: c.muted }]}>
-                {vsLogged(m.key)}
-              </Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-      <View style={[styles.kcalLine, { backgroundColor: c.border }]} />
-      <View style={styles.kcalRow}>
-        <View style={styles.kcalRight}>
-          <Text numberOfLines={1} style={[styles.kcalValue, { color: c.text }]}>
-            {formatNumber(targetOf.kcal)}
-            <Text style={[styles.unit, { color: c.faint }]}> kcal</Text>
-          </Text>
-          {offset <= 0 ? (
-            <Text numberOfLines={1} style={[styles.vsValue, styles.kcalVs, { color: c.muted }]}>
-              {vsLogged('kcal')}
-            </Text>
-          ) : null}
-        </View>
-      </View>
+      <TargetsNumbers target={targetOf} eaten={offset <= 0 ? eaten : null} />
 
       {t.blocks.length && profile.goal === 'lose' ? (
         <View style={[styles.notice, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
@@ -1092,23 +1027,9 @@ const styles = StyleSheet.create({
   empty: { marginTop: 10, fontSize: 14, fontWeight: '500', lineHeight: 19 },
   kcal: { fontSize: 30, fontWeight: '800', marginTop: 8, fontVariant: ['tabular-nums'] },
   unit: { fontSize: 13, fontWeight: '600' },
-  macroRow: { flexDirection: 'row', marginTop: 10 },
-  macroCol: { flex: 1, alignItems: 'center' },
-  valueRow: { flexDirection: 'row', alignItems: 'baseline' },
-  vsRow: { marginTop: 6, alignItems: 'baseline' },
   // Sits in the gap under the run's boxes, so it doesn't push the card down.
   useHealth: { position: 'absolute', top: '100%', marginTop: 4, alignSelf: 'center' },
   useHealthLabel: { fontSize: 12, fontWeight: '700' },
-  kcalLine: { height: 1, marginTop: 14 },
-  // The target and what was logged, centred under the macros.
-  kcalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', marginTop: 12 },
-  kcalRight: { flexDirection: 'row', alignItems: 'baseline', flexShrink: 1 },
-  kcalVs: { fontSize: 16, marginLeft: 10 },
-  kcalValue: { fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  diff: { fontSize: 11, fontWeight: '700' },
-  vsValue: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  macroLetter: { fontSize: 13, fontWeight: '800', letterSpacing: 1, marginBottom: 2 },
-  macroValue: { fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 14, marginBottom: 6 },
   why: { fontSize: 12, fontWeight: '500', lineHeight: 17, marginTop: 6 },
   notice: {

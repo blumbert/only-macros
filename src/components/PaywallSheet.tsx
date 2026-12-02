@@ -63,6 +63,7 @@ export function PaywallSheet({ visible, onClose, premium, managementUrl, onChang
 
           <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
             <FeatureRow feature="search" first onPress={() => setDetail('search')} />
+            <FeatureRow feature="targets" first={false} onPress={() => setDetail('targets')} />
             <FeatureRow feature="runner" first={false} onPress={() => setDetail('runner')} />
           </View>
 
