@@ -76,12 +76,12 @@ function dayHeading(day: DayKey, offset: number): string {
   return `${WEEKDAYS[fromDayKey(day).getDay()]} · ${shortDate(day).toUpperCase()}`;
 }
 
-/** The heading over the day's training card: "Today’s Training". */
-function trainingHeading(offset: number): string {
-  if (offset === 0) return 'Today’s Training';
-  if (offset === 1) return 'Tomorrow’s Training';
-  if (offset === -1) return 'Yesterday’s Training';
-  return 'Training';
+/** The headings over the day's cards: "Today’s Training", "Yesterday’s Targets". */
+function cardHeading(offset: number, noun: 'Training' | 'Targets'): string {
+  if (offset === 0) return `Today’s ${noun}`;
+  if (offset === 1) return `Tomorrow’s ${noun}`;
+  if (offset === -1) return `Yesterday’s ${noun}`;
+  return noun;
 }
 
 /** Logged against a target: green over it, red under it. */
@@ -216,7 +216,7 @@ export function RunnerSheet({ visible, onClose, log, today }: Props) {
     [runner.dayXt, healthXt, profile, planned.weeks, healthConnected, today],
   );
   // What a past day came to, for the Weekly Plan card's past weeks: the same
-  // distance and cross-training Daily Targets used for it, which is what was
+  // distance and cross-training the targets card used for it, which is what was
   // run whenever it was set by hand or came from Apple Health.
   const loggedFor = useCallback(
     (day: DayKey) => {
@@ -535,7 +535,7 @@ function DayTargetsCard({
     return (
       <>
         {header}
-        <Text style={[styles.sectionTitle, { color: c.text }]}>Daily Targets</Text>
+        <Text style={[styles.sectionTitle, { color: c.text }]}>{cardHeading(offset, 'Targets')}</Text>
         <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
         <Text style={[styles.empty, styles.emptyFirst, { color: c.faint }]}>
           {plan
@@ -651,8 +651,8 @@ function DayTargetsCard({
     <>
       {header}
       {/* The day picked above, in two cards: its training, then (under the
-          Daily Targets heading) its targets. */}
-      <Text style={[styles.sectionTitle, styles.underNav, { color: c.text }]}>{trainingHeading(offset)}</Text>
+          Targets heading) its targets. */}
+      <Text style={[styles.sectionTitle, styles.underNav, { color: c.text }]}>{cardHeading(offset, 'Training')}</Text>
       <View style={[styles.card, styles.raisedCard, { backgroundColor: c.surface, borderColor: c.border }]}>
 
       {/* The day's training, side by side: the run, and cross-training. Each
@@ -757,7 +757,7 @@ function DayTargetsCard({
       </View>
       </View>
 
-      <Text style={[styles.sectionTitle, { color: c.text }]}>Daily Targets</Text>
+      <Text style={[styles.sectionTitle, { color: c.text }]}>{cardHeading(offset, 'Targets')}</Text>
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
       {/* Carbs, protein and fat in grams, then calories under a line, as on
           the main screen. With each target is what was logged that day (so
