@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import {
@@ -91,6 +92,7 @@ export default function App() {
 function Screen() {
   const { c, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  const titleSize = headerTitleSize(useWindowDimensions().width);
   const { log, today, hydrated, add, addOn, setDayTotals, remove, update, receive } = useLog();
   const foods = useFoods();
   const premium = usePremium();
@@ -336,7 +338,14 @@ function Screen() {
           {/* The date sits below the title and buttons, so it has the full
               width and stays on one line on a small phone. */}
           <View style={styles.headerRow}>
-            <Text style={[styles.title, styles.headerText, { color: c.text }]}>Macros</Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={[styles.title, styles.headerText, { color: c.text, fontSize: titleSize }]}
+            >
+              Only Macros
+            </Text>
             {/* Scanning a label, Daily Targets and Runner fueling also get their
                 own buttons, so each is one tap from the main screen instead of two. */}
             <Pressable
@@ -594,6 +603,22 @@ function Screen() {
   );
 }
 
+const TITLE_SIZE = 30;
+/** Width "Only Macros" takes at full size, with a little to spare. */
+const TITLE_WIDTH = 184;
+
+/**
+ * The main screen's title size: full size where it fits beside the four
+ * buttons, smaller on a narrower phone so it stays on one line. iOS shrinks it
+ * further if its font comes out wider than this allows for.
+ */
+function headerTitleSize(windowWidth: number): number {
+  // The content is 16 in from each edge and at most 560 wide, the header pads
+  // 4 more, and the four 42 buttons with their gaps take 198, plus 8 before them.
+  const room = Math.min(windowWidth - 32, 560) - 8 - (4 * 42 + 3 * 10) - 8;
+  return Math.max(20, Math.min(TITLE_SIZE, Math.floor((room * TITLE_SIZE) / TITLE_WIDTH)));
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { paddingHorizontal: 16, paddingTop: 8 },
@@ -604,13 +629,13 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
   },
   headerText: { flexShrink: 1, marginRight: 'auto' },
   headerGap: { marginRight: 10 },
   title: { fontSize: 30, fontWeight: '800', letterSpacing: -0.6 },
-  subtitle: { fontSize: 14, fontWeight: '600', marginTop: 2 },
+  subtitle: { fontSize: 14, fontWeight: '600', marginTop: 8 },
   menuButton: {
     width: 42,
     height: 42,
