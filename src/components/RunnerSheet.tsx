@@ -524,16 +524,18 @@ function DayTargetsCard({
 
   if (!plan || problem) {
     return (
-      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+      <>
         {header}
-        <Text style={[styles.empty, { color: c.faint }]}>
+        <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+        <Text style={[styles.empty, styles.emptyFirst, { color: c.faint }]}>
           {plan
             ? 'Finish that week’s training entry below to see these targets.'
             : past
               ? 'No training was entered for that week yet.'
               : 'Enter this week’s training below to see targets.'}
         </Text>
-      </View>
+        </View>
+      </>
     );
   }
 
@@ -636,8 +638,10 @@ function DayTargetsCard({
     .filter((w): w is string => !!w);
 
   return (
-    <View style={[styles.card, styles.raisedCard, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <>
       {header}
+      {/* The day picked above, in two cards: its training, then its targets. */}
+      <View style={[styles.card, styles.raisedCard, { backgroundColor: c.surface, borderColor: c.border }]}>
 
       {/* The day's training, side by side: the run, and cross-training. Each
           field keeps its unit beside it; on a screen too narrow for that, the
@@ -739,8 +743,9 @@ function DayTargetsCard({
           ) : null}
         </View>
       </View>
+      </View>
 
-
+      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
       {/* One heading over the numbers: calories first, then carbs, protein and
           fat in grams. Under each target is what was logged that day (so far,
           for today). */}
@@ -830,7 +835,8 @@ function DayTargetsCard({
           ) : null}
         </>
       ) : null}
-    </View>
+      </View>
+    </>
   );
 }
 
@@ -1068,8 +1074,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  dayNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  // The day selector, over the training and targets cards.
+  dayNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, paddingHorizontal: 16 },
   eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  emptyFirst: { marginTop: 0 },
   empty: { marginTop: 10, fontSize: 14, fontWeight: '500', lineHeight: 19 },
   kcal: { fontSize: 30, fontWeight: '800', marginTop: 8, fontVariant: ['tabular-nums'] },
   unit: { fontSize: 13, fontWeight: '600' },
@@ -1077,7 +1085,7 @@ const styles = StyleSheet.create({
   macroCol: { flex: 1, alignItems: 'center' },
   valueRow: { flexDirection: 'row', alignItems: 'baseline' },
   vsRow: { marginTop: 6, alignItems: 'baseline' },
-  tvtHead: { textAlign: 'center', fontSize: 12, fontWeight: '700', marginTop: 17 },
+  tvtHead: { textAlign: 'center', fontSize: 12, fontWeight: '700' },
   // Sits in the gap under the run's boxes, so it doesn't push the card down.
   useHealth: { position: 'absolute', top: '100%', marginTop: 4, alignSelf: 'center' },
   useHealthLabel: { fontSize: 12, fontWeight: '700' },
@@ -1103,7 +1111,7 @@ const styles = StyleSheet.create({
   // Above what follows, so an open dropdown floats over the numbers below.
   // Over the cards below it, for the dropdowns.
   raisedCard: { zIndex: 20 },
-  training: { flexDirection: 'row', marginTop: 18, marginBottom: 8, zIndex: 10 },
+  training: { flexDirection: 'row', marginTop: 2, marginBottom: 10, zIndex: 10 },
   fieldInline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
   fieldStacked: { alignItems: 'center', gap: 2 },
   crossRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 8 },
