@@ -76,6 +76,14 @@ function dayHeading(day: DayKey, offset: number): string {
   return `${WEEKDAYS[fromDayKey(day).getDay()]} · ${shortDate(day).toUpperCase()}`;
 }
 
+/** The heading over the day's training card: "Today’s Training". */
+function trainingHeading(offset: number): string {
+  if (offset === 0) return 'Today’s Training';
+  if (offset === 1) return 'Tomorrow’s Training';
+  if (offset === -1) return 'Yesterday’s Training';
+  return 'Training';
+}
+
 /** Logged against a target: green over it, red under it. */
 const OVER_COLOR = '#1F9D55';
 /** Narrowest half of the training row that still fits cross-training on one line. */
@@ -642,6 +650,7 @@ function DayTargetsCard({
       {header}
       {/* The day picked above, in two cards: its training, then (under the
           Daily Targets heading) its targets. */}
+      <Text style={[styles.sectionTitle, styles.underNav, { color: c.text }]}>{trainingHeading(offset)}</Text>
       <View style={[styles.card, styles.raisedCard, { backgroundColor: c.surface, borderColor: c.border }]}>
 
       {/* The day's training, side by side: the run, and cross-training. Each
@@ -748,12 +757,8 @@ function DayTargetsCard({
 
       <Text style={[styles.sectionTitle, { color: c.text }]}>Daily Targets</Text>
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
-      {/* One heading over the numbers: calories first, then carbs, protein and
-          fat in grams. Under each target is what was logged that day (so far,
-          for today). */}
-      <Text style={[styles.tvtHead, { color: c.muted }]}>
-        {offset > 0 ? 'Targets' : offset === 0 ? 'Targets vs today' : 'Targets vs logged'}
-      </Text>
+      {/* Calories first, then carbs, protein and fat in grams. Beside or under
+          each target is what was logged that day (so far, for today). */}
       <View style={styles.kcalBlock}>
         <Text numberOfLines={1} style={[styles.kcalValue, { color: c.text }]}>
           {formatNumber(targetOf.kcal)}
@@ -1052,6 +1057,7 @@ function Signs() {
 
 const styles = StyleSheet.create({
   // The first heading sits right under the sheet's header bar.
+  underNav: { marginTop: 10 },
   sectionTitle: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3, marginTop: 18, marginBottom: 2, textAlign: 'center' },
   sheet: { flex: 1 },
   flex: { flex: 1 },
@@ -1086,12 +1092,11 @@ const styles = StyleSheet.create({
   macroCol: { flex: 1, alignItems: 'center' },
   valueRow: { flexDirection: 'row', alignItems: 'baseline' },
   vsRow: { marginTop: 6, alignItems: 'baseline' },
-  tvtHead: { textAlign: 'center', fontSize: 12, fontWeight: '700' },
   // Sits in the gap under the run's boxes, so it doesn't push the card down.
   useHealth: { position: 'absolute', top: '100%', marginTop: 4, alignSelf: 'center' },
   useHealthLabel: { fontSize: 12, fontWeight: '700' },
   // The target, then what was logged beside it on the same baseline.
-  kcalBlock: { flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', marginTop: 8 },
+  kcalBlock: { flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline' },
   kcalVs: { fontSize: 18, marginLeft: 14 },
   kcalValue: { fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
   diff: { fontSize: 11, fontWeight: '700' },
