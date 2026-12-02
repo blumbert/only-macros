@@ -757,19 +757,9 @@ function DayTargetsCard({
 
       <Text style={[styles.sectionTitle, { color: c.text }]}>Daily Targets</Text>
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
-      {/* Calories first, then carbs, protein and fat in grams. Beside or under
-          each target is what was logged that day (so far, for today). */}
-      <View style={styles.kcalBlock}>
-        <Text numberOfLines={1} style={[styles.kcalValue, { color: c.text }]}>
-          {formatNumber(targetOf.kcal)}
-          <Text style={[styles.unit, { color: c.faint }]}> kcal</Text>
-        </Text>
-        {offset <= 0 ? (
-          <Text numberOfLines={1} style={[styles.vsValue, styles.kcalVs, { color: c.muted }]}>
-            {vsLogged('kcal')}
-          </Text>
-        ) : null}
-      </View>
+      {/* Carbs, protein and fat in grams, then calories under a line, as on
+          the main screen. With each target is what was logged that day (so
+          far, for today). */}
       <View style={styles.macroRow}>
         {MACRO_COLUMNS.map((m) => (
           <View key={m.key} style={styles.macroCol}>
@@ -798,6 +788,21 @@ function DayTargetsCard({
           ))}
         </View>
       ) : null}
+      <View style={[styles.kcalLine, { backgroundColor: c.border }]} />
+      <View style={styles.kcalRow}>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>CALORIES</Text>
+        <View style={styles.kcalRight}>
+          <Text numberOfLines={1} style={[styles.kcalValue, { color: c.text }]}>
+            {formatNumber(targetOf.kcal)}
+            <Text style={[styles.unit, { color: c.faint }]}> kcal</Text>
+          </Text>
+          {offset <= 0 ? (
+            <Text numberOfLines={1} style={[styles.vsValue, styles.kcalVs, { color: c.muted }]}>
+              {vsLogged('kcal')}
+            </Text>
+          ) : null}
+        </View>
+      </View>
 
       {t.blocks.length && profile.goal === 'lose' ? (
         <View style={[styles.notice, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
@@ -1095,9 +1100,11 @@ const styles = StyleSheet.create({
   // Sits in the gap under the run's boxes, so it doesn't push the card down.
   useHealth: { position: 'absolute', top: '100%', marginTop: 4, alignSelf: 'center' },
   useHealthLabel: { fontSize: 12, fontWeight: '700' },
-  // The target, then what was logged beside it on the same baseline.
-  kcalBlock: { flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline' },
-  kcalVs: { fontSize: 18, marginLeft: 14 },
+  kcalLine: { height: 1, marginTop: 14 },
+  // The label on the left; the target and what was logged on the right.
+  kcalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 12 },
+  kcalRight: { flexDirection: 'row', alignItems: 'baseline', flexShrink: 1 },
+  kcalVs: { fontSize: 16, marginLeft: 10 },
   kcalValue: { fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
   diff: { fontSize: 11, fontWeight: '700' },
   vsValue: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
