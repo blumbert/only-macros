@@ -8,7 +8,7 @@ import { formatNumber, useTheme } from '../theme';
 /**
  * The switch for using Apple Health's calories burned, with what it's found:
  * on Daily Targets in place of the activity question, on Runner fueling in
- * place of the day job question. Either question stays, and is used whenever
+ * place of its activity-outside-training question. Either question stays, and is used whenever
  * Health doesn't have a week of data.
  */
 export function HealthEnergyCard({

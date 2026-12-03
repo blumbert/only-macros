@@ -52,6 +52,15 @@ describe('maintenance', () => {
     // 16% for women: 50 kg → 42 kg fat-free mass → 500 + 22 × 42 = 1,424 × 1.4
     expect(dayTargets(female, { type: 'rest', km: 0 }).maintenanceKcal).toBe(1994);
   });
+
+  it('scales daily life by how active the day is outside training', () => {
+    // 1,424 resting × 1.4 / 1.5 / 1.6 / 1.8.
+    const rest = { type: 'rest' as const, km: 0 };
+    expect(dayTargets({ ...female, lifestyle: 'desk' }, rest).maintenanceKcal).toBe(1994);
+    expect(dayTargets({ ...female, lifestyle: 'light' }, rest).maintenanceKcal).toBe(2136);
+    expect(dayTargets({ ...female, lifestyle: 'onFeet' }, rest).maintenanceKcal).toBe(2278);
+    expect(dayTargets({ ...female, lifestyle: 'veryActive' }, rest).maintenanceKcal).toBe(2563);
+  });
 });
 
 describe('carbohydrate by day type', () => {

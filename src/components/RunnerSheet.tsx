@@ -366,12 +366,12 @@ export function RunnerPage({
                   {energyReadable ? (
                     <HealthEnergyCard
                       title="Use Apple Health for daily life"
-                      hint="In place of your day job answer, from your last week of resting and active calories, with your runs and cross-training taken out so they aren't counted twice."
+                      hint="In place of your activity outside training, from your last week of resting and active calories, with your runs and cross-training taken out so they aren't counted twice."
                       on={useHealthDailyLife}
                       busy={energyBusy}
                       error={energyError}
                       energy={dailyLife}
-                      fallback="your day job answer"
+                      fallback="your activity answer"
                       onChange={onUseHealthDailyLife}
                     />
                   ) : null}
@@ -461,7 +461,7 @@ function DayTargetsCard({
   /** Cross-training energy for the last 7 days, for energy availability. */
   xtKcal: Record<DayKey, number>;
   onSetXt: (day: DayKey, xt: { min: number; effort: number } | null) => void;
-  /** Everything but training from Apple Health, in place of the day job estimate. */
+  /** Everything but training from Apple Health, in place of the activity-level estimate. */
   dailyLife: HealthEnergy | null;
   dailySets: boolean;
   onUseRunner: () => void;

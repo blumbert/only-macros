@@ -1,13 +1,22 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import type { BoneHistory, Cycle, Goal, Profile, Sex } from '../fueling/model';
+import type { BoneHistory, Cycle, Goal, Lifestyle, Profile, Sex } from '../fueling/model';
 import type { Units } from '../fueling/profile';
 import { useTheme } from '../theme';
 import { Segmented } from './Segmented';
 import { DoneTextInput } from './DoneTextInput';
 
 const KG_PER_LB = 0.45359237;
+
+/** How active a day is outside training. Settings shows the chosen label too. */
+export const LIFESTYLE_OPTIONS: { value: Lifestyle; label: string; detail: string }[] = [
+  // About the day, not a job: housework, kids and errands count as much as work does.
+  { value: 'desk', label: 'Mostly sitting', detail: 'Most of the day sitting down' },
+  { value: 'light', label: 'Lightly active', detail: 'Some walking, errands, light chores' },
+  { value: 'onFeet', label: 'On your feet a lot', detail: 'Housework, looking after kids, standing or walking much of the day' },
+  { value: 'veryActive', label: 'Very active', detail: 'Heavy physical work, or on the move all day' },
+];
 
 /** What Daily Targets already knows, to start a new runner profile from. */
 export type RunnerPrefill = Pick<Profile, 'sex' | 'age' | 'weightKg' | 'bodyFat' | 'goal'> | null;
@@ -149,16 +158,17 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
         Leave body fat blank if you don&apos;t know it — a lean runner&apos;s estimate is used.
       </Text>
 
-      <Section label="DAY JOB" color={c.muted} />
+      <Section label="OUTSIDE YOUR TRAINING" color={c.muted} />
       <Segmented
-        accessibilityLabel="Day job"
+        accessibilityLabel="How active you are outside your training"
         value={lifestyle}
         onChange={setLifestyle}
-        options={[
-          { value: 'desk', label: 'Mostly sitting' },
-          { value: 'onFeet', label: 'On my feet' },
-        ]}
+        vertical
+        options={LIFESTYLE_OPTIONS}
       />
+      <Text style={[styles.hint, { color: c.faint }]}>
+        Leave your runs and workouts out of this: they&apos;re added from your training.
+      </Text>
 
       <Section label="GOAL" color={c.muted} />
       <Segmented

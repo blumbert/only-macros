@@ -31,8 +31,13 @@ export const RULES = {
   /** Resting metabolic rate from fat-free mass: base + perKgFfm × FFM. [cunningham1980] */
   rmr: { base: 500, perKgFfm: 22 },
 
-  /** Multiplier on RMR for everything that isn't training. judgement, conventional values */
-  lifestyle: { desk: 1.4, onFeet: 1.6 },
+  /**
+   * Multiplier on RMR for everything that isn't training, by how active the
+   * rest of the day is. 1.4 and 1.6 are the conventional sitting and
+   * on-your-feet values; 1.5 between them and 1.8 for hard physical work or a
+   * lot of walking are judgement. Training is added on top, never in these.
+   */
+  lifestyle: { desk: 1.4, light: 1.5, onFeet: 1.6, veryActive: 1.8 },
 
   /**
    * Net energy cost of running, kcal per kg per km. Close to 1.0 gross and

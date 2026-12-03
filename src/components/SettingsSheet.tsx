@@ -7,7 +7,7 @@ import type { Units, useRunner } from '../fueling/profile';
 import type { useTargets } from '../targets/store';
 import { useTheme } from '../theme';
 import { heightText, weightText } from './DailyTargetsSheet';
-import { RunnerProfileForm, type RunnerPrefill } from './RunnerProfileForm';
+import { LIFESTYLE_OPTIONS, RunnerProfileForm, type RunnerPrefill } from './RunnerProfileForm';
 import { Segmented } from './Segmented';
 import { Sheet } from './Sheet';
 import { ACTIVITY_OPTIONS, GOAL_LABELS, TargetsProfileForm, type Prefill } from './TargetsProfileForm';
@@ -95,7 +95,7 @@ export function SettingsSheet({
 
   const runnerLines = runnerProfile
     ? [
-        runnerProfile.lifestyle === 'onFeet' ? 'On your feet at work' : 'Mostly sitting at work',
+        `Outside training: ${(LIFESTYLE_OPTIONS.find((o) => o.value === runnerProfile.lifestyle)?.label ?? '').toLowerCase()}`,
         BONE[runnerProfile.bone],
       ]
     : [];

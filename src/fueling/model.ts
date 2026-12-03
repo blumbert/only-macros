@@ -13,13 +13,21 @@ export type BoneHistory = 'none' | 'oneLowRisk' | 'oneHighRisk' | 'twoOrMore';
 /** `oligo`: periods usually more than 35 days apart. `missed3`: 3+ in a row missed. */
 export type Cycle = 'regular' | 'oligo' | 'missed3' | 'notApplicable';
 
+/**
+ * How active a day is outside training, from mostly sitting to very active.
+ * `desk` and `onFeet` are the names saved from when this asked about a day
+ * job; they're kept so saved profiles still read.
+ */
+export type Lifestyle = 'desk' | 'light' | 'onFeet' | 'veryActive';
+
 export type Profile = {
   sex: Sex;
   age: number;
   weightKg: number;
   /** Fraction, e.g. 0.12. Left out, a lean default for the runner's sex is used. */
   bodyFat?: number;
-  lifestyle: 'desk' | 'onFeet';
+  /** How active a day is outside training. */
+  lifestyle: Lifestyle;
   goal: Goal;
   bone: BoneHistory;
   /** Kept out of training 6+ months by a bone stress injury in the last 2 years. */
@@ -126,7 +134,7 @@ export function profileGuards(p: Profile, loggedEa: number | null) {
 
 /**
  * A day's targets. `dailyLifeKcal` replaces the estimate of everything but
- * training (resting rate times the day job) when Apple Health has a better
+ * training (resting rate times the activity level) when Apple Health has a better
  * number, with the training already taken out of it.
  */
 export function dayTargets(

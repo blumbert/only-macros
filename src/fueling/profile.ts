@@ -73,7 +73,7 @@ function sanitizeProfile(raw: unknown): Profile | null {
     age,
     weightKg,
     bodyFat: bodyFat && bodyFat < 1 ? bodyFat : undefined,
-    lifestyle: oneOf(r.lifestyle, ['desk', 'onFeet'] as const, 'desk'),
+    lifestyle: oneOf(r.lifestyle, ['desk', 'light', 'onFeet', 'veryActive'] as const, 'desk'),
     goal: oneOf<Goal>(r.goal, ['maintain', 'lose', 'recomp', 'gain'], 'maintain'),
     bone: oneOf<BoneHistory>(r.bone, ['none', 'oneLowRisk', 'oneHighRisk', 'twoOrMore'], 'none'),
     boneLongLayoff: r.boneLongLayoff === true,

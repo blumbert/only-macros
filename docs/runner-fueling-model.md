@@ -38,7 +38,7 @@ threshold can be changed or defended without hunting through logic.
 | Age | under-18 guardrail | yes |
 | Weight | everything (g/kg targets, running cost) | yes |
 | Body fat % | fat-free mass | optional — conservative default if blank |
-| Day job: desk / on feet | non-training activity factor | yes |
+| Activity outside training: mostly sitting / lightly active / on your feet a lot / very active | non-training activity factor | yes |
 | Goal: maintain / lose / recomp | energy target | yes |
 | Bone stress injuries in the last 2 years | injury guardrail | yes — see §4 for the options |
 | Menstrual cycle | REDs guardrail | asked of female runners, can be skipped — see §4 |
@@ -146,7 +146,7 @@ rather than toward reassurance.
 ```
 FFM  (kg)       = weight × (1 − bodyFat)
 RMR  (kcal)     = 500 + 22 × FFM                      Cunningham
-Base (kcal)     = RMR × lifestyle                     1.4 desk, 1.6 on feet
+Base (kcal)     = RMR × lifestyle                     1.4 sitting, 1.5 light, 1.6 on feet, 1.8 very active
 EEE  (kcal)     = 0.9 × weight × km that day          net cost; km from that week's entry
 Maintenance     = Base + EEE
 Target          = Maintenance − deficit               deficit only on rest/easy days

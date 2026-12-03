@@ -7,8 +7,10 @@ import type { TargetGoal } from './targets/rules';
  * Daily Targets and Runner fueling each keep a profile, but the person is the
  * same: sex, age, weight, body fat, units and the goal are kept the same in
  * both. Saving either one copies those into the other. What's left differs:
- * height, a typical day and pregnancy for Daily Targets; the day job, bone
- * stress injuries and periods for Runner fueling.
+ * height, a typical day and pregnancy for Daily Targets; activity outside
+ * training, bone stress injuries and periods for Runner fueling. (Daily
+ * Targets' typical day counts exercise, Runner fueling's activity leaves it
+ * out, so the two aren't shared.)
  */
 
 /**
