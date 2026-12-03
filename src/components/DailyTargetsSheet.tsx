@@ -14,6 +14,7 @@ import {
   type ManualTargets,
 } from '../targets/model';
 import { TARGET_RULES, TARGET_SOURCES } from '../targets/rules';
+import { runnerGoalFor } from '../profiles';
 import { effectiveProfile, targetsForDay, type useTargets } from '../targets/store';
 import { formatGrams, formatNumber, useTheme } from '../theme';
 import { DayNav } from './DayNav';
@@ -225,7 +226,12 @@ export function DailyTargetsPage({
             active={runnerSets}
             icon="footsteps-outline"
             title="Runner fueling is setting your targets"
-            body="Your training plan covers today, so your targets come from Runner fueling and move with your runs."
+            body={
+              'Your training plan covers today, so your targets come from Runner fueling and move with your runs.' +
+              (targets.profile && runnerGoalFor(targets.profile.goal) === 'lose'
+                ? ' It works toward the same goal more gently, to protect your training: a small deficit on easy and rest days, none on workout and long-run days.'
+                : '')
+            }
             action="Use Daily Targets instead"
             onAction={() => targets.setRunnerFirst(false)}
           >

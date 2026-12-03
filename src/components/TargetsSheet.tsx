@@ -46,7 +46,8 @@ export function TargetsIcon({ color, runner }: { color: string; runner: boolean 
  * Daily Targets and Runner fueling, one sheet with a tab for each at the top.
  * Switching tabs swaps the page inside without closing the sheet. Without
  * Daily Targets (Runner fueling kept from before Premium), it's Runner
- * fueling alone, titled as before.
+ * fueling alone, titled as before; with Runner fueling turned off in
+ * Settings, it's Daily Targets alone.
  *
  * `page` draws a tab's page, and is told whether the sheet has finished
  * sliding up.
@@ -56,6 +57,7 @@ export function TargetsSheet({
   onTab,
   onClose,
   targetsUnlocked,
+  runnerOn,
   page,
 }: {
   /** The open tab, or null while the sheet is closed. */
@@ -63,6 +65,8 @@ export function TargetsSheet({
   onTab: (tab: TargetsTab) => void;
   onClose: () => void;
   targetsUnlocked: boolean;
+  /** Runner fueling hasn't been turned off in Settings. */
+  runnerOn: boolean;
   page: (tab: TargetsTab, shown: boolean) => ReactNode;
 }) {
   const { c } = useTheme();
@@ -76,8 +80,10 @@ export function TargetsSheet({
   const showing = last.current;
 
   // Folder tabs: the open one is the page's own colour, outlined, and runs
-  // into the page below; the other is just its label.
-  const header = targetsUnlocked ? (
+  // into the page below; the other is just its label. With only one of the
+  // two to show, its name is the title instead.
+  const both = targetsUnlocked && runnerOn;
+  const header = both ? (
     <View style={styles.tabs} accessibilityRole="tablist">
       {TABS.map((t) => {
         const selected = t.value === showing;
@@ -105,7 +111,9 @@ export function TargetsSheet({
       })}
     </View>
   ) : (
-    <Text style={[styles.title, { color: c.text }]}>Runner fueling</Text>
+    <Text style={[styles.title, { color: c.text }]}>
+      {showing === 'runner' ? 'Runner fueling' : 'Daily Targets'}
+    </Text>
   );
 
   return (
@@ -114,7 +122,7 @@ export function TargetsSheet({
       onClose={onClose}
       onShow={() => setShown(true)}
       header={header}
-      tabs={targetsUnlocked}
+      tabs={both}
     >
       {page(showing, shown)}
     </SheetFrame>

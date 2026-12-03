@@ -13,7 +13,7 @@ const KG_PER_LB = 0.45359237;
 const CM_PER_IN = 2.54;
 
 /** What can be carried over from Runner fueling, so it isn't typed twice. */
-export type Prefill = { sex: Sex; age: number; weightKg: number; bodyFat?: number } | null;
+export type Prefill = { sex: Sex; age: number; weightKg: number; bodyFat?: number; goal?: TargetGoal } | null;
 
 type Props = {
   initial: BodyProfile | null;
@@ -81,7 +81,7 @@ export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSa
   const [cm, setCm] = useState(initial ? String(Math.round(initial.heightCm)) : '');
   const [bodyFat, setBodyFat] = useState(from?.bodyFat ? trim(from.bodyFat * 100) : '');
   const [activity, setActivity] = useState<ActivityLevel | null>(initial?.activity ?? null);
-  const [goal, setGoal] = useState<TargetGoal>(initial?.goal ?? 'maintain');
+  const [goal, setGoal] = useState<TargetGoal>(from?.goal ?? 'maintain');
   const [pregnant, setPregnant] = useState(initial?.pregnant ?? false);
   const [error, setError] = useState<string | null>(null);
 

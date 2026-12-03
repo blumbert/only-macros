@@ -19,6 +19,11 @@ export type RunnerState = {
   /** Cross-training set for single days, overriding Apple Health's. */
   dayXt: ManualXt;
   health: HealthState;
+  /**
+   * Turned off in Settings: gone from the menu and the targets sheet, and
+   * setting no targets. Everything entered is kept for turning it back on.
+   */
+  off?: boolean;
 };
 
 /**
@@ -168,6 +173,7 @@ function sanitize(raw: unknown): RunnerState {
       xt: sanitizeXt(h.xt),
       ...(positive(h.syncedAt) ? { syncedAt: positive(h.syncedAt)! } : {}),
     },
+    ...(r.off === true ? { off: true } : {}),
   };
 }
 
@@ -245,6 +251,7 @@ export function useRunner() {
         dayKm: { ...stored.dayKm, ...current.dayKm },
         dayXt: { ...stored.dayXt, ...current.dayXt },
         health: current.health.syncedAt ? current.health : stored.health,
+        off: current.off ?? stored.off,
       }));
       setHydrated(true);
     });
@@ -289,5 +296,9 @@ export function useRunner() {
     setState((prev) => ({ ...prev, health }));
   }, []);
 
-  return { ...state, hydrated, setProfile, setWeek, setDayKm, setDayXt, setHealth };
+  const setOff = useCallback((off: boolean) => {
+    setState((prev) => ({ ...prev, off }));
+  }, []);
+
+  return { ...state, hydrated, setProfile, setWeek, setDayKm, setDayXt, setHealth, setOff };
 }

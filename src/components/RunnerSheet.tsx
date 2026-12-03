@@ -36,7 +36,7 @@ import { formatNumber, useTheme } from '../theme';
 import { DayNav } from './DayNav';
 import { DoneTextInput } from './DoneTextInput';
 import { Dropdown, range as optionRange } from './Dropdown';
-import { RunnerProfileForm } from './RunnerProfileForm';
+import { RunnerProfileForm, type RunnerPrefill } from './RunnerProfileForm';
 import { HealthEnergyCard } from './HealthEnergyCard';
 import { TargetsNumbers } from './TargetsNumbers';
 import { TrainingWeekEditor } from './TrainingWeekEditor';
@@ -63,6 +63,8 @@ type Props = {
   /** Daily Targets is setting the day's targets, as the person chose, instead of these. */
   dailySets: boolean;
   onUseRunner: () => void;
+  /** Daily Targets' answers, to start a new runner profile from. */
+  prefill: RunnerPrefill;
 };
 
 /**
@@ -152,6 +154,7 @@ export function RunnerPage({
   onUseHealthDailyLife,
   dailySets,
   onUseRunner,
+  prefill,
 }: Props) {
   const { c } = useTheme();
   const [editingProfile, setEditingProfile] = useState(false);
@@ -309,6 +312,7 @@ export function RunnerPage({
                   ) : null}
                   <RunnerProfileForm
                     initial={profile}
+                    prefill={prefill}
                     units={runner.units}
                     onSave={saveProfile}
                     onCancel={profile ? () => setEditingProfile(false) : undefined}

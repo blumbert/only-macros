@@ -42,8 +42,17 @@ import {
   readLatestWeight,
   requestEnergyAccess,
 } from './src/fueling/health';
-import { restingRate } from './src/fueling/model';
-import { useRunner } from './src/fueling/profile';
+import { restingRate, type Profile as RunnerProfile } from './src/fueling/model';
+import { useRunner, type Units } from './src/fueling/profile';
+import {
+  detailsWithRunner,
+  profilesAgree,
+  reconcile,
+  runnerGoalFor,
+  runnerWithDetails,
+  targetGoalFor,
+} from './src/profiles';
+import type { BodyProfile } from './src/targets/model';
 import { servingsName, useFoods, type Food } from './src/foods';
 import { buzzLight, buzzSuccess } from './src/haptics';
 import { parseMacroInput, sanitizeMacroInput } from './src/macroInput';
@@ -107,9 +116,72 @@ function Screen() {
   const premium = usePremium();
   // Held here rather than in their pages, so the day's targets can show on
   // the main screen as well.
-  const runner = useRunner();
-  const targets = useTargets();
+  const runnerStore = useRunner();
+  const targetsStore = useTargets();
   useInbox(hydrated, receive);
+
+  // One person behind both profiles: saving either copies what they share
+  // (sex, age, weight, body fat, units, the goal) into the other, so every
+  // page and Settings use these linked versions. See src/profiles.ts.
+  const targets = {
+    ...targetsStore,
+    setAuto: (profile: BodyProfile, units: Units) => {
+      targetsStore.setAuto(profile, units);
+      if (runnerStore.profile) runnerStore.setProfile(runnerWithDetails(runnerStore.profile, profile), units);
+    },
+    setDetails: (profile: BodyProfile, units: Units) => {
+      targetsStore.setDetails(profile, units);
+      if (runnerStore.profile) runnerStore.setProfile(runnerWithDetails(runnerStore.profile, profile), units);
+    },
+  };
+  const runner = {
+    ...runnerStore,
+    setProfile: (profile: RunnerProfile, units: Units) => {
+      runnerStore.setProfile(profile, units);
+      if (targetsStore.profile) targetsStore.linkProfile(detailsWithRunner(targetsStore.profile, profile), units);
+    },
+  };
+  // Filled in both before they were linked: brought into line once, Daily
+  // Targets' answers winning. After that they always agree.
+  const { linkProfile } = targetsStore;
+  const { setProfile: setRunnerProfile } = runnerStore;
+  useEffect(() => {
+    const d = targetsStore.profile;
+    const r = runnerStore.profile;
+    if (!targetsStore.hydrated || !runnerStore.hydrated || !d || !r) return;
+    if (profilesAgree(d, targetsStore.units, r, runnerStore.units)) return;
+    const both = reconcile(d, r);
+    linkProfile(both.details, targetsStore.units);
+    setRunnerProfile(both.runner, targetsStore.units);
+  }, [
+    targetsStore.hydrated,
+    runnerStore.hydrated,
+    targetsStore.profile,
+    targetsStore.units,
+    runnerStore.profile,
+    runnerStore.units,
+    linkProfile,
+    setRunnerProfile,
+  ]);
+  // What each profile's form starts from when it's new: the other's answers.
+  const detailsPrefill = runner.profile
+    ? {
+        sex: runner.profile.sex,
+        age: runner.profile.age,
+        weightKg: runner.profile.weightKg,
+        bodyFat: runner.profile.bodyFat,
+        goal: targetGoalFor(runner.profile.goal),
+      }
+    : null;
+  const runnerPrefill = targets.profile
+    ? {
+        sex: targets.profile.sex,
+        age: targets.profile.age,
+        weightKg: targets.profile.weightKg,
+        bodyFat: targets.profile.bodyFat,
+        goal: runnerGoalFor(targets.profile.goal),
+      }
+    : null;
 
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [page, setPage] = useState<Page | null>(null);
@@ -193,6 +265,9 @@ function Screen() {
   // own page, which shows a locked example to anyone not subscribed.
   const searchUnlocked = premium.premium;
   const runnerUnlocked = premium.premium || premium.grandfathered;
+  // Turned off in Settings by someone who doesn't run: out of the menu and the
+  // targets sheet, and setting no targets.
+  const runnerOn = !runner.off;
   // Daily Targets is for subscribers only; grandfathering covers Runner fueling alone.
   const targetsUnlocked = premium.premium;
 
@@ -254,6 +329,7 @@ function Screen() {
   // the person chose Daily Targets instead (which needs Daily Targets set up).
   const runnerSets =
     runnerUnlocked &&
+    runnerOn &&
     runnerGoal !== null &&
     (!targetsUnlocked || targets.mode === null || targets.runnerFirst);
   const mainGoal = useMemo(() => {
@@ -272,11 +348,12 @@ function Screen() {
     if (page === 'targets' || page === 'runner') setLastTab(page);
   }, [page]);
   const openTargets = (tab?: TargetsTab) => {
-    const pick: TargetsTab =
-      tab ??
-      (!targetsUnlocked || runnerSets
-        ? 'runner'
-        : (lastTab ?? (runner.profile && targets.mode === null ? 'runner' : 'targets')));
+    const pick: TargetsTab = !runnerOn
+      ? 'targets'
+      : (tab ??
+        (!targetsUnlocked || runnerSets
+          ? 'runner'
+          : (lastTab ?? (runner.profile && targets.mode === null ? 'runner' : 'targets'))));
     const unlocked = pick === 'targets' ? targetsUnlocked : runnerUnlocked;
     setPage(unlocked ? pick : 'premium');
   };
@@ -316,12 +393,16 @@ function Screen() {
       icon: 'locate-outline',
       onPress: () => openTargets('targets'),
     },
-    {
-      key: 'runner',
-      label: 'Runner fueling',
-      icon: 'footsteps-outline',
-      onPress: () => openTargets('runner'),
-    },
+    ...(runnerOn
+      ? [
+          {
+            key: 'runner',
+            label: 'Runner fueling',
+            icon: 'footsteps-outline' as const,
+            onPress: () => openTargets('runner'),
+          },
+        ]
+      : []),
     {
       key: 'premium',
       label: premium.premium ? 'Your subscription' : 'See plans',
@@ -431,7 +512,7 @@ function Screen() {
               }}
               hitSlop={10}
               accessibilityRole="button"
-              accessibilityLabel={targetsUnlocked || !runnerUnlocked ? 'Targets' : 'Runner fueling'}
+              accessibilityLabel={targetsUnlocked || !runnerUnlocked || !runnerOn ? 'Targets' : 'Runner fueling'}
               style={({ pressed }) => [
                 styles.menuButton,
                 styles.headerGap,
@@ -572,6 +653,7 @@ function Screen() {
         onTab={(tab) => openTargets(tab)}
         onClose={closePage}
         targetsUnlocked={targetsUnlocked}
+        runnerOn={runnerOn}
         page={(tab, shown) =>
           tab === 'runner' ? (
             <RunnerPage
@@ -588,22 +670,14 @@ function Screen() {
               onUseHealthDailyLife={(on) => void toggleHealthFor('forRunner', on)}
               dailySets={targetsUnlocked && targets.mode !== null && !targets.runnerFirst}
               onUseRunner={() => targets.setRunnerFirst(true)}
+              prefill={runnerPrefill}
             />
           ) : (
             <DailyTargetsPage
               log={log}
               today={today}
               targets={targets}
-              prefill={
-                runner.profile
-                  ? {
-                      sex: runner.profile.sex,
-                      age: runner.profile.age,
-                      weightKg: runner.profile.weightKg,
-                      bodyFat: runner.profile.bodyFat,
-                    }
-                  : null
-              }
+              prefill={detailsPrefill}
               prefillUnits={runner.units}
               healthReadable={canReadEnergy}
               healthEnergy={targetsEnergy}
@@ -611,7 +685,7 @@ function Screen() {
               healthError={energyError}
               onUseHealth={(on) => void toggleHealthFor('forTargets', on)}
               runnerSets={runnerSets}
-              runnerInUse={runnerUnlocked && runner.profile !== null}
+              runnerInUse={runnerUnlocked && runnerOn && runner.profile !== null}
             />
           )
         }
@@ -635,6 +709,8 @@ function Screen() {
         runner={runner}
         targetsUnlocked={targetsUnlocked}
         runnerUnlocked={runnerUnlocked}
+        detailsPrefill={detailsPrefill}
+        runnerPrefill={runnerPrefill}
       />
 
       <AiSearchSheet

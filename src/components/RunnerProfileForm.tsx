@@ -9,8 +9,12 @@ import { DoneTextInput } from './DoneTextInput';
 
 const KG_PER_LB = 0.45359237;
 
+/** What Daily Targets already knows, to start a new runner profile from. */
+export type RunnerPrefill = Pick<Profile, 'sex' | 'age' | 'weightKg' | 'bodyFat' | 'goal'> | null;
+
 type Props = {
   initial: Profile | null;
+  prefill?: RunnerPrefill;
   units: Units;
   onSave: (profile: Profile, units: Units) => void;
   onCancel?: () => void;
@@ -18,22 +22,19 @@ type Props = {
 
 const trimNumber = (n: number) => String(Math.round(n * 10) / 10);
 
-export function RunnerProfileForm({ initial, units: initialUnits, onSave, onCancel }: Props) {
+export function RunnerProfileForm({ initial, prefill = null, units: initialUnits, onSave, onCancel }: Props) {
   const { c } = useTheme();
+  const from = initial ?? prefill;
 
   const [units, setUnits] = useState<Units>(initialUnits);
-  const [sex, setSex] = useState<Sex | null>(initial?.sex ?? null);
-  const [age, setAge] = useState(initial ? String(initial.age) : '');
+  const [sex, setSex] = useState<Sex | null>(from?.sex ?? null);
+  const [age, setAge] = useState(from ? String(from.age) : '');
   const [weight, setWeight] = useState(
-    initial
-      ? trimNumber(initialUnits === 'imperial' ? initial.weightKg / KG_PER_LB : initial.weightKg)
-      : '',
+    from ? trimNumber(initialUnits === 'imperial' ? from.weightKg / KG_PER_LB : from.weightKg) : '',
   );
-  const [bodyFat, setBodyFat] = useState(
-    initial?.bodyFat ? trimNumber(initial.bodyFat * 100) : '',
-  );
+  const [bodyFat, setBodyFat] = useState(from?.bodyFat ? trimNumber(from.bodyFat * 100) : '');
   const [lifestyle, setLifestyle] = useState<Profile['lifestyle']>(initial?.lifestyle ?? 'desk');
-  const [goal, setGoal] = useState<Goal>(initial?.goal ?? 'maintain');
+  const [goal, setGoal] = useState<Goal>(from?.goal ?? 'maintain');
   const [bone, setBone] = useState<BoneHistory>(initial?.bone ?? 'none');
   const [layoff, setLayoff] = useState(initial?.boneLongLayoff ?? false);
   const [cycle, setCycle] = useState<Cycle | null>(
@@ -60,9 +61,10 @@ export function RunnerProfileForm({ initial, units: initialUnits, onSave, onCanc
     if (!Number.isFinite(ageN) || ageN < 10 || ageN > 100) return setError('Enter your age.');
     if (!Number.isFinite(weightN) || weightN <= 0) return setError('Enter your weight.');
     const weightKg = units === 'imperial' ? weightN * KG_PER_LB : weightN;
-    if (weightKg < 25 || weightKg > 250) return setError('That weight looks off — check the units.');
-    if (fatN !== null && (!Number.isFinite(fatN) || fatN < 3 || fatN > 50)) {
-      return setError('Body fat should be between 3 and 50%, or left blank.');
+    // The same limits as Daily Targets' form, since the two share these answers.
+    if (weightKg < 25 || weightKg > 300) return setError('That weight looks off — check the units.');
+    if (fatN !== null && (!Number.isFinite(fatN) || fatN < 3 || fatN > 60)) {
+      return setError('Body fat should be between 3 and 60%, or left blank.');
     }
     if (sex === 'female' && !cycle) return setError('Answer the cycle question, or pick "Doesn’t apply".');
 

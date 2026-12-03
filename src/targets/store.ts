@@ -298,6 +298,11 @@ export function useTargets() {
       update((prev) => ({ ...prev, mode: prev.mode ?? 'auto', profile, units })),
     [update],
   );
+  /** The runner profile's shared answers copied in; how targets are set stays as it is. */
+  const linkProfile = useCallback(
+    (profile: BodyProfile, units: Units) => update((prev) => ({ ...prev, profile, units })),
+    [update],
+  );
   const setManual = useCallback(
     (manual: ManualTargets) => update((prev) => ({ ...prev, mode: 'manual', manual })),
     [update],
@@ -331,6 +336,7 @@ export function useTargets() {
     hydrated,
     setAuto,
     setDetails,
+    linkProfile,
     setManual,
     setOnMain,
     setRunnerFirst,
