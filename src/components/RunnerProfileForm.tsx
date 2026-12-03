@@ -167,8 +167,14 @@ export function RunnerProfileForm({ initial, units: initialUnits, onSave, onCanc
           { value: 'maintain', label: 'Maintain' },
           { value: 'lose', label: 'Lose' },
           { value: 'recomp', label: 'Recomp' },
+          { value: 'gain', label: 'Gain' },
         ]}
       />
+      {goal === 'gain' ? (
+        <Text style={[styles.hint, { color: c.faint }]}>
+          A little over maintenance every day, such as to build back after under-fuelling.
+        </Text>
+      ) : null}
 
       <Section label="BONE STRESS INJURIES, LAST 2 YEARS" color={c.muted} />
       <Text style={[styles.hint, styles.hintAbove, { color: c.faint }]}>

@@ -124,6 +124,37 @@ describe('losing weight', () => {
   });
 });
 
+describe('gaining', () => {
+  const gain = { ...female, goal: 'gain' as const };
+
+  it('adds at least 300 kcal every day, runs or not', () => {
+    for (const type of ['rest', 'easy', 'workout', 'long'] as const) {
+      const t = dayTargets(gain, { type, km: type === 'rest' ? 0 : 12 });
+      expect(t.goal).toBe('gain');
+      expect(t.surplusKcal).toBeGreaterThanOrEqual(RULES.surplus.kcal);
+      expect(t.kcal - t.maintenanceKcal).toBe(t.surplusKcal);
+      expect(t.deficitApplied).toBe(false);
+    }
+  });
+
+  it('never leaves energy availability short of adequate', () => {
+    // A long day for a light runner, where 300 kcal alone wouldn't get there.
+    const t = dayTargets({ ...gain, weightKg: 45 }, { type: 'long', km: 30 });
+    expect(t.ea).toBeGreaterThanOrEqual(RULES.ea.adequate);
+    expect(t.warnings).not.toContain('reducedEa');
+  });
+
+  it('sets protein at 1.8 g/kg', () => {
+    expect(dayTargets(gain, femaleEasy).proteinG).toBe(Math.round(50 * RULES.protein.gain));
+  });
+
+  it('is not stopped by the guardrails that stop a deficit', () => {
+    const t = dayTargets({ ...gain, cycle: 'missed3' }, femaleEasy);
+    expect(t.goal).toBe('gain');
+    expect(t.surplusKcal).toBeGreaterThanOrEqual(RULES.surplus.kcal);
+  });
+});
+
 describe('guardrails', () => {
   const lose = { ...female, goal: 'lose' as const };
 

@@ -63,7 +63,7 @@ export const RULES = {
   defaultBodyFat: { male: 0.1, female: 0.16 },
 
   /** Protein, g/kg body mass. Range 1.2–2.0; 1.6–2.4 in a deficit. [acsm2016, hector2018] */
-  protein: { maintain: 1.6, deficitOrRecomp: 2.0 },
+  protein: { maintain: 1.6, deficitOrRecomp: 2.0, gain: 1.8 },
 
   /** Carbohydrate, g/kg body mass, by day type. [acsm2016, burke2011] */
   carbs: {
@@ -78,6 +78,14 @@ export const RULES = {
 
   /** Deficit when the goal is to lose, and the only days it applies to. judgement */
   deficit: { kcal: 300, days: ['rest', 'easy'] as DayType[] },
+
+  /**
+   * Surplus when the goal is to gain, on every day, such as to build back
+   * after under-fuelling. The day never comes to less than adequate energy
+   * availability, the level recovery from low energy availability aims for.
+   * The 300 kcal is judgement. [ioc2023]
+   */
+  surplus: { kcal: 300 },
 
   /** Energy availability, kcal per kg fat-free mass per day. [loucks2003, ioc2023] */
   ea: { low: 30, adequate: 45 },

@@ -44,6 +44,10 @@ type Props = {
   healthBusy: boolean;
   healthError: string | null;
   onUseHealth: (on: boolean) => void;
+  /** Runner fueling is setting today's targets, as it does on days it has a plan for. */
+  runnerSets: boolean;
+  /** The person uses Runner fueling, so it can be offered back once turned down. */
+  runnerInUse: boolean;
 };
 
 function cardHeading(offset: number): string {
@@ -136,6 +140,8 @@ export function DailyTargetsPage({
   healthBusy,
   healthError,
   onUseHealth,
+  runnerSets,
+  runnerInUse,
 }: Props) {
   const { c } = useTheme();
   const [editing, setEditing] = useState<'auto' | 'manual' | null>(null);
@@ -212,6 +218,15 @@ export function DailyTargetsPage({
         </>
       ) : (
         <>
+          {/* While Runner fueling sets the targets, these are grayed out under
+              a card saying so, with the way to use these instead. */}
+          <View>
+          <View
+            style={runnerSets ? styles.grayed : undefined}
+            pointerEvents={runnerSets ? 'none' : 'auto'}
+            accessibilityElementsHidden={runnerSets}
+            importantForAccessibility={runnerSets ? 'no-hide-descendants' : 'auto'}
+          >
           {nav}
           <Text style={[styles.title, { color: c.text }]}>{cardHeading(offset)}</Text>
           <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
@@ -247,12 +262,38 @@ export function DailyTargetsPage({
               </>
             ) : null}
           </View>
+          </View>
+          {runnerSets ? (
+            <View style={styles.takeoverWrap} pointerEvents="box-none">
+              <View style={[styles.takeover, { backgroundColor: c.surface, borderColor: c.border }]}>
+                <Ionicons name="footsteps-outline" size={22} color={c.text} />
+                <Text style={[styles.takeoverTitle, { color: c.text }]}>Runner fueling is setting your targets</Text>
+                <Text style={[styles.takeoverText, { color: c.muted }]}>
+                  Your training plan covers today, so your targets come from Runner fueling and move with
+                  your runs.
+                </Text>
+                <Pressable
+                  onPress={() => targets.setRunnerFirst(false)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.takeoverButton,
+                    { borderColor: c.border, backgroundColor: c.surfaceAlt, opacity: pressed ? 0.7 : 1 },
+                  ]}
+                >
+                  <Text style={[styles.takeoverButtonText, { color: c.text }]}>Use Daily Targets instead</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+          </View>
 
           <View style={[styles.card, styles.switchCard, { backgroundColor: c.surface, borderColor: c.border }]}>
             <View style={styles.switchText}>
               <Text style={[styles.switchLabel, { color: c.text }]}>Show on the main screen</Text>
               <Text style={[styles.switchHint, { color: c.faint }]}>
-                Your targets under the day’s totals. On days Runner fueling has a plan, its targets show instead.
+                {runnerInUse && targets.runnerFirst
+                  ? 'Your targets under the day’s totals. On days Runner fueling has a plan, its targets show instead.'
+                  : 'Your targets under the day’s totals.'}
               </Text>
             </View>
             <Switch
@@ -287,6 +328,30 @@ export function DailyTargetsPage({
               {targets.mode === 'auto' ? 'Set my own targets instead' : 'Work them out for me instead'}
             </Text>
           </Pressable>
+
+          {/* Once Runner fueling's targets are turned down, the way back. */}
+          {runnerInUse && !targets.runnerFirst ? (
+            <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+              <Text style={[styles.sectionLabel, styles.runnerLabel, { color: c.muted }]}>RUNNER FUELING</Text>
+              <Text style={[styles.runnerText, { color: c.muted }]}>
+                On days your training plan covers, Runner fueling can set your targets instead, moving them
+                with your runs.
+              </Text>
+              <Pressable
+                onPress={() => targets.setRunnerFirst(true)}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.runnerButton,
+                  { backgroundColor: c.accent, opacity: pressed ? 0.75 : 1 },
+                ]}
+              >
+                <Ionicons name="footsteps-outline" size={18} color={c.onAccent} />
+                <Text style={[styles.runnerButtonText, { color: c.onAccent }]}>
+                  Use Runner fueling for targets
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
 
           {targets.mode === 'auto' ? (
             <>
@@ -419,6 +484,50 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   card: { marginTop: 14, borderRadius: 20, borderWidth: hairline, paddingHorizontal: 16, paddingVertical: 14 },
+  // The targets while Runner fueling sets them, and the card over them.
+  grayed: { opacity: 0.3 },
+  takeoverWrap: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  takeover: {
+    width: '100%',
+    maxWidth: 360,
+    alignItems: 'center',
+    borderRadius: 20,
+    borderWidth: hairline,
+    paddingHorizontal: 18,
+    paddingVertical: 18,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  takeoverTitle: { fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 8 },
+  takeoverText: { fontSize: 13, fontWeight: '500', lineHeight: 18, textAlign: 'center', marginTop: 6 },
+  takeoverButton: {
+    marginTop: 14,
+    borderRadius: 12,
+    borderWidth: hairline,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  takeoverButtonText: { fontSize: 15, fontWeight: '700' },
+  // Using Runner fueling's targets again, toward the bottom.
+  runnerLabel: { marginTop: 0, paddingHorizontal: 0 },
+  runnerText: { fontSize: 13, fontWeight: '500', lineHeight: 18 },
+  runnerButton: {
+    marginTop: 14,
+    height: 50,
+    borderRadius: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  runnerButtonText: { fontSize: 16, fontWeight: '700' },
   notice: { marginTop: 14, borderRadius: 14, borderWidth: hairline, padding: 12 },
   noticeText: { fontSize: 12, fontWeight: '500', lineHeight: 17 },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 14, marginBottom: 6 },

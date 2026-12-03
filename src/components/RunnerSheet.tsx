@@ -573,7 +573,9 @@ function DayTargetsCard({
     `Carbs ${carbsPerKg} g/kg — the range for ${DAY_NOUN[plan.type]} is ${range.min}–${range.max}.`,
     t.goal === 'maintain'
       ? `Protein ${proteinPerKg} g/kg.`
-      : `Protein ${proteinPerKg} g/kg — higher while ${t.goal === 'lose' ? 'losing' : 'recomping'}, to hold on to muscle.`,
+      : t.goal === 'gain'
+        ? `Protein ${proteinPerKg} g/kg — a little higher while gaining, to build muscle back.`
+        : `Protein ${proteinPerKg} g/kg — higher while ${t.goal === 'lose' ? 'losing' : 'recomping'}, to hold on to muscle.`,
     'Fat fills the rest, kept between 20% and 35% of the day.',
   ];
   if (dailyLife) {
@@ -593,6 +595,10 @@ function DayTargetsCard({
   } else if (t.goal === 'recomp') {
     why.push(
       'Recomp keeps energy at maintenance with more protein. Strength training is what drives it, and for trained runners the change is slow.',
+    );
+  } else if (t.goal === 'gain') {
+    why.push(
+      `${formatNumber(t.surplusKcal)} kcal over your maintenance of ${formatNumber(t.maintenanceKcal)}, every day. That keeps energy availability at ${RULES.ea.adequate} or more, the level recovery from under-fuelling aims for.`,
     );
   }
 
@@ -937,11 +943,11 @@ function ProfileSummary({
     units === 'imperial'
       ? `${Math.round(profile.weightKg / 0.45359237)} lb`
       : `${Math.round(profile.weightKg * 10) / 10} kg`;
-  const goal = { maintain: 'Maintain', lose: 'Lose', recomp: 'Recomp' }[profile.goal];
+  const goal = { maintain: 'Maintain', lose: 'Lose', recomp: 'Recomp', gain: 'Gain' }[profile.goal];
   return (
     <View style={[styles.card, styles.summary, { backgroundColor: c.surface, borderColor: c.border }]}>
       <View style={styles.flex}>
-        <Text style={[styles.eyebrow, { color: c.muted }]}>PROFILE</Text>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>RUNNER PROFILE</Text>
         <Text style={[styles.summaryText, { color: c.text }]}>
           {profile.sex === 'female' ? 'Female' : 'Male'} · {profile.age} · {weight} · Goal: {goal}
         </Text>

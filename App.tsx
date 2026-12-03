@@ -243,13 +243,18 @@ function Screen() {
     () => runnerGoalForToday(runner, canUseHealth, log, today, runnerEnergy?.kcal),
     [runner, canUseHealth, log, today, runnerEnergy],
   );
+  // Runner fueling sets today's targets when it has a plan for today, unless
+  // the person chose Daily Targets instead (which needs Daily Targets set up).
+  const runnerSets =
+    runnerUnlocked &&
+    runnerGoal !== null &&
+    (!targetsUnlocked || targets.mode === null || targets.runnerFirst);
   const mainGoal = useMemo(() => {
     if (!targetsUnlocked || !targets.onMain) return null;
-    return (
-      runnerGoal ??
-      targetsForDay(targets, today, targetsEnergy ? { kcal: targetsEnergy.kcal, source: 'health' } : undefined)
-    );
-  }, [targetsUnlocked, targets, runnerGoal, today, targetsEnergy]);
+    return runnerSets
+      ? runnerGoal
+      : targetsForDay(targets, today, targetsEnergy ? { kcal: targetsEnergy.kcal, source: 'health' } : undefined);
+  }, [targetsUnlocked, targets, runnerSets, runnerGoal, today, targetsEnergy]);
 
   // The targets button opens Runner fueling while it's setting today's targets
   // (its button shows the footsteps then). Otherwise it opens the tab that was
@@ -262,7 +267,7 @@ function Screen() {
   const openTargets = (tab?: TargetsTab) => {
     const pick: TargetsTab =
       tab ??
-      (!targetsUnlocked || runnerGoal
+      (!targetsUnlocked || runnerSets
         ? 'runner'
         : (lastTab ?? (runner.profile && targets.mode === null ? 'runner' : 'targets')));
     const unlocked = pick === 'targets' ? targetsUnlocked : runnerUnlocked;
@@ -422,7 +427,7 @@ function Screen() {
               ]}
             >
               {/* The target, with footsteps in it while today's targets are Runner fueling's. */}
-              <TargetsIcon color={c.text} runner={runnerUnlocked && runnerGoal !== null} />
+              <TargetsIcon color={c.text} runner={runnerSets} />
             </Pressable>
             <Pressable
               ref={menuButton}
@@ -591,6 +596,8 @@ function Screen() {
               healthBusy={energyBusy}
               healthError={energyError}
               onUseHealth={(on) => void toggleHealthFor('forTargets', on)}
+              runnerSets={runnerSets}
+              runnerInUse={runnerUnlocked && runner.profile !== null}
             />
           )
         }

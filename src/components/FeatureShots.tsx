@@ -162,7 +162,7 @@ export function RunnerProfileShot() {
         </View>
         <Text style={[styles.eyebrow, styles.gapTop, { color: c.muted }]}>GOAL</Text>
         <View style={styles.segments}>
-          {['Maintain', 'Lose', 'Recomp'].map((g, i) => (
+          {['Maintain', 'Lose', 'Recomp', 'Gain'].map((g, i) => (
             <View
               key={g}
               style={[

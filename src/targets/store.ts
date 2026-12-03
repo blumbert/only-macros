@@ -30,6 +30,11 @@ export type TargetsState = {
   units: Units;
   /** Show the day's targets on the main screen. */
   onMain: boolean;
+  /**
+   * Runner fueling sets the day's targets on days it has a plan for (the
+   * default). Off, Daily Targets does every day.
+   */
+  runnerFirst: boolean;
   health: HealthEnergyState;
 };
 
@@ -62,6 +67,7 @@ export const EMPTY_TARGETS: TargetsState = {
   manual: null,
   units: 'imperial',
   onMain: false,
+  runnerFirst: true,
   health: { forTargets: false, forRunner: false, days: {} },
 };
 
@@ -170,6 +176,7 @@ export function sanitizeTargets(raw: unknown): TargetsState {
     manual,
     units: r.units === 'metric' ? 'metric' : 'imperial',
     onMain: r.onMain === true,
+    runnerFirst: r.runnerFirst !== false,
     health: sanitizeHealth(r.health),
   };
 }
@@ -287,6 +294,10 @@ export function useTargets() {
     [update],
   );
   const setOnMain = useCallback((onMain: boolean) => update((prev) => ({ ...prev, onMain })), [update]);
+  const setRunnerFirst = useCallback(
+    (runnerFirst: boolean) => update((prev) => ({ ...prev, runnerFirst })),
+    [update],
+  );
   const setHealthUse = useCallback(
     (kind: 'forTargets' | 'forRunner', on: boolean) =>
       update((prev) => ({ ...prev, health: { ...prev.health, [kind]: on } })),
@@ -306,5 +317,5 @@ export function useTargets() {
     [update],
   );
 
-  return { ...state, hydrated, setAuto, setManual, setOnMain, setHealthUse, setEnergy };
+  return { ...state, hydrated, setAuto, setManual, setOnMain, setRunnerFirst, setHealthUse, setEnergy };
 }

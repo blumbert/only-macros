@@ -4,7 +4,8 @@ import { RULES, type DayType } from './rules';
 import { planFor, type DayKm, type Weeks } from './training';
 
 export type Sex = 'male' | 'female';
-export type Goal = 'maintain' | 'lose' | 'recomp';
+/** `gain`: above maintenance every day, such as to build back after under-fuelling. */
+export type Goal = 'maintain' | 'lose' | 'recomp' | 'gain';
 
 /** Bone stress injuries in the last 2 years, in the IOC REDs CAT2's terms. */
 export type BoneHistory = 'none' | 'oneLowRisk' | 'oneHighRisk' | 'twoOrMore';
@@ -54,6 +55,8 @@ export type DayTargets = {
   /** Energy availability at the target, kcal per kg fat-free mass. */
   ea: number;
   deficitApplied: boolean;
+  /** What a gain goal adds to maintenance today, in kcal; 0 for any other goal. */
+  surplusKcal: number;
   /** The goal actually used — a blocked "lose" comes back as "maintain". */
   goal: Goal;
   blocks: Guard[];
@@ -156,9 +159,19 @@ export function dayTargets(
       deficitApplied = true;
     }
   }
+  // A gain is every day, runs or not, and never leaves energy availability
+  // short of adequate: the level that recovery from under-fuelling aims for.
+  if (goal === 'gain') {
+    kcal = Math.max(maintenance + RULES.surplus.kcal, exercise + RULES.ea.adequate * ffm);
+  }
 
   const proteinG =
-    p.weightKg * (goal === 'maintain' ? RULES.protein.maintain : RULES.protein.deficitOrRecomp);
+    p.weightKg *
+    (goal === 'maintain'
+      ? RULES.protein.maintain
+      : goal === 'gain'
+        ? RULES.protein.gain
+        : RULES.protein.deficitOrRecomp);
   const carbRange = RULES.carbs[day.type];
   let carbsG = p.weightKg * carbRange.pick;
   let fatKcal = kcal - proteinG * 4 - carbsG * 4;
@@ -189,6 +202,7 @@ export function dayTargets(
     crossTrainingKcal: Math.round(crossTraining),
     ea: Math.round(ea * 10) / 10,
     deficitApplied,
+    surplusKcal: goal === 'gain' ? Math.round(kcal - maintenance) : 0,
     goal,
     blocks,
     warnings,

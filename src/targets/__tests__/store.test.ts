@@ -36,6 +36,11 @@ describe('targets store', () => {
     expect(s.health.days[today]).toEqual({ resting: 1700, active: 500 });
   });
 
+  it('lets Runner fueling set targets on its days unless told not to', () => {
+    expect(sanitizeTargets({ mode: 'auto', profile }).runnerFirst).toBe(true);
+    expect(sanitizeTargets({ mode: 'auto', profile, runnerFirst: false }).runnerFirst).toBe(false);
+  });
+
   it('reads the last 7 finished days, not today', () => {
     const w = energyWindow(today);
     expect(w).toHaveLength(7);
