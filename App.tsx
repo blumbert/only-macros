@@ -420,8 +420,8 @@ function Screen() {
                 { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
               ]}
             >
-              {/* The target, with footsteps in it once Runner fueling is set up. */}
-              <TargetsIcon color={c.text} runner={runner.profile !== null} />
+              {/* The target, with footsteps in it while today's targets are Runner fueling's. */}
+              <TargetsIcon color={c.text} runner={runnerUnlocked && runnerGoal !== null} />
             </Pressable>
             <Pressable
               ref={menuButton}

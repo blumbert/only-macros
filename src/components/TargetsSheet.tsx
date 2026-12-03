@@ -13,17 +13,28 @@ const TABS: { value: TargetsTab; label: string; icon: ComponentProps<typeof Ioni
   { value: 'runner', label: 'Runner fueling', icon: 'footsteps-outline' },
 ];
 
+const ICON = 28;
+/** The ring's distance in from the icon's edge, and the ring's and ticks' thickness. */
+const RING_INSET = 3.5;
+const STROKE = 1.6;
+const TICK = RING_INSET + STROKE;
+
 /**
- * The main screen button's icon for the sheet: Daily Targets' target, with
- * Runner fueling's footsteps in the middle of it once Runner fueling is set up.
+ * The main screen button's icon for the sheet: a target (a thin ring with a
+ * tick at each side), with Runner fueling's footsteps in the middle when
+ * today's targets come from Runner fueling. Drawn rather than taken from the
+ * icon font so the ring can be thinner and wider than "locate" is.
  */
 export function TargetsIcon({ color, runner }: { color: string; runner: boolean }) {
+  const mid = ICON / 2 - STROKE / 2;
   return (
     <View style={styles.iconBox}>
-      <Ionicons name="locate-outline" size={26} color={color} />
-      {runner ? (
-        <Ionicons name="footsteps-outline" size={10} color={color} style={styles.iconInside} />
-      ) : null}
+      <View style={[styles.ring, { borderColor: color }]} />
+      <View style={[styles.tick, { backgroundColor: color, left: mid, top: 0, width: STROKE, height: TICK }]} />
+      <View style={[styles.tick, { backgroundColor: color, left: mid, bottom: 0, width: STROKE, height: TICK }]} />
+      <View style={[styles.tick, { backgroundColor: color, top: mid, left: 0, height: STROKE, width: TICK }]} />
+      <View style={[styles.tick, { backgroundColor: color, top: mid, right: 0, height: STROKE, width: TICK }]} />
+      {runner ? <Ionicons name="footsteps-outline" size={11} color={color} /> : null}
     </View>
   );
 }
@@ -108,8 +119,17 @@ export function TargetsSheet({
 }
 
 const styles = StyleSheet.create({
-  iconBox: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
-  iconInside: { position: 'absolute' },
+  iconBox: { width: ICON, height: ICON, alignItems: 'center', justifyContent: 'center' },
+  ring: {
+    position: 'absolute',
+    left: RING_INSET,
+    top: RING_INSET,
+    width: ICON - RING_INSET * 2,
+    height: ICON - RING_INSET * 2,
+    borderRadius: ICON,
+    borderWidth: STROKE,
+  },
+  tick: { position: 'absolute', borderRadius: STROKE / 2 },
   // Runner fueling alone: a plain title, as every sheet has.
   title: { fontSize: 18, fontWeight: '700' },
   tabs: { flexDirection: 'row' },
