@@ -15,13 +15,20 @@ The name is the store listing only. The name under the icon on the home screen
 is `CFBundleDisplayName` in app.json ("Macros"), and changing it needs a new
 build.
 
-**Screenshots** (as of October 2026's App Store Connect): upload them on the
-**Asset Library** page (the + by its title), then place them from the version's
-**Media Manager** (`…/version/inflight/media-manager/iphone`) under *iPhone with
-Face ID (large display)* with Browse Assets. The version page only shows its
-screenshot tab at desktop width. Removing screenshots from a version leaves
-them in the library. Keep the iPad screenshot: the app supports iPad, so one is
-required. Generate the images with `scripts/make-screenshots.cjs`.
+**Screenshots** (as of December 2026's App Store Connect): open the version's
+**Media Manager** (`…/version/inflight/media-manager/iphone`). The 6.9" set
+(1290×2796) goes under *iPhone with Dynamic Island (large display)* with its
+Upload button, in file order; the required *medium display* slot and *iPhone
+with Face ID (large display)* then use those automatically. Clear a slot first
+with Remove All, which leaves the old images in the Asset Library. Keep the
+iPad screenshot: the app supports iPad, so one is required. Generate the images
+with `scripts/make-screenshots.cjs` (it needs a Chromium; with Edge mid-update,
+`SHOT_BROWSER` pointed at Chrome worked).
+
+**Subscription descriptions** (each subscription's English (U.S.) localization,
+55 characters, shown on the purchase sheet): "Smart Search, Daily Targets &
+Runner fueling, yearly" and "…, monthly". An edit waits for review next to the
+live one and goes in with the next version.
 
 Ground rules for this copy: every claim has to be true of the app as shipped.
 No "#1", no "best", no weight-loss promises, no medical claims, and no other
