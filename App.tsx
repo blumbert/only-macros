@@ -648,7 +648,7 @@ function Screen() {
   );
 }
 
-const TITLE_SIZE = 33;
+const TITLE_SIZE = 34;
 /**
  * The logo standing in for the M: a capital's height, a word space before it
  * and a letter's spacing after it, as shares of the title's size.
@@ -657,7 +657,7 @@ const LOGO_HEIGHT = 0.72;
 const WORD_GAP = 0.26;
 const LETTER_GAP = 0.05;
 /** Width "Only Macros" takes at full size, with a little to spare. */
-const TITLE_WIDTH = 201;
+const TITLE_WIDTH = 205;
 
 /**
  * The main screen's title size: full size where it fits beside the three
@@ -666,8 +666,8 @@ const TITLE_WIDTH = 201;
  */
 function headerTitleSize(windowWidth: number): number {
   // The content is 16 in from each edge and at most 560 wide, the header pads
-  // 4 more, and the three 42 buttons with their gaps take 146, plus 8 before them.
-  const room = Math.min(windowWidth - 32, 560) - 8 - (3 * 42 + 2 * 10) - 8;
+  // 4 more, and the three 42 buttons with their gaps take 142, plus 8 before them.
+  const room = Math.min(windowWidth - 32, 560) - 8 - (3 * 42 + 2 * 8) - 8;
   return Math.max(20, Math.min(TITLE_SIZE, Math.floor((room * TITLE_SIZE) / TITLE_WIDTH)));
 }
 
@@ -688,7 +688,7 @@ const styles = StyleSheet.create({
   // The logo stands on the text's baseline, like the capital it stands for.
   brand: { flexDirection: 'row', alignItems: 'baseline' },
   brandText: { flexShrink: 1 },
-  headerGap: { marginRight: 10 },
+  headerGap: { marginRight: 8 },
   title: { fontSize: 30, fontWeight: '800', letterSpacing: -0.6 },
   subtitle: { fontSize: 14, fontWeight: '600', marginTop: 2 },
   menuButton: {
