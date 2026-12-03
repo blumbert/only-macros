@@ -24,6 +24,15 @@ The AI search server (`server/ai-search`) deploys separately with
    rejected on upload (ITMS-90062).
 2. `npx eas-cli@latest build --platform ios --profile production --auto-submit --non-interactive`
    — builds, then uploads to App Store Connect. The build lands in TestFlight.
+   On Expo's free plan the upload waits in a queue (about 75 minutes for
+   1.0.11), then Apple processes it for another 10–20.
+
+   **From April 2027, Xcode 27 is required** (ITMS-90725, warned on 1.0.11's
+   build 43, which used the iOS 26 SDK). Before the first App Store build from
+   then on, make sure EAS builds with Xcode 27: set the production profile's
+   `ios.image` in eas.json to one with Xcode 27, and update Expo to an SDK that
+   supports it if needed. That build is a new runtime, so test it on TestFlight
+   as usual. OTA updates aren't affected.
 3. In App Store Connect: new version, select the build, paste What's New from
    below, update the review notes if the app changed, submit for review.
 
