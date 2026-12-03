@@ -14,22 +14,15 @@ const TABS: { value: TargetsTab; label: string; icon: ComponentProps<typeof Ioni
 ];
 
 /**
- * The main screen button's icon for the sheet: Daily Targets' target in the
- * top left, then a slash, then Runner fueling's footsteps in the bottom right.
+ * The main screen button's icon for the sheet: Daily Targets' target and
+ * Runner fueling's footsteps side by side, a thin line between them.
  */
-export function TargetsIcon({ color, size = 24 }: { color: string; size?: number }) {
-  const icon = Math.round(size * 0.54);
-  const line = size * 0.75;
+export function TargetsIcon({ color }: { color: string }) {
   return (
-    <View style={{ width: size, height: size }}>
-      <Ionicons name="locate-outline" size={icon} color={color} style={styles.iconTopLeft} />
-      <View
-        style={[
-          styles.iconSlash,
-          { backgroundColor: color, height: line, top: (size - line) / 2, left: size / 2 - 0.75 },
-        ]}
-      />
-      <Ionicons name="footsteps-outline" size={icon} color={color} style={styles.iconBottomRight} />
+    <View style={styles.iconRow}>
+      <Ionicons name="locate-outline" size={14} color={color} />
+      <View style={[styles.iconLine, { backgroundColor: color }]} />
+      <Ionicons name="footsteps-outline" size={14} color={color} />
     </View>
   );
 }
@@ -114,10 +107,8 @@ export function TargetsSheet({
 }
 
 const styles = StyleSheet.create({
-  iconTopLeft: { position: 'absolute', left: 0, top: 0 },
-  iconBottomRight: { position: 'absolute', right: 0, bottom: 0 },
-  // A "/" between them: a thin upright line turned 45° clockwise.
-  iconSlash: { position: 'absolute', width: 1.5, borderRadius: 1, transform: [{ rotate: '45deg' }] },
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  iconLine: { width: 1.5, height: 14, borderRadius: 1 },
   // Runner fueling alone: a plain title, as every sheet has.
   title: { fontSize: 18, fontWeight: '700' },
   tabs: { flexDirection: 'row' },
