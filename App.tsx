@@ -24,6 +24,7 @@ import { CalendarSheet } from './src/components/CalendarSheet';
 import { DailyTargetsPage } from './src/components/DailyTargetsSheet';
 import { FoodPickerSheet, SavedFoodBar } from './src/components/FoodPicker';
 import { FoodsSheet } from './src/components/FoodsSheet';
+import { SettingsSheet } from './src/components/SettingsSheet';
 import { LabelSheet } from './src/components/LabelSheet';
 import { MacroField } from './src/components/MacroField';
 import { PaywallSheet } from './src/components/PaywallSheet';
@@ -59,6 +60,7 @@ import {
 } from './src/targets/store';
 import { formatGrams, MACROS, useTheme, type MacroKey } from './src/theme';
 import { useOtaUpdates } from './src/updates';
+import { useAppearanceLoaded } from './src/appearance';
 import { useInbox } from './src/useInbox';
 import { useLog } from './src/useLog';
 import { KeyboardScrollView } from './src/components/KeyboardDone';
@@ -69,7 +71,7 @@ const EMPTY_DRAFT: Draft = { c: '', p: '', f: '' };
 const sanitize = sanitizeMacroInput;
 const parse = parseMacroInput;
 
-type Page = 'calendar' | 'runner' | 'targets' | 'label' | 'foods' | 'search' | 'premium';
+type Page = 'calendar' | 'runner' | 'targets' | 'label' | 'foods' | 'search' | 'premium' | 'settings';
 
 /** The grams for `servings` of a saved food, as the fields show them. */
 const draftFor = (food: Food, servings: number): Draft => {
@@ -80,6 +82,10 @@ const draftFor = (food: Food, servings: number): Draft => {
 export default function App() {
   // Over-the-air updates from our own server (see src/updates.ts).
   useOtaUpdates();
+  // The light or dark chosen in Settings is read before the first screen, so
+  // it never flashes the phone's own first. It's a moment's read from storage.
+  const appearanceLoaded = useAppearanceLoaded();
+  if (!appearanceLoaded) return null;
   // initialMetrics matters: without it SafeAreaProvider renders *null* until
   // the native side reports insets back, so anything that delays or drops that
   // callback leaves the user staring at an empty screen.
@@ -295,6 +301,7 @@ function Screen() {
     { key: 'calendar', label: 'Calendar', icon: 'calendar-outline', onPress: () => setPage('calendar') },
     { key: 'label', label: 'Scan a label', icon: 'scan-outline', onPress: () => setPage('label') },
     { key: 'foods', label: 'Saved foods', icon: 'bookmark-outline', onPress: () => setPage('foods') },
+    { key: 'settings', label: 'Settings', icon: 'settings-outline', onPress: () => setPage('settings') },
     {
       key: 'search',
       label: 'Smart Search',
@@ -620,6 +627,15 @@ function Screen() {
       />
 
       <FoodsSheet visible={page === 'foods'} onClose={closePage} foods={foods} />
+
+      <SettingsSheet
+        visible={page === 'settings'}
+        onClose={closePage}
+        targets={targets}
+        runner={runner}
+        targetsUnlocked={targetsUnlocked}
+        runnerUnlocked={runnerUnlocked}
+      />
 
       <AiSearchSheet
         visible={page === 'search'}

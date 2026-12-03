@@ -58,10 +58,10 @@ function cardHeading(offset: number): string {
   return 'Targets';
 }
 
-const weightText = (kg: number, units: Units) =>
+export const weightText = (kg: number, units: Units) =>
   units === 'imperial' ? `${Math.round(kg / KG_PER_LB)} lb` : `${Math.round(kg * 10) / 10} kg`;
 
-const heightText = (cm: number, units: Units) => {
+export const heightText = (cm: number, units: Units) => {
   if (units === 'metric') return `${Math.round(cm)} cm`;
   const total = Math.round(cm / CM_PER_IN);
   return `${Math.floor(total / 12)}′${total % 12}″`;

@@ -289,6 +289,15 @@ export function useTargets() {
     (profile: BodyProfile, units: Units) => update((prev) => ({ ...prev, mode: 'auto', profile, units })),
     [update],
   );
+  /**
+   * The questionnaire's answers from Settings: kept with typed-in targets
+   * still in use, and setting targets up from them if nothing was set yet.
+   */
+  const setDetails = useCallback(
+    (profile: BodyProfile, units: Units) =>
+      update((prev) => ({ ...prev, mode: prev.mode ?? 'auto', profile, units })),
+    [update],
+  );
   const setManual = useCallback(
     (manual: ManualTargets) => update((prev) => ({ ...prev, mode: 'manual', manual })),
     [update],
@@ -317,5 +326,15 @@ export function useTargets() {
     [update],
   );
 
-  return { ...state, hydrated, setAuto, setManual, setOnMain, setRunnerFirst, setHealthUse, setEnergy };
+  return {
+    ...state,
+    hydrated,
+    setAuto,
+    setDetails,
+    setManual,
+    setOnMain,
+    setRunnerFirst,
+    setHealthUse,
+    setEnergy,
+  };
 }

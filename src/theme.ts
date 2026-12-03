@@ -1,5 +1,7 @@
 import { useColorScheme } from 'react-native';
 
+import { useAppearance } from './appearance';
+
 export type MacroKey = 'c' | 'p' | 'f';
 
 export const MACROS: { key: MacroKey; letter: string; name: string; kcalPerGram: number }[] = [
@@ -48,7 +50,10 @@ const light: Palette = {
 };
 
 export function useTheme() {
-  const scheme = useColorScheme();
+  const system = useColorScheme();
+  // Settings can pick light or dark for the app, whatever the phone is set to.
+  const choice = useAppearance();
+  const scheme = choice === 'system' ? system : choice;
   const isDark = scheme !== 'light';
   return { isDark, c: isDark ? dark : light };
 }
