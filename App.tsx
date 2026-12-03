@@ -693,7 +693,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   headerGap: { marginRight: 8 },
-  subtitle: { fontSize: 14, fontWeight: '600', marginTop: 2 },
+  subtitle: { fontSize: 14, fontWeight: '600', marginTop: -2 },
   menuButton: {
     width: 42,
     height: 42,
