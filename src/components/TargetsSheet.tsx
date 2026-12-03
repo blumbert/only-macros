@@ -14,15 +14,16 @@ const TABS: { value: TargetsTab; label: string; icon: ComponentProps<typeof Ioni
 ];
 
 /**
- * The main screen button's icon for the sheet: Daily Targets' target and
- * Runner fueling's footsteps side by side, a thin line between them.
+ * The main screen button's icon for the sheet: Daily Targets' target, with
+ * Runner fueling's footsteps in the middle of it once Runner fueling is set up.
  */
-export function TargetsIcon({ color }: { color: string }) {
+export function TargetsIcon({ color, runner }: { color: string; runner: boolean }) {
   return (
-    <View style={styles.iconRow}>
-      <Ionicons name="locate-outline" size={14} color={color} />
-      <View style={[styles.iconLine, { backgroundColor: color }]} />
-      <Ionicons name="footsteps-outline" size={14} color={color} />
+    <View style={styles.iconBox}>
+      <Ionicons name="locate-outline" size={26} color={color} />
+      {runner ? (
+        <Ionicons name="footsteps-outline" size={10} color={color} style={styles.iconInside} />
+      ) : null}
     </View>
   );
 }
@@ -107,8 +108,8 @@ export function TargetsSheet({
 }
 
 const styles = StyleSheet.create({
-  iconRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  iconLine: { width: 1.5, height: 14, borderRadius: 1 },
+  iconBox: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
+  iconInside: { position: 'absolute' },
   // Runner fueling alone: a plain title, as every sheet has.
   title: { fontSize: 18, fontWeight: '700' },
   tabs: { flexDirection: 'row' },

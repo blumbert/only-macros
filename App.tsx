@@ -420,12 +420,8 @@ function Screen() {
                 { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
               ]}
             >
-              {/* Both pages' icons, or Runner fueling's alone for a runner who only has that. */}
-              {targetsUnlocked || !runnerUnlocked ? (
-                <TargetsIcon color={c.text} />
-              ) : (
-                <Ionicons name="footsteps-outline" size={20} color={c.text} />
-              )}
+              {/* The target, with footsteps in it once Runner fueling is set up. */}
+              <TargetsIcon color={c.text} runner={runner.profile !== null} />
             </Pressable>
             <Pressable
               ref={menuButton}
