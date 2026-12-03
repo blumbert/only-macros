@@ -648,7 +648,7 @@ function Screen() {
   );
 }
 
-const TITLE_SIZE = 30;
+const TITLE_SIZE = 31;
 /**
  * The logo standing in for the M: a capital's height, a word space before it
  * and a letter's spacing after it, as shares of the title's size.
@@ -657,7 +657,7 @@ const LOGO_HEIGHT = 0.72;
 const WORD_GAP = 0.26;
 const LETTER_GAP = 0.05;
 /** Width "Only Macros" takes at full size, with a little to spare. */
-const TITLE_WIDTH = 190;
+const TITLE_WIDTH = 196;
 
 /**
  * The main screen's title size: full size where it fits beside the three
