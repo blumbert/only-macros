@@ -251,9 +251,10 @@ function Screen() {
     );
   }, [targetsUnlocked, targets, runnerGoal, today, targetsEnergy]);
 
-  // The targets button opens the tab that was open last. The first time, it's
-  // Runner fueling on a day it has a plan for, or for a runner who hasn't set
-  // up Daily Targets, and Daily Targets otherwise.
+  // The targets button opens Runner fueling while it's setting today's targets
+  // (its button shows the footsteps then). Otherwise it opens the tab that was
+  // open last, or the first time, Runner fueling for a runner who hasn't set
+  // up Daily Targets, and Daily Targets for everyone else.
   const [lastTab, setLastTab] = useState<TargetsTab | null>(null);
   useEffect(() => {
     if (page === 'targets' || page === 'runner') setLastTab(page);
@@ -261,9 +262,9 @@ function Screen() {
   const openTargets = (tab?: TargetsTab) => {
     const pick: TargetsTab =
       tab ??
-      (!targetsUnlocked
+      (!targetsUnlocked || runnerGoal
         ? 'runner'
-        : (lastTab ?? (runnerGoal || (runner.profile && targets.mode === null) ? 'runner' : 'targets')));
+        : (lastTab ?? (runner.profile && targets.mode === null ? 'runner' : 'targets')));
     const unlocked = pick === 'targets' ? targetsUnlocked : runnerUnlocked;
     setPage(unlocked ? pick : 'premium');
   };

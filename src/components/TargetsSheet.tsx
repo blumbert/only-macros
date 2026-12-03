@@ -20,12 +20,15 @@ const STROKE = 1.6;
 const TICK = RING_INSET + STROKE;
 
 /**
- * The main screen button's icon for the sheet: a target (a thin ring with a
- * tick at each side), with Runner fueling's footsteps in the middle when
- * today's targets come from Runner fueling. Drawn rather than taken from the
- * icon font so the ring can be thinner and wider than "locate" is.
+ * The main screen button's icon for the sheet: the usual target, or while
+ * today's targets come from Runner fueling, a larger drawn one (a thin ring
+ * with a tick at each side) with Runner fueling's footsteps in the middle.
+ * Drawn rather than taken from the icon font so the ring can be thinner and
+ * wider than "locate" is.
  */
 export function TargetsIcon({ color, runner }: { color: string; runner: boolean }) {
+  // Without the footsteps, the plain target at its usual size.
+  if (!runner) return <Ionicons name="locate-outline" size={20} color={color} />;
   const mid = ICON / 2 - STROKE / 2;
   return (
     <View style={styles.iconBox}>
@@ -34,7 +37,7 @@ export function TargetsIcon({ color, runner }: { color: string; runner: boolean 
       <View style={[styles.tick, { backgroundColor: color, left: mid, bottom: 0, width: STROKE, height: TICK }]} />
       <View style={[styles.tick, { backgroundColor: color, top: mid, left: 0, height: STROKE, width: TICK }]} />
       <View style={[styles.tick, { backgroundColor: color, top: mid, right: 0, height: STROKE, width: TICK }]} />
-      {runner ? <Ionicons name="footsteps-outline" size={11} color={color} /> : null}
+      <Ionicons name="footsteps-outline" size={11} color={color} />
     </View>
   );
 }
