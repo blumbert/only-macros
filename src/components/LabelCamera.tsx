@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { pickPhoto } from '../nutrition/useLabelScan';
@@ -78,6 +78,8 @@ export function LabelCamera({ visible, onPhoto, onClose }: Props) {
           />
         ) : null}
 
+        <LabelGuide top={insets.top + 64} bottom={insets.bottom + BAR_HEIGHT} />
+
         <Pressable
           onPress={onClose}
           hitSlop={12}
@@ -125,8 +127,74 @@ export function LabelCamera({ visible, onPhoto, onClose }: Props) {
   );
 }
 
+/** The shutter bar's height above the home indicator: its padding and the shutter. */
+const BAR_HEIGHT = 20 + 76 + 24;
+const DIM = 'rgba(0,0,0,0.55)';
+const CORNER = 26;
+
+/**
+ * Grays out everything but a label-shaped box, with a line above it, so it's
+ * plain the camera is for a Nutrition Facts label and not a plate of food.
+ * Only a guide: the whole photo is still read. `top` and `bottom` are the
+ * space the close button and the shutter bar take.
+ */
+function LabelGuide({ top, bottom }: { top: number; bottom: number }) {
+  const { width, height } = useWindowDimensions();
+  const caption = 64;
+  const room = height - top - bottom - caption - 24;
+  // Tall like a Nutrition Facts panel, as wide as fits.
+  const w = Math.min(width * 0.78, 360, room / 1.4);
+  const h = w * 1.4;
+  const x = (width - w) / 2;
+  const y = top + caption + (room - h) / 2;
+
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <View style={[styles.dim, { left: 0, right: 0, top: 0, height: y }]} />
+      <View style={[styles.dim, { left: 0, right: 0, top: y + h, bottom: 0 }]} />
+      <View style={[styles.dim, { left: 0, width: x, top: y, height: h }]} />
+      <View style={[styles.dim, { left: x + w, right: 0, top: y, height: h }]} />
+
+      <View style={[styles.caption, { top: y - caption, height: caption }]}>
+        <Text style={styles.captionTitle}>Nutrition Facts label</Text>
+        <Text style={styles.captionText}>
+          Fit the label in the box. This reads food labels, not plates of food.
+        </Text>
+      </View>
+
+      {/* Corner brackets marking the box. */}
+      <View style={[styles.corner, styles.cornerTL, { left: x, top: y }]} />
+      <View style={[styles.corner, styles.cornerTR, { left: x + w - CORNER, top: y }]} />
+      <View style={[styles.corner, styles.cornerBL, { left: x, top: y + h - CORNER }]} />
+      <View style={[styles.corner, styles.cornerBR, { left: x + w - CORNER, top: y + h - CORNER }]} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
+  dim: { position: 'absolute', backgroundColor: DIM },
+  caption: {
+    position: 'absolute',
+    left: 24,
+    right: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingBottom: 8,
+  },
+  captionTitle: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  captionText: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: 13,
+    fontWeight: '500',
+    textAlign: 'center',
+    marginTop: 3,
+  },
+  corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: '#fff' },
+  cornerTL: { borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 6 },
+  cornerTR: { borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 6 },
+  cornerBL: { borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 6 },
+  cornerBR: { borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 6 },
   close: {
     position: 'absolute',
     left: 16,
