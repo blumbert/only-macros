@@ -40,8 +40,10 @@ const PHONE = { width: 393, height: 852, statusBar: 54 };
 // Accent colours are the app's own macro colours (dark theme).
 const ACCENT = { c: '#FFB020', p: '#5B9BFF', f: '#B98BFF' };
 
-// Smart Search and Runner fueling need Premium, and their captions say so:
-// Guideline 2.3.2 wants anything shown that costs extra to be marked as such.
+// Daily Targets, Smart Search and Runner fueling need Premium, and their
+// captions say so: Guideline 2.3.2 wants anything shown that costs extra to be
+// marked as such. For the same reason the first shot's main screen has no
+// targets under the totals.
 const SHOTS = [
   {
     file: '1-log',
@@ -50,32 +52,38 @@ const SHOTS = [
     sub: 'Type carbs, protein and fat, or pick a saved food. No ads, no account.',
   },
   {
-    file: '2-search',
+    file: '2-targets',
     accent: ACCENT.p,
+    title: 'Know your <em>numbers</em>',
+    sub: 'With Premium: daily calorie and macro targets from your goal, or set your own.',
+  },
+  {
+    file: '3-search',
+    accent: ACCENT.f,
     title: 'Describe it. <em>Get the macros.</em>',
     sub: 'With Premium, type any meal and get its macros, from the real label when there is one.',
   },
   {
-    file: '3-scan',
-    accent: ACCENT.f,
+    file: '4-scan',
+    accent: ACCENT.c,
     title: 'Snap a label. <em>Done.</em>',
     sub: 'Servings are multiplied for you, and the label is read right on your phone.',
   },
   {
-    file: '4-foods',
-    accent: ACCENT.c,
+    file: '5-foods',
+    accent: ACCENT.p,
     title: 'Your usual foods, <em>two taps</em> away',
     sub: 'Save them once. Then pick one, set the servings, add.',
   },
   {
-    file: '5-calendar',
-    accent: ACCENT.p,
+    file: '6-calendar',
+    accent: ACCENT.f,
     title: 'Every day <em>at a glance</em>',
     sub: 'Macros and calories for the whole month. Missed a day? Fix it later.',
   },
   {
-    file: '6-runner',
-    accent: ACCENT.f,
+    file: '7-runner',
+    accent: ACCENT.c,
     title: 'Fuel the <em>miles</em> you run',
     sub: 'With Premium: daily targets that move with your training, from sports-nutrition research.',
   },
@@ -219,7 +227,21 @@ function seed() {
 
   localStorage.setItem('macrotracker.log.v1', JSON.stringify(log));
   localStorage.setItem('macrotracker.foods.v1', JSON.stringify(foods));
+  // Daily Targets from the questionnaire, the same person as the runner. Off
+  // the main screen until its own shot switches it on (see SHOTS), and setting
+  // the targets on running days too until the Runner shot hands them back.
+  const targets = {
+    mode: 'auto',
+    profile: { sex: 'male', age: 32, heightCm: 178, weightKg: 72, activity: 'moderate', goal: 'maintain', pregnant: false },
+    manual: null,
+    units: 'imperial',
+    onMain: false,
+    runnerFirst: false,
+    health: { forTargets: false, forRunner: false, days: {} },
+  };
+
   localStorage.setItem('macrotracker.runner.v1', JSON.stringify(runner));
+  localStorage.setItem('macrotracker.targets.v1', JSON.stringify(targets));
   // A fresh runner, not one moved from Sunday weeks: no "weeks now start on
   // Monday" note, which on the web is a blocking alert().
   localStorage.setItem('macrotracker.notice.mondayWeeks.v2', 'seen');
@@ -346,9 +368,19 @@ async function main() {
       await __wait(400);
     });
 
+    // The targets button beside the menu opens on Daily Targets here, since it
+    // sets today's targets. Its main-screen switch goes on for the shot.
+    screens['2-targets'] = await captureApp(page, async () => {
+      __press('[aria-label="Targets"]');
+      await __wait(1200);
+      document.querySelector('input[role=switch][aria-label="Show targets on the main screen"]').click();
+      await __wait(400);
+    });
+    await page.evaluate(async () => { __press('Done'); await __wait(700); });
+
     // Smart Search from the menu. The preview answers with the app's built-in
     // example.
-    screens['2-search'] = await captureApp(page, async () => {
+    screens['3-search'] = await captureApp(page, async () => {
       await __menu('Smart Search');
       __set('Describe what you ate', 'Chipotle chicken bowl with white rice, black beans, mild salsa and cheese');
       await __wait(200);
@@ -382,7 +414,7 @@ async function main() {
       () => document.querySelector('[aria-label="Per serving Carbs in grams"]')?.value === '37',
     );
     await page.evaluate(() => __wait(300));
-    screens['3-scan'] = await captureApp(page, async () => {
+    screens['4-scan'] = await captureApp(page, async () => {
       __press('[aria-label="One more serving"]');
       await __wait(200);
       __press('[aria-label="One more serving"]');
@@ -393,16 +425,33 @@ async function main() {
     });
 
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
-    screens['4-foods'] = await captureApp(page, () => __menu('Saved foods'));
+    screens['5-foods'] = await captureApp(page, () => __menu('Saved foods'));
 
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
-    screens['5-calendar'] = await captureApp(page, () => __menu('Calendar'));
+    // Early in a month the calendar's own month is nearly empty, so the shot
+    // shows the month before, with its last logged day picked.
+    screens['6-calendar'] = await captureApp(page, async () => {
+      await __menu('Calendar');
+      if (new Date().getDate() < 15) {
+        __press('[aria-label="Previous month"]');
+        await __wait(500);
+        const logged = [...document.querySelectorAll('[role=button][aria-label$=" calories"]')];
+        if (logged.length) __press(logged[logged.length - 1]);
+        await __wait(400);
+      }
+    });
 
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
-    // Runner fueling is the footsteps button beside the menu.
-    screens['6-runner'] = await captureApp(page, async () => {
-      __press('[aria-label="Runner fueling"]');
+    // Runner fueling is the second tab behind the targets button. Daily Targets
+    // set the seed's targets, so its page first hands them back to Runner
+    // fueling, the usual state for someone with a training plan.
+    screens['7-runner'] = await captureApp(page, async () => {
+      __press('[aria-label="Targets"]');
       await __wait(1200);
+      __press('[aria-label="Runner fueling"]');
+      await __wait(900);
+      __press('Use Runner fueling instead');
+      await __wait(900);
       // The sample day's numbers are hand-set (the web preview has no Apple
       // Health), which shows the Use Plan links. On a phone, numbers from Health
       // look the same without them, so the screenshot shows that clean state.

@@ -29,6 +29,23 @@ The AI search server (`server/ai-search`) deploys separately with
 
 ---
 
+## 1.0.11
+
+Build 43. New screenshots (seven, with Daily Targets) and the Daily Targets
+description go in with it.
+
+```
+• New in Premium: Daily Targets. Answer a few questions about you and your goal, or type in your own, and get daily calorie and macro targets. Show them under your daily totals to see what's left.
+• Daily Targets can use the calories you burn and your weight from Apple Health.
+• Daily Targets and Runner fueling now share one button at the top of the main screen. On days your training plan covers, Runner fueling sets your targets, and you can switch that off.
+• Runner fueling: a new Gain goal, for building back after under-fuelling.
+• Runner fueling: use Apple Health's calories burned for your day outside training.
+• Scan a label: the camera shows where to fit the label.
+• A new title on the main screen.
+```
+
+---
+
 ## 1.0.9
 
 Submitted 2026-11-16 with build 40, automatic release. Subtitle "Protein, Carbs
