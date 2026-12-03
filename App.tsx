@@ -574,6 +574,8 @@ function Screen() {
               energyBusy={energyBusy}
               energyError={energyError}
               onUseHealthDailyLife={(on) => void toggleHealthFor('forRunner', on)}
+              dailySets={targetsUnlocked && targets.mode !== null && !targets.runnerFirst}
+              onUseRunner={() => targets.setRunnerFirst(true)}
             />
           ) : (
             <DailyTargetsPage

@@ -41,6 +41,7 @@ import { HealthEnergyCard } from './HealthEnergyCard';
 import { TargetsNumbers } from './TargetsNumbers';
 import { TrainingWeekEditor } from './TrainingWeekEditor';
 import { SheetScroll } from './Sheet';
+import { TargetsTakeover } from './TargetsTakeover';
 
 type Props = {
   /** Whether it's the page showing. */
@@ -59,6 +60,9 @@ type Props = {
   energyBusy: boolean;
   energyError: string | null;
   onUseHealthDailyLife: (on: boolean) => void;
+  /** Daily Targets is setting the day's targets, as the person chose, instead of these. */
+  dailySets: boolean;
+  onUseRunner: () => void;
 };
 
 /**
@@ -146,6 +150,8 @@ export function RunnerPage({
   energyBusy,
   energyError,
   onUseHealthDailyLife,
+  dailySets,
+  onUseRunner,
 }: Props) {
   const { c } = useTheme();
   const [editingProfile, setEditingProfile] = useState(false);
@@ -325,6 +331,8 @@ export function RunnerPage({
                     xtKcal={xtKcal}
                     onSetXt={runner.setDayXt}
                     dailyLife={dailyLife}
+                    dailySets={dailySets}
+                    onUseRunner={onUseRunner}
                   />
                   <Text style={[styles.sectionTitle, { color: c.text }]}>Weekly Plan</Text>
                   <TrainingWeekEditor
@@ -427,6 +435,8 @@ function DayTargetsCard({
   xtKcal,
   onSetXt,
   dailyLife,
+  dailySets,
+  onUseRunner,
 }: {
   profile: Profile;
   units: Units;
@@ -449,6 +459,8 @@ function DayTargetsCard({
   onSetXt: (day: DayKey, xt: { min: number; effort: number } | null) => void;
   /** Everything but training from Apple Health, in place of the day job estimate. */
   dailyLife: HealthEnergy | null;
+  dailySets: boolean;
+  onUseRunner: () => void;
 }) {
   const { c } = useTheme();
   // Days from today: ahead for meal prep, back to set what was actually run.
@@ -718,6 +730,17 @@ function DayTargetsCard({
       </View>
       </View>
 
+      {/* While Daily Targets sets the targets instead, as the runner chose,
+          these are grayed out under a card saying so. The training above
+          stays in reach. */}
+      <TargetsTakeover
+        active={dailySets}
+        icon="locate-outline"
+        title="Daily Targets is setting your targets"
+        body="You chose Daily Targets for your targets, so these aren’t the ones on your main screen."
+        action="Use Runner fueling instead"
+        onAction={onUseRunner}
+      >
       <Text style={[styles.sectionTitle, { color: c.text }]}>{cardHeading(offset, 'Targets')}</Text>
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
       <TargetsNumbers target={targetOf} eaten={offset <= 0 ? eaten : null} />
@@ -766,6 +789,7 @@ function DayTargetsCard({
         </>
       ) : null}
       </View>
+      </TargetsTakeover>
     </>
   );
 }
