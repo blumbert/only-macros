@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 // The app icon's three bars (scripts/make-icons.js), in its 0–100 design
 // square: 16 wide, 5 apart, flat on a baseline at 72 with round tops. The
@@ -12,6 +12,37 @@ const BARS = [
   { color: '#5B9BFF', top: 42 }, // protein
   { color: '#B98BFF', top: 28 }, // fat
 ];
+
+/**
+ * The logo standing in for the M of "Only Macros": a capital's height, a word
+ * space before it and a letter's spacing after it, as shares of the size.
+ */
+const LOGO_HEIGHT = 0.72;
+const WORD_GAP = 0.26;
+const LETTER_GAP = 0.05;
+
+/** "Only Macros" at `size`, with the logo for the M, standing on the text's baseline. */
+export function BrandTitle({ size, color }: { size: number; color: string }) {
+  const text = [styles.title, { color, fontSize: size }];
+  return (
+    <View style={styles.brand}>
+      <Text numberOfLines={1} style={[text, { marginRight: Math.round(size * WORD_GAP) }]}>
+        Only
+      </Text>
+      <View style={{ marginRight: Math.max(1, Math.round(size * LETTER_GAP)) }}>
+        <AppLogo height={Math.round(size * LOGO_HEIGHT)} />
+      </View>
+      <Text numberOfLines={1} style={text}>
+        acros
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  brand: { flexDirection: 'row', alignItems: 'baseline' },
+  title: { fontWeight: '800', letterSpacing: -0.6 },
+});
 
 /** Width of the logo at a given height. */
 export function logoWidth(height: number): number {

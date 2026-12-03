@@ -9,7 +9,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import {
@@ -32,7 +31,7 @@ import { RecentEntries } from './src/components/RecentEntries';
 import { RunnerPage } from './src/components/RunnerSheet';
 import { TargetsIcon, TargetsSheet, type TargetsTab } from './src/components/TargetsSheet';
 import { TotalsPanel } from './src/components/TotalsPanel';
-import { AppLogo } from './src/components/AppLogo';
+import { BrandTitle } from './src/components/AppLogo';
 import { describeDay, longDate, type DayKey } from './src/date';
 import { runnerGoalForToday } from './src/fueling/dayGoal';
 import {
@@ -94,7 +93,9 @@ export default function App() {
 function Screen() {
   const { c, isDark } = useTheme();
   const insets = useSafeAreaInsets();
-  const titleSize = headerTitleSize(useWindowDimensions().width);
+  const [titleRoom, setTitleRoom] = useState(0);
+  const [titleFull, setTitleFull] = useState(0);
+  const titleSize = fitTitle(titleRoom, titleFull);
   const { log, today, hydrated, add, addOn, setDayTotals, remove, update, receive } = useLog();
   const foods = useFoods();
   const premium = usePremium();
@@ -370,28 +371,32 @@ function Screen() {
           {/* The date sits below the title and buttons, so it has the full
               width and stays on one line on a small phone. */}
           <View style={styles.headerRow}>
-            {/* "Only Macros", with the logo for the M. */}
+            {/* "Only Macros", with the logo for the M, as big as fits beside
+                the buttons up to TITLE_SIZE. A hidden copy at full size is
+                measured against the room there is, so it's the phone's own
+                font deciding: only a phone too narrow for it gets it smaller. */}
             <View
-              style={[styles.headerText, styles.brand]}
-              accessible
-              accessibilityRole="header"
-              accessibilityLabel="Only Macros"
+              style={styles.titleRoom}
+              onLayout={(e) => setTitleRoom(e.nativeEvent.layout.width)}
             >
-              <Text
-                numberOfLines={1}
-                style={[styles.title, { color: c.text, fontSize: titleSize, marginRight: Math.round(titleSize * WORD_GAP) }]}
+              <View
+                style={{ opacity: titleSize ? 1 : 0, alignSelf: 'flex-start' }}
+                accessible
+                accessibilityRole="header"
+                accessibilityLabel="Only Macros"
               >
-                Only
-              </Text>
-              <View style={{ marginRight: Math.max(1, Math.round(titleSize * LETTER_GAP)) }}>
-                <AppLogo height={Math.round(titleSize * LOGO_HEIGHT)} />
+                <BrandTitle size={titleSize || TITLE_SIZE} color={c.text} />
               </View>
-              <Text
-                numberOfLines={1}
-                style={[styles.title, styles.brandText, { color: c.text, fontSize: titleSize }]}
+              <View
+                style={styles.titleMeasure}
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
               >
-                acros
-              </Text>
+                <View onLayout={(e) => setTitleFull(e.nativeEvent.layout.width)}>
+                  <BrandTitle size={TITLE_SIZE} color="transparent" />
+                </View>
+              </View>
             </View>
             {/* Scanning a label, and the targets sheet (Daily Targets and Runner
                 fueling), also get their own buttons, so each is one tap from the
@@ -648,27 +653,19 @@ function Screen() {
   );
 }
 
+/** The main screen title's size wherever it fits. */
 const TITLE_SIZE = 34;
-/**
- * The logo standing in for the M: a capital's height, a word space before it
- * and a letter's spacing after it, as shares of the title's size.
- */
-const LOGO_HEIGHT = 0.72;
-const WORD_GAP = 0.26;
-const LETTER_GAP = 0.05;
-/** Width "Only Macros" takes at full size, with a little to spare. */
-const TITLE_WIDTH = 205;
+/** The least space kept between the title and the first button. */
+const TITLE_GAP = 10;
 
 /**
- * The main screen's title size: full size where it fits beside the three
- * buttons, smaller on a narrower phone so it stays on one line. iOS shrinks it
- * further if its font comes out wider than this allows for.
+ * The title's size: TITLE_SIZE, or smaller in proportion where `room` (the
+ * width beside the buttons) is less than its width at TITLE_SIZE (`full`)
+ * plus the gap. 0 until both are measured.
  */
-function headerTitleSize(windowWidth: number): number {
-  // The content is 16 in from each edge and at most 560 wide, the header pads
-  // 4 more, and the three 42 buttons with their gaps take 142, plus 8 before them.
-  const room = Math.min(windowWidth - 32, 560) - 8 - (3 * 42 + 2 * 8) - 8;
-  return Math.max(20, Math.min(TITLE_SIZE, Math.floor((room * TITLE_SIZE) / TITLE_WIDTH)));
+function fitTitle(room: number, full: number): number {
+  if (room <= 0 || full <= 0) return 0;
+  return Math.max(20, Math.min(TITLE_SIZE, Math.floor((TITLE_SIZE * (room - TITLE_GAP)) / full)));
 }
 
 const styles = StyleSheet.create({
@@ -684,12 +681,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  headerText: { flexShrink: 1, marginRight: 'auto' },
-  // The logo stands on the text's baseline, like the capital it stands for.
-  brand: { flexDirection: 'row', alignItems: 'baseline' },
-  brandText: { flexShrink: 1 },
+  // All the row's width beside the buttons; clipped so the measuring copy
+  // never widens the page.
+  titleRoom: { flex: 1, overflow: 'hidden' },
+  titleMeasure: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: 1000,
+    opacity: 0,
+    alignItems: 'flex-start',
+  },
   headerGap: { marginRight: 8 },
-  title: { fontSize: 30, fontWeight: '800', letterSpacing: -0.6 },
   subtitle: { fontSize: 14, fontWeight: '600', marginTop: 2 },
   menuButton: {
     width: 42,
