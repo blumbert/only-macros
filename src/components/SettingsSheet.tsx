@@ -1,7 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { setAppearance, useAppearance, type AppearanceChoice } from '../appearance';
+import { WHATS_NEW_VERSION } from '../whatsNew';
 import type { Profile } from '../fueling/model';
 import type { Units, useRunner } from '../fueling/profile';
 import type { useTargets } from '../targets/store';
@@ -25,6 +27,8 @@ type Props = {
   runnerUnlocked: boolean;
   detailsPrefill: Prefill;
   runnerPrefill: RunnerPrefill;
+  /** Shows the What's new popup again, over the main screen. */
+  onWhatsNew: () => void;
 };
 
 const APPEARANCE: { value: AppearanceChoice; label: string }[] = [
@@ -61,6 +65,7 @@ export function SettingsSheet({
   runnerUnlocked,
   detailsPrefill,
   runnerPrefill,
+  onWhatsNew,
 }: Props) {
   const { c } = useTheme();
   const appearance = useAppearance();
@@ -191,6 +196,22 @@ export function SettingsSheet({
               onEdit={() => setEditing('runner')}
             />
           ) : null}
+
+          <Text style={[styles.section, { color: c.muted }]}>ONLY MACROS</Text>
+          <Pressable
+            onPress={onWhatsNew}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.card,
+              styles.linkRow,
+              { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
+            ]}
+          >
+            <Text style={[styles.switchLabel, styles.flex, { color: c.text }]}>
+              What’s new in {WHATS_NEW_VERSION}
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={c.faint} />
+          </Pressable>
         </>
       )}
     </Sheet>
@@ -260,6 +281,7 @@ const styles = StyleSheet.create({
   line: { fontSize: 14, fontWeight: '600', lineHeight: 20 },
   note: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 10 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   switchLabel: { fontSize: 15, fontWeight: '600' },
   switchHint: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 3 },
 });

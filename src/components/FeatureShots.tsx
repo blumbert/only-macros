@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { dayTargets, type Profile } from '../fueling/model';
 import type { DayType } from '../fueling/rules';
@@ -18,14 +18,14 @@ import { weeklyText } from './TargetsProfileForm';
  */
 
 /** The frame every picture sits in: a bit of the app's background. */
-export function Shot({ children }: { children: ReactNode }) {
+export function Shot({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme();
   return (
     <View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.frame, { backgroundColor: c.bg, borderColor: c.border }]}
+      style={[styles.frame, { backgroundColor: c.bg, borderColor: c.border }, style]}
     >
       {children}
     </View>
@@ -424,14 +424,33 @@ export function TargetsManualShot() {
   );
 }
 
-export function TargetsLeftShot() {
+/** The totals with the day's targets. `goal` adds the goal picked above them. */
+export function TargetsLeftShot({ style, goal = false }: { style?: StyleProp<ViewStyle>; goal?: boolean }) {
   const { c } = useTheme();
   const target = personGoal();
   const got = partWay(target);
   return (
-    <Shot>
+    <Shot style={style}>
+      {goal ? (
+        <View style={[styles.segments, styles.noTop, styles.goalRow]}>
+          {['Lose, steady', 'Maintain', 'Gain, lean'].map((g, i) => (
+            <View
+              key={g}
+              style={[
+                styles.segment,
+                { backgroundColor: i === 0 ? c.accent : c.surface, borderColor: i === 0 ? c.accent : c.border },
+              ]}
+            >
+              <Text style={[styles.segmentLabel, { color: i === 0 ? c.onAccent : c.text }]}>{g}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       <Card>
-        <Text style={[styles.eyebrow, { color: c.muted }]}>DAILY TOTALS</Text>
+        <View style={styles.between}>
+          <Text style={[styles.eyebrow, { color: c.muted }]}>DAILY TOTALS</Text>
+          <Text style={[styles.tiny, { color: c.faint }]}>Today</Text>
+        </View>
         <View style={styles.cols}>
           {MACROS.map((m) => (
             <View key={m.key} style={styles.col}>
@@ -441,17 +460,147 @@ export function TargetsLeftShot() {
                 <Text style={[styles.tiny, { color: c.faint }]}>g</Text>
               </Text>
               <Text numberOfLines={1} style={[styles.tiny, { color: c.muted }]}>
-                of {formatNumber(target[m.key])}g
+                / {formatNumber(target[m.key])}g
               </Text>
             </View>
+          ))}
+        </View>
+        {/* Each macro's share of the calories so far, like the real panel's bar. */}
+        <View style={[styles.splitBar, { backgroundColor: c.surfaceAlt }]}>
+          {MACROS.map((m) => (
+            <View
+              key={m.key}
+              style={{ flex: (got[m.key] * m.kcalPerGram) / got.kcal, backgroundColor: c.macro[m.key] }}
+            />
           ))}
         </View>
         <View style={[styles.between, styles.gapTop]}>
           <Text style={[styles.eyebrow, { color: c.muted }]}>DAILY CALORIES</Text>
           <Text style={[styles.bigValue, { color: c.text }]}>
             {formatNumber(got.kcal)}
-            <Text style={[styles.tiny, { color: c.faint }]}> of {formatNumber(target.kcal)}</Text>
+            <Text style={[styles.tiny, { color: c.faint }]}> / {formatNumber(target.kcal)}</Text>
           </Text>
+        </View>
+      </Card>
+    </Shot>
+  );
+}
+
+// ---- What's new ------------------------------------------------------------
+
+/** Daily Targets' Apple Health card, switched on, with a week of calories and a weight. */
+export function HealthShot({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { c } = useTheme();
+  return (
+    <Shot style={style}>
+      <Card>
+        <View style={styles.healthHead}>
+          <Ionicons name="heart" size={10} color={c.macro.c} />
+          <Text style={[styles.eyebrow, { color: c.muted }]}>APPLE HEALTH</Text>
+        </View>
+        <View style={[styles.between, styles.gapTop]}>
+          <Text style={[styles.optionLabel, styles.flex, { color: c.text }]}>
+            Use calories burned from Apple Health
+          </Text>
+          <View style={[styles.switch, { backgroundColor: SWITCH_ON }]}>
+            <View style={styles.knob} />
+          </View>
+        </View>
+        <Text style={[styles.tiny, styles.gapTop, { color: c.muted }]}>
+          2,640 kcal a day, from the last 7 days.
+        </Text>
+      </Card>
+      <View style={[styles.card, styles.gapTop, styles.between, { backgroundColor: c.surface, borderColor: c.border }]}>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>WEIGHT</Text>
+        <Text style={[styles.fieldValue, { color: c.text }]}>
+          170 lb<Text style={[styles.tiny, { color: c.faint }]}>  from Apple Health</Text>
+        </Text>
+      </View>
+    </Shot>
+  );
+}
+
+/**
+ * Settings: light or dark (whichever the phone's showing now), the one
+ * profile, and Runner fueling's switch. `about` leaves the profile out for
+ * someone who has neither Daily Targets nor Runner fueling.
+ */
+export function SettingsShot({ about, style }: { about: boolean; style?: StyleProp<ViewStyle> }) {
+  const { c, isDark } = useTheme();
+  const picked = isDark ? 'Dark' : 'Light';
+  return (
+    <Shot style={style}>
+      <Text style={[styles.eyebrow, styles.shotSection, { color: c.muted }]}>APPEARANCE</Text>
+      <View style={[styles.segments, styles.noTop]}>
+        {['System', 'Light', 'Dark'].map((a) => (
+          <View
+            key={a}
+            style={[
+              styles.segment,
+              { backgroundColor: a === picked ? c.accent : c.surface, borderColor: a === picked ? c.accent : c.border },
+            ]}
+          >
+            <Text style={[styles.segmentLabel, { color: a === picked ? c.onAccent : c.text }]}>{a}</Text>
+          </View>
+        ))}
+      </View>
+      {about ? (
+        <>
+          <Text style={[styles.eyebrow, styles.shotSection, styles.gapTop, { color: c.muted }]}>ABOUT YOU</Text>
+          <Card>
+            <View style={styles.between}>
+              <Text style={[styles.fieldValue, { color: c.text }]}>Male · 35 · 5′10″ · 170 lb</Text>
+              <Text style={[styles.tiny, styles.bold, { color: c.text }]}>Edit</Text>
+            </View>
+            <Text style={[styles.tiny, { color: c.muted, marginTop: 2 }]}>Goal: Lose, steady</Text>
+          </Card>
+        </>
+      ) : null}
+      <View
+        style={[styles.card, styles.gapTop, styles.between, { backgroundColor: c.surface, borderColor: c.border }]}
+      >
+        <Text style={[styles.optionLabel, { color: c.text }]}>Runner fueling</Text>
+        <View style={[styles.switch, { backgroundColor: SWITCH_ON }]}>
+          <View style={styles.knob} />
+        </View>
+      </View>
+    </Shot>
+  );
+}
+
+/** Runner fueling's activity outside training, and its goals with the new Gain picked. */
+export function RunnerOutsideShot({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { c } = useTheme();
+  const levels = ['Mostly sitting', 'Lightly active', 'On your feet a lot', 'Very active'];
+  const pick = (on: boolean) => ({
+    backgroundColor: on ? c.accent : c.surfaceAlt,
+    borderColor: on ? c.accent : c.border,
+  });
+  return (
+    <Shot style={style}>
+      <Card>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>OUTSIDE YOUR TRAINING</Text>
+        <View style={styles.grid}>
+          {levels.map((l) => (
+            <View key={l} style={[styles.gridCell, pick(l === 'On your feet a lot')]}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={[styles.gridLabel, { color: l === 'On your feet a lot' ? c.onAccent : c.text }]}
+              >
+                {l}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <Text style={[styles.eyebrow, styles.gapTop, { color: c.muted }]}>GOAL</Text>
+        <View style={styles.segments}>
+          {['Maintain', 'Lose', 'Recomp', 'Gain'].map((g) => (
+            <View key={g} style={[styles.segment, pick(g === 'Gain')]}>
+              <Text style={[styles.segmentLabel, { color: g === 'Gain' ? c.onAccent : c.text }]}>{g}</Text>
+            </View>
+          ))}
         </View>
       </Card>
     </Shot>
@@ -461,6 +610,22 @@ export function TargetsLeftShot() {
 const hairline = StyleSheet.hairlineWidth * 2;
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  splitBar: { flexDirection: 'row', height: 4, borderRadius: 2, overflow: 'hidden', marginTop: 8 },
+  healthHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  shotSection: { marginBottom: 4, paddingHorizontal: 2 },
+  noTop: { marginTop: 0 },
+  goalRow: { marginBottom: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 5 },
+  gridCell: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    borderRadius: 8,
+    borderWidth: hairline,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+  },
+  gridLabel: { fontSize: 10.5, fontWeight: '700' },
   frame: { marginTop: 10, borderRadius: 14, borderWidth: hairline, padding: 8 },
   card: { borderRadius: 12, borderWidth: hairline, padding: 10 },
   small: { fontSize: 11, fontWeight: '500', lineHeight: 15 },

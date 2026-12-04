@@ -245,6 +245,8 @@ function seed() {
   // A fresh runner, not one moved from Sunday weeks: no "weeks now start on
   // Monday" note, which on the web is a blocking alert().
   localStorage.setItem('macrotracker.notice.mondayWeeks.v2', 'seen');
+  // Never the What's new popup (src/whatsNew.ts), whatever the version.
+  localStorage.setItem('macrotracker.whatsNew.seen', 'all');
 }
 
 /**

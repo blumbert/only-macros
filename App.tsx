@@ -69,6 +69,8 @@ import {
 } from './src/targets/store';
 import { formatGrams, MACROS, useTheme, type MacroKey } from './src/theme';
 import { useOtaUpdates } from './src/updates';
+import { useWhatsNew } from './src/whatsNew';
+import { WhatsNew, whatsNewPages } from './src/components/WhatsNew';
 import { useAppearanceLoaded } from './src/appearance';
 import { useInbox } from './src/useInbox';
 import { useLog } from './src/useLog';
@@ -413,6 +415,30 @@ function Screen() {
   ];
   const closePage = () => setPage(null);
 
+  // What's new in this version, once, for people who had the app before it.
+  // It waits until nothing else is open. Its links close it and open the page.
+  const whatsNew = useWhatsNew(hydrated, log, page === null && menuAnchor === null && !pickerOpen);
+  const newPages = whatsNewPages({
+    targetsUnlocked,
+    runnerUnlocked,
+    runnerOn,
+    targetsSetUp: targets.mode !== null,
+    open: {
+      targets: () => {
+        whatsNew.close();
+        openTargets('targets');
+      },
+      runner: () => {
+        whatsNew.close();
+        openTargets('runner');
+      },
+      settings: () => {
+        whatsNew.close();
+        setPage('settings');
+      },
+    },
+  });
+
   // Undo pill: fades in on an add, then fades itself back out a few seconds later.
   const toastOpacity = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -711,6 +737,10 @@ function Screen() {
         runnerUnlocked={runnerUnlocked}
         detailsPrefill={detailsPrefill}
         runnerPrefill={runnerPrefill}
+        onWhatsNew={() => {
+          setPage(null);
+          whatsNew.show();
+        }}
       />
 
       <AiSearchSheet
@@ -741,6 +771,7 @@ function Screen() {
     </SafeAreaView>
 
       <AppMenu anchor={menuAnchor} items={menuItems} onClose={() => setMenuAnchor(null)} />
+      <WhatsNew visible={whatsNew.open} pages={newPages} onClose={whatsNew.close} />
     </View>
   );
 }
