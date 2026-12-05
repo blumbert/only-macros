@@ -63,3 +63,6 @@ const runner = {
 localStorage.setItem('macrotracker.log.v1', JSON.stringify(log));
 localStorage.setItem('macrotracker.foods.v1', JSON.stringify(foods));
 localStorage.setItem('macrotracker.runner.v1', JSON.stringify(runner));
+// Never the What's new popup (src/whatsNew.ts), whatever the version: it would
+// cover the screen in every capture.
+localStorage.setItem('macrotracker.whatsNew.seen', 'all');
