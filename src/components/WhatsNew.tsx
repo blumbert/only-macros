@@ -38,17 +38,18 @@ const ON_STAGE = { marginTop: 0, padding: 0, borderWidth: 0, backgroundColor: 't
 
 /**
  * The pictures are drawn small, for the narrower places they also go; here one
- * is drawn at SHOT_WIDTH and scaled up to fill the page's width, taking the
- * height that gives it. SHOT_HEIGHT is a guess until it's measured.
+ * is drawn at SHOT_WIDTH and scaled up to fill the page's width. Each gets at
+ * least SHOT_HEIGHT (the tallest, about), centred, so the text under them
+ * starts at the same place on every page.
  */
 const SHOT_WIDTH = 250;
-const SHOT_HEIGHT = 200;
+const SHOT_HEIGHT = 206;
 const PAGE_PADDING = 20;
 
 function Stage({ width, children }: { width: number; children: ReactNode }) {
   const [natural, setNatural] = useState(SHOT_HEIGHT);
   const scale = width / SHOT_WIDTH;
-  const height = Math.round(natural * scale);
+  const height = Math.round(Math.max(natural, SHOT_HEIGHT) * scale);
   return (
     <View style={{ width, height }}>
       <View
@@ -291,6 +292,13 @@ function Page({ page, width }: { page: WhatsNewPage; width: number }) {
   return (
     // A page of smaller things has no picture, so it sits in the middle of the space.
     <View style={[styles.page, !page.picture && styles.pageCentered, { width }]}>
+      {page.picture ? (
+        <View style={styles.stage}>
+          <CardLook.Provider value={[styles.shotCard, { backgroundColor: c.surfaceAlt }]}>
+            <Stage width={width - PAGE_PADDING * 2}>{page.picture}</Stage>
+          </CardLook.Provider>
+        </View>
+      ) : null}
       {/* Held in place on every page, so the titles line up as you swipe. */}
       <View
         style={[styles.premium, !page.premium && styles.hidden]}
@@ -306,13 +314,6 @@ function Page({ page, width }: { page: WhatsNewPage; width: number }) {
       <Text style={[styles.body, { color: c.muted }]} maxFontSizeMultiplier={1.4}>
         {page.body ?? ''}
       </Text>
-      {page.picture ? (
-        <View style={styles.stage}>
-          <CardLook.Provider value={[styles.shotCard, { backgroundColor: c.surfaceAlt }]}>
-            <Stage width={width - PAGE_PADDING * 2}>{page.picture}</Stage>
-          </CardLook.Provider>
-        </View>
-      ) : null}
       {page.list?.map((item) => (
         <View key={item.text} style={[styles.item, { backgroundColor: c.surfaceAlt }]}>
           <View style={[styles.itemIcon, { backgroundColor: c.surface }]}>
@@ -361,9 +362,9 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: PAGE_PADDING },
   // flexGrow for the web, which wraps each page of a paging scroll in a box of its own.
   pageCentered: { flexGrow: 1, justifyContent: 'center', paddingBottom: 12 },
-  premium: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  premium: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 14 },
   hidden: { opacity: 0 },
-  stage: { marginTop: 18 },
+  stage: {},
   shotCard: { borderColor: 'transparent', borderRadius: 14, padding: 12 },
   premiumText: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   title: { fontSize: 22, fontWeight: '800', letterSpacing: -0.4, marginTop: 4 },
