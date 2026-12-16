@@ -93,8 +93,8 @@ function VersionLine() {
           Alert.alert(
             test.on ? 'Test updates off' : 'Test updates on',
             test.on
-              ? 'This phone gets the same updates as everyone again.'
-              : 'This phone now gets test updates. Close and reopen the app to load the newest one.',
+              ? 'Back to normal updates.'
+              : 'Reopen the app to load them.',
           ),
         );
       }}

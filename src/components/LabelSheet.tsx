@@ -100,15 +100,13 @@ export function LabelSheet({ visible, onClose, today, onAdd, foods, openCamera =
             {canScanLabels ? (
               <>
                 <Text style={[entryStyles.hint, entryStyles.hintTop, { color: c.muted }]}>
-                  Photograph the Nutrition Facts panel straight on, filling the frame. The photo
-                  is read on your phone and isn&apos;t kept.
+                  Shoot the Nutrition Facts straight on.
                 </Text>
                 <ScanButtons state={state} onScan={(s) => void handleScan(s)} />
               </>
             ) : (
               <Text style={[entryStyles.hint, { color: c.muted }]}>
-                Reading labels from a photo needs the App Store version of Macros. You can still
-                type the label&apos;s numbers in below.
+                Photo scanning needs the App Store app. Type the numbers below.
               </Text>
             )}
           </View>

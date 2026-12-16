@@ -40,7 +40,7 @@ export function HealthEnergyCard({
         ? `${formatNumber(energy.kcal)} kcal a day, from the last ${energy.days} days${
             energy.restingFromHealth ? '' : ' (resting energy estimated)'
           }.`
-        : `Not enough data from the last week yet (it needs ${TARGET_RULES.health.minDays} days), so ${fallback} are used.`;
+        : `Needs ${TARGET_RULES.health.minDays} days of data. Using ${fallback} for now.`;
 
   return (
     <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>

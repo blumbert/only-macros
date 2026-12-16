@@ -351,25 +351,10 @@ function HowItWorks({ units }: { units: Units }) {
   return (
     <View style={styles.how}>
       <Text style={head}>Your days</Text>
-      <Text style={body}>
-        Harder days get more carbs: rest, then easy, then workouts, then the
-        long run. Days you don&apos;t mark are easy days.
-      </Text>
-      <Text style={body}>
-        Trying to lose weight? Only rest and easy days get a small cut. Workout
-        and long run days are always fully fueled.
-      </Text>
+      <Text style={body}>Harder days get more carbs. Unmarked days are easy.</Text>
 
       <Text style={head}>Your {dist}</Text>
-      <Text style={body}>
-        The long run gets its own {dist}. The rest of your total is split evenly
-        across your easy and workout days, and shows as each day&apos;s{' '}
-        {dist} in Daily Targets.
-      </Text>
-      <Text style={body}>
-        Ran something different? Change that day&apos;s {dist} in Daily
-        Targets, and the rest of the week adjusts.
-      </Text>
+      <Text style={body}>The rest is split across your other run days.</Text>
     </View>
   );
 }

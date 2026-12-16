@@ -110,13 +110,13 @@ const DAY_NOUN: Record<DayType, string> = {
 function blockCopy(guard: Guard, loggedEa: number | null): string {
   switch (guard) {
     case 'minor':
-      return 'You’re under 18, so the page won’t set a deficit.';
+      return 'Under 18: no deficit.';
     case 'boneHistory':
-      return 'Your bone stress injury history is a primary warning sign of under-fuelling in the IOC’s REDs assessment tool. Worth seeing a sports doctor before cutting.';
+      return 'Bone stress injuries are a warning sign. See a sports doctor before cutting.';
     case 'missedPeriods':
-      return 'Missing 3 or more periods in a row is a primary warning sign of under-fuelling in the IOC’s REDs assessment tool. See a doctor about it — the app can’t tell what’s causing it.';
+      return 'Missing 3+ periods is a warning sign. See a doctor.';
     case 'loggedLowEa':
-      return `Your recent logging puts energy availability at ${loggedEa}, under the ${RULES.ea.low} linked to low energy availability. Targets stay at maintenance until that comes up.`;
+      return `You’re under-fuelling (${loggedEa}). Maintenance until that’s fixed.`;
     default:
       return '';
   }
@@ -125,13 +125,13 @@ function blockCopy(guard: Guard, loggedEa: number | null): string {
 function warningCopy(guard: Guard, t: DayTargets, loggedEa: number | null): string | null {
   switch (guard) {
     case 'boneHistoryMinor':
-      return 'One bone stress injury in the last 2 years is a secondary warning sign. A deficit is still allowed — keep an eye on it.';
+      return 'A recent bone stress injury. Keep an eye on it.';
     case 'irregularPeriods':
-      return 'Periods more than 35 days apart can be an early sign of under-fuelling. Worth raising with a doctor.';
+      return 'Irregular periods can mean under-fuelling. Ask a doctor.';
     case 'loggedReducedEa':
-      return `Your recent logging puts energy availability at ${loggedEa}, below the ${RULES.ea.adequate} considered adequate.`;
+      return `Fueling is on the low side (${loggedEa}).`;
     case 'reducedEa':
-      return `This target puts energy availability at ${t.ea}, below the ${RULES.ea.adequate} considered adequate — fine for a slow cut, not something to hold for months.`;
+      return `Low fueling (${t.ea}). Fine short-term, not for months.`;
     case 'fatBelowFloor':
       return 'Fat is below 20% of the day’s energy.';
     default:
@@ -182,7 +182,7 @@ export function RunnerPage({
         timer = undefined;
         Alert.alert(
           'Weeks now start on Monday',
-          'Your training weeks now run Monday to Sunday instead of Sunday to Saturday. Nothing in your plan changed: each day still has the same run and cross-training.',
+          'Your plan didn’t change.',
           [{ text: 'Got it', onPress: markMondayNoticeSeen }],
           { onDismiss: markMondayNoticeSeen },
         );
@@ -271,7 +271,7 @@ export function RunnerPage({
         syncedAt: Date.now(),
       });
     } catch {
-      setHealthError('Couldn’t read Apple Health just now. Try again in a moment.');
+      setHealthError('Couldn’t read Apple Health. Try again.');
     } finally {
       setHealthBusy(false);
     }
@@ -304,10 +304,7 @@ export function RunnerPage({
                 <>
                   {!profile ? (
                     <Text style={[styles.intro, { color: c.muted }]}>
-                      Daily calorie and macro targets for runners, from published sports-nutrition
-                      research. They move with your training — more carbs on workout and long-run
-                      days — and they won&apos;t put you into a deficit when the warning signs of
-                      under-fuelling are there.
+                      Daily macros that move with your runs.
                     </Text>
                   ) : null}
                   <RunnerProfileForm
@@ -366,7 +363,7 @@ export function RunnerPage({
                   {energyReadable ? (
                     <HealthEnergyCard
                       title="Use Apple Health for daily life"
-                      hint="In place of your activity outside training, from your last week of resting and active calories, with your runs and cross-training taken out so they aren't counted twice."
+                      hint="Uses your last week of calories."
                       on={useHealthDailyLife}
                       busy={energyBusy}
                       error={energyError}
@@ -415,8 +412,7 @@ export function RunnerPage({
                   ) : null}
 
                   <Text style={[styles.disclaimer, { color: c.faint }]}>
-                    Estimates from published research, not medical advice. Everything stays on
-                    this phone.
+                    Estimates, not medical advice.
                   </Text>
                 </>
               )}
@@ -522,10 +518,10 @@ function DayTargetsCard({
         <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
         <Text style={[styles.empty, styles.emptyFirst, { color: c.faint }]}>
           {plan
-            ? 'Finish that week’s training entry below to see these targets.'
+            ? 'Finish that week’s training below.'
             : past
-              ? 'No training was entered for that week yet.'
-              : 'Enter this week’s training below to see targets.'}
+              ? 'No training that week.'
+              : 'Add this week’s training below.'}
         </Text>
         </View>
       </>
@@ -590,13 +586,13 @@ function DayTargetsCard({
     t.goal === 'maintain'
       ? `Protein ${proteinPerKg} g/kg.`
       : t.goal === 'gain'
-        ? `Protein ${proteinPerKg} g/kg — a little higher while gaining, to build muscle back.`
-        : `Protein ${proteinPerKg} g/kg — higher while ${t.goal === 'lose' ? 'losing' : 'recomping'}, to hold on to muscle.`,
-    'Fat fills the rest, kept between 20% and 35% of the day.',
+        ? `Protein ${proteinPerKg} g/kg, higher to build muscle.`
+        : `Protein ${proteinPerKg} g/kg, higher to keep muscle.`,
+    'Fat fills the rest (20–35%).',
   ];
   if (dailyLife) {
     why.push(
-      `Daily life from Apple Health: ${formatNumber(dailyLife.kcal)} kcal, from the last ${dailyLife.days} days, with runs and cross-training taken out.`,
+      `Daily life: ${formatNumber(dailyLife.kcal)} kcal (Apple Health, ${dailyLife.days} days).`,
     );
   }
   if (t.crossTrainingKcal > 0) {
@@ -607,10 +603,10 @@ function DayTargetsCard({
       `${RULES.deficit.kcal} kcal under your maintenance of ${formatNumber(t.maintenanceKcal)}. Deficits only go on rest and easy days, so the loss is slow on purpose.`,
     );
   } else if (t.goal === 'lose') {
-    why.push('No deficit — workout and long-run days are fuelled in full.');
+    why.push('No deficit on workout and long-run days.');
   } else if (t.goal === 'recomp') {
     why.push(
-      'Recomp keeps energy at maintenance with more protein. Strength training is what drives it, and for trained runners the change is slow.',
+      'Recomp: maintenance calories, more protein.',
     );
   } else if (t.goal === 'gain') {
     why.push(
@@ -741,7 +737,7 @@ function DayTargetsCard({
         active={dailySets}
         icon="locate-outline"
         title="Daily Targets is setting your targets"
-        body="You chose Daily Targets for your targets, so these aren’t the ones on your main screen."
+        body="These aren’t on your main screen."
         action="Use Runner fueling instead"
         onAction={onUseRunner}
       >
@@ -752,7 +748,7 @@ function DayTargetsCard({
       {t.blocks.length && profile.goal === 'lose' ? (
         <View style={[styles.notice, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
           <Text style={[styles.noticeTitle, { color: c.text }]}>
-            Your goal is to lose, but these targets are at maintenance
+            Held at maintenance
           </Text>
           {t.blocks.map((b) => (
             <Text key={b} style={[styles.noticeText, { color: c.muted }]}>
@@ -998,9 +994,8 @@ function Signs() {
     <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
       <Text style={[styles.eyebrow, { color: c.muted }]}>SIGNS OF UNDER-FUELLING</Text>
       <Text style={[styles.why, { color: c.muted }]}>
-        Missed or irregular periods, bone stress injuries, getting ill often, fatigue that
-        doesn&apos;t lift, low libido, and performance stalling despite training. If these sound
-        familiar, see a sports doctor — changing the numbers here isn&apos;t the fix.
+        Missed periods, stress fractures, getting sick often, constant fatigue, stalled
+        training. Sound familiar? See a sports doctor.
       </Text>
     </View>
   );

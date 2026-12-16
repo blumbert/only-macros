@@ -208,7 +208,7 @@ export function WhatsNew({
         >
           <View style={styles.top}>
             <Text style={[styles.newLabel, { color: c.text }]} accessibilityRole="header">
-              New!
+              What’s New
             </Text>
             <Pressable
               onPress={onClose}

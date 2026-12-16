@@ -20,7 +20,7 @@ const RELOAD_WINDOW_MS = 4000;
 /** Don't ask more than once a minute, however often the app is switched to. */
 const MIN_CHECK_GAP_MS = 60_000;
 
-const TEST_KEY = 'updates.testChannel';
+export const TEST_KEY = 'updates.testChannel';
 
 /** Whether this copy of the app can take updates (not dev, not web, not Expo Go). */
 export const updatesEnabled = Platform.OS === 'ios' && !__DEV__ && Updates.isEnabled;

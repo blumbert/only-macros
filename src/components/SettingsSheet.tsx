@@ -151,8 +151,8 @@ export function SettingsSheet({
           />
           <Text style={[styles.hint, { color: c.faint }]}>
             {appearance === 'system'
-              ? 'Light or dark, the same as your iPhone.'
-              : `Always ${appearance}, whatever your iPhone is set to.`}
+              ? 'Matches your iPhone.'
+              : `Always ${appearance}.`}
           </Text>
 
           {showAbout && targets.hydrated && runner.hydrated ? (
@@ -162,7 +162,7 @@ export function SettingsSheet({
                 lines={aboutLines}
                 note={
                   targetsUnlocked && runnerUnlocked && runnerOn
-                    ? 'Daily Targets and Runner fueling both use these. Runner fueling keeps any deficit small, to protect your training.'
+                    ? 'Used by Daily Targets and Runner fueling.'
                     : undefined
                 }
                 onEdit={() => setEditing(aboutForm)}
@@ -177,8 +177,8 @@ export function SettingsSheet({
                 <Text style={[styles.switchLabel, { color: c.text }]}>Runner fueling</Text>
                 <Text style={[styles.switchHint, { color: c.faint }]}>
                   {runnerOn
-                    ? 'Targets that move with your runs. Turn it off if you don’t run.'
-                    : 'Off: it’s gone from the menu and the targets page. Anything you entered is kept.'}
+                    ? 'Targets that move with your runs.'
+                    : 'Hidden. Your info is kept.'}
                 </Text>
               </View>
               <Switch

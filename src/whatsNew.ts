@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 
 import type { DayKey } from './date';
 import type { Log } from './storage';
+import { TEST_KEY } from './updates';
 
 /**
  * The What's new popup: shown once, a moment after the app opens, to people
@@ -42,17 +43,23 @@ export function hadAppBefore(log: Log, released: DayKey = RELEASED): boolean {
 export function useWhatsNew(hydrated: boolean, log: Log, quiet: boolean) {
   const [due, setDue] = useState<boolean | null>(null);
   const [open, setOpen] = useState(false);
+  // A phone on the test channel sees it every time the app opens, for checking it.
+  const [always, setAlways] = useState(forced);
 
   useEffect(() => {
-    void AsyncStorage.getItem(SEEN_KEY).then(
-      (seen) => setDue(forced || (seen !== WHATS_NEW_VERSION && seen !== 'all')),
+    void AsyncStorage.multiGet([SEEN_KEY, TEST_KEY]).then(
+      ([[, seen], [, test]]) => {
+        const every = forced || test === '1';
+        setAlways(every);
+        setDue(every || (seen !== WHATS_NEW_VERSION && seen !== 'all'));
+      },
       () => setDue(false),
     );
   }, []);
 
   useEffect(() => {
     if (!due || !hydrated) return;
-    if (!forced && !hadAppBefore(log)) {
+    if (!always && !hadAppBefore(log)) {
       // New since this version: everything's new, so there's nothing to tell.
       setDue(false);
       void AsyncStorage.setItem(SEEN_KEY, WHATS_NEW_VERSION).catch(() => {});
@@ -64,7 +71,7 @@ export function useWhatsNew(hydrated: boolean, log: Log, quiet: boolean) {
       setOpen(true);
     }, DELAY_MS);
     return () => clearTimeout(timer);
-  }, [due, hydrated, log, quiet]);
+  }, [due, always, hydrated, log, quiet]);
 
   /** Closed by the person: only then is it counted seen. */
   const close = useCallback(() => {

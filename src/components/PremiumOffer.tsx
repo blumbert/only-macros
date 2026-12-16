@@ -57,12 +57,12 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
       onChanged();
       if (result.entitled) {
         onEntitled?.();
-        Alert.alert('Welcome to Premium', 'Smart Search, Meals & Recipes, Daily Targets and Runner fueling are unlocked.');
+        Alert.alert('Welcome to Premium', 'Everything’s unlocked.');
       } else {
         Alert.alert(
           restoring ? 'Nothing to restore' : 'Not active',
           restoring
-            ? 'No active Only Macros Premium subscription was found for this Apple ID.'
+            ? 'No subscription on this Apple ID.'
             : 'That purchase didn’t start a subscription.',
         );
       }

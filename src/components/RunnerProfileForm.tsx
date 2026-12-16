@@ -14,7 +14,7 @@ export const LIFESTYLE_OPTIONS: { value: Lifestyle; label: string; detail: strin
   // About the day, not a job: housework, kids and errands count as much as work does.
   { value: 'desk', label: 'Mostly sitting', detail: 'Most of the day sitting down' },
   { value: 'light', label: 'Lightly active', detail: 'Some walking, errands, light chores' },
-  { value: 'onFeet', label: 'On your feet a lot', detail: 'Housework, looking after kids, standing or walking much of the day' },
+  { value: 'onFeet', label: 'On your feet a lot', detail: 'Standing or walking most of the day' },
   { value: 'veryActive', label: 'Very active', detail: 'Heavy physical work, or on the move all day' },
 ];
 
@@ -236,9 +236,7 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
             ]}
           />
           <Text style={[styles.hint, { color: c.faint }]}>
-            Missed or infrequent periods are one of the clearest early signs of under-fuelling.
-            Hormonal contraception can hide them — a withdrawal bleed isn&apos;t a natural cycle.
-            Stays on this phone like everything else.
+            Missed periods are an early sign of under-fuelling.
           </Text>
         </>
       ) : null}

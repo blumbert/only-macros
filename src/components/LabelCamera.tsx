@@ -158,7 +158,7 @@ function LabelGuide({ top, bottom }: { top: number; bottom: number }) {
       <View style={[styles.caption, { top: y - caption, height: caption }]}>
         <Text style={styles.captionTitle}>Nutrition Facts label</Text>
         <Text style={styles.captionText}>
-          Fit the label in the box. This reads food labels, not plates of food.
+          Fit the label in the box.
         </Text>
       </View>
 

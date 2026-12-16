@@ -220,8 +220,7 @@ export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSa
         {field(bodyFat, setBodyFat, 'Body fat', '%', 'optional')}
       </View>
       <Text style={[styles.hint, { color: c.faint }]}>
-        Body fat is optional. With it, resting energy comes from your lean mass, which is more
-        accurate for people who are very lean or very muscular.
+        Body fat is optional.
       </Text>
 
       <Section label="A TYPICAL DAY" color={c.muted} />
@@ -261,8 +260,7 @@ export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSa
       ) : null}
       {sex === 'female' && pregnant ? (
         <Text style={[styles.hint, { color: c.faint }]}>
-          Targets stay at maintenance, with no deficit. Pregnancy and breastfeeding raise what you
-          need, so check your targets with your doctor or midwife.
+          Maintenance only. Check with your doctor.
         </Text>
       ) : null}
 

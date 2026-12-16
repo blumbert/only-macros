@@ -31,9 +31,9 @@ type Props = {
 };
 
 export const BASIS: Record<AiReport['basis'], string> = {
-  product_label: 'From the product’s own nutrition label',
-  similar_products: 'Estimated from similar products',
-  general_knowledge: 'Estimated from typical values',
+  product_label: 'From the label',
+  similar_products: 'Estimate: similar products',
+  general_knowledge: 'Estimate: typical values',
 };
 
 const MAX_QUERY = 200;
@@ -173,7 +173,7 @@ export function AiSearchSheet({
               <View style={styles.status}>
                 <ActivityIndicator size="small" color={c.muted} />
                 <Text style={[styles.statusText, { color: c.muted }]}>
-                  Looking it up… this can take half a minute.
+                  Looking it up…
                 </Text>
               </View>
             ) : error ? (
@@ -197,7 +197,7 @@ export function AiSearchSheet({
                   </Text>
                 ))}
                 <Text style={[styles.check, { color: c.faint }]}>
-                  An estimate — check it against the package when you have it.
+                  Check it against the package.
                 </Text>
               </View>
             ) : null}
@@ -230,10 +230,6 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
     <>
       <Text style={[styles.lockedEyebrow, { color: c.muted }]}>PREMIUM</Text>
       <Text style={[styles.lockedHeadline, { color: c.text }]}>Type what you ate.{'\n'}Get the macros.</Text>
-      <Text style={[styles.lockedIntro, { color: c.muted }]}>
-        Describe any food in your own words, a restaurant meal, a brand or something homemade, and
-        Smart Search looks up its macros, from the real nutrition label when it can find one.
-      </Text>
 
       <View style={[entryStyles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
         <View style={styles.searchRow}>
@@ -272,7 +268,7 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
           <View style={styles.status}>
             <Ionicons name="lock-closed-outline" size={15} color={c.macro.p} />
             <Text style={[styles.statusText, { color: c.text }]}>
-              Smart Search comes with Premium. Subscribe below to look up your own food.
+              Premium only.
             </Text>
           </View>
         ) : null}
@@ -314,14 +310,14 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
           </Text>
         </View>
         <Text style={[entryStyles.hint, { color: c.faint }]}>
-          Ready to check and add to your day, or save to your foods.
+          Add it or save it.
         </Text>
       </View>
 
       <View style={styles.alsoRow}>
         <Ionicons name="footsteps-outline" size={15} color={c.muted} />
         <Text style={[styles.alsoText, { color: c.muted }]}>
-          Premium also includes Runner fueling: daily targets that move with your training.
+          Plus Meals & Recipes, Daily Targets and Runner fueling.
         </Text>
       </View>
 

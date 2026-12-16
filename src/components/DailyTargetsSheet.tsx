@@ -72,13 +72,13 @@ export const heightText = (cm: number, units: Units) => {
 function noteCopy(note: AutoTargets['notes'][number], p: BodyProfile, t: AutoTargets): string {
   switch (note) {
     case 'minor':
-      return 'You’re under 18, so these targets won’t set a deficit. They’re for maintaining.';
+      return 'Under 18: no deficit.';
     case 'pregnant':
-      return 'While you’re pregnant or breastfeeding, these targets stay at maintenance. Check them with your doctor or midwife.';
+      return 'Pregnant or breastfeeding: maintenance only. Check with your doctor.';
     case 'floor':
-      return `The deficit stops at ${formatNumber(t.kcal)} kcal so the day doesn’t go too low for you, so you’ll lose a little slower than ${GOAL_LABELS[p.goal].toLowerCase()} would.`;
+      return `Capped at ${formatNumber(t.kcal)} kcal, so a bit slower.`;
     case 'lowCarbs':
-      return `Carbs come out under ${TARGET_RULES.carbsMinG} g, the daily minimum in the dietary guidelines. A slower goal would leave more room.`;
+      return `Carbs under ${TARGET_RULES.carbsMinG} g. Try a slower goal.`;
   }
 }
 
@@ -96,10 +96,10 @@ function whyLines(p: BodyProfile, t: AutoTargets, units: Units): string[] {
   const activity = ACTIVITY_OPTIONS.find((a) => a.value === p.activity)!;
   const lines = [
     p.bodyFat !== undefined
-      ? `Resting energy ${formatNumber(t.restingKcal)} kcal, from your lean mass.`
-      : `Resting energy ${formatNumber(t.restingKcal)} kcal, from your height, weight and age.`,
+      ? `Resting: ${formatNumber(t.restingKcal)} kcal (lean mass).`
+      : `Resting: ${formatNumber(t.restingKcal)} kcal.`,
     t.source === 'health'
-      ? `Apple Health puts what you burn at ${formatNumber(t.maintenanceKcal)} kcal a day, counting ${Math.round(TARGET_RULES.health.activeShare * 100)}% of your active calories, since watches and rings tend to overestimate them.`
+      ? `Apple Health: ${formatNumber(t.maintenanceKcal)} kcal a day (${Math.round(TARGET_RULES.health.activeShare * 100)}% of active, since watches overcount).`
       : `× ${TARGET_RULES.activity[p.activity]} for ${activity.label.toLowerCase()}: ${formatNumber(t.maintenanceKcal)} kcal to maintain.`,
   ];
   if (t.changeKcal < 0) {
@@ -111,7 +111,7 @@ function whyLines(p: BodyProfile, t: AutoTargets, units: Units): string[] {
       `${GOAL_PHRASE[p.goal] ?? GOAL_LABELS[p.goal]} adds ${formatNumber(t.changeKcal)} kcal a day, ${weeklyText(p.goal, p.weightKg, units).toLowerCase()}.`,
     );
   } else if (p.goal === 'recomp') {
-    lines.push('Recomp keeps calories at maintenance with more protein. Strength training is what drives it.');
+    lines.push('Recomp: maintenance calories, more protein.');
   }
   const refNote =
     t.proteinRefKg < p.weightKg - 0.5
@@ -200,21 +200,19 @@ export function DailyTargetsPage({
       ) : !setUp ? (
         <>
           <Text style={[styles.intro, { color: c.muted }]}>
-            Calorie and macro targets for every day, for whatever you’re working toward: losing fat,
-            maintaining, recomping or building muscle. Your targets sit next to what you’ve logged so
-            you can see what’s left.
+            Macro targets for your goal.
           </Text>
           <Text style={[styles.sectionLabel, { color: c.muted }]}>HOW DO YOU WANT TO SET THEM?</Text>
           <Choice
             icon="calculator-outline"
             title="Work them out for me"
-            body="Answer a few questions about you and your goal. Takes a minute."
+            body="A few questions. One minute."
             onPress={() => setEditing('auto')}
           />
           <Choice
             icon="create-outline"
             title="I’ll set my own"
-            body="Type your carbs, protein and fat, the same every day or different for each day of the week."
+            body="Type in your numbers."
             onPress={() => setEditing('manual')}
           />
         </>
@@ -227,9 +225,9 @@ export function DailyTargetsPage({
             icon="footsteps-outline"
             title="Runner fueling is setting your targets"
             body={
-              'Your training plan covers today, so your targets come from Runner fueling and move with your runs.' +
+              'Today’s targets come from your training plan.' +
               (targets.profile && runnerGoalFor(targets.profile.goal) === 'lose'
-                ? ' It works toward the same goal more gently, to protect your training: a small deficit on easy and rest days, none on workout and long-run days.'
+                ? ' Same goal, gentler deficit.'
                 : '')
             }
             action="Use Daily Targets instead"
@@ -277,8 +275,8 @@ export function DailyTargetsPage({
               <Text style={[styles.switchLabel, { color: c.text }]}>Show on the main screen</Text>
               <Text style={[styles.switchHint, { color: c.faint }]}>
                 {runnerInUse && targets.runnerFirst
-                  ? 'Your targets under the day’s totals. On days Runner fueling has a plan, its targets show instead.'
-                  : 'Your targets under the day’s totals.'}
+                  ? 'Under the day’s totals.'
+                  : 'Under the day’s totals.'}
               </Text>
             </View>
             <Switch
@@ -291,7 +289,7 @@ export function DailyTargetsPage({
           {targets.mode === 'auto' && healthReadable ? (
             <HealthEnergyCard
               title="Use calories burned from Apple Health"
-              hint="In place of your answer about a typical day, from your last week of resting and active calories. Your latest weight comes from Health too."
+              hint="Uses your last week of calories and your weight."
               on={targets.health.forTargets}
               busy={healthBusy}
               error={healthError}
@@ -319,8 +317,7 @@ export function DailyTargetsPage({
             <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
               <Text style={[styles.sectionLabel, styles.runnerLabel, { color: c.muted }]}>RUNNER FUELING</Text>
               <Text style={[styles.runnerText, { color: c.muted }]}>
-                On days your training plan covers, Runner fueling can set your targets instead, moving them
-                with your runs.
+                Let your training plan set targets on run days.
               </Text>
               <Pressable
                 onPress={() => targets.setRunnerFirst(true)}
@@ -361,7 +358,7 @@ export function DailyTargetsPage({
           ) : null}
 
           <Text style={[styles.disclaimer, { color: c.faint }]}>
-            Estimates from published research, not medical advice. Everything stays on this phone.
+            Estimates, not medical advice.
           </Text>
         </>
       )}
