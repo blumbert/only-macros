@@ -86,13 +86,13 @@ export function SavedFoodBar({
   );
 }
 
-type Section = { key: string; heading: string; items: Pickable[] };
+type Section = { key: string; heading: string; items: Pickable[]; newLabel: string; onNew?: () => void };
 
 /**
  * Picking a saved food, recipe or meal, each in its own section, A to Z. With
  * `onNewFood`, a food that isn't saved yet can be made here too: it's saved
- * to the foods, then picked. With `onNewRecipe`, there's a button for that too;
- * both sit under the list.
+ * to the foods, then picked. `onNewRecipe` and `onNewMeal` add the same small
+ * link under their sections.
  */
 export function FoodPickerSheet({
   visible,
@@ -104,6 +104,7 @@ export function FoodPickerSheet({
   title = 'Pick a saved food',
   onNewFood,
   onNewRecipe,
+  onNewMeal,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -115,6 +116,8 @@ export function FoodPickerSheet({
   onNewFood?: (draft: FoodDraft) => Food | null;
   /** Make a recipe (the picker is left for the recipe editor). */
   onNewRecipe?: () => void;
+  /** Make a meal, likewise. */
+  onNewMeal?: () => void;
 }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
@@ -131,18 +134,27 @@ export function FoodPickerSheet({
   }, [visible]);
 
   const count = foods.length + recipes.length + meals.length;
+  const searching = query.trim().length > 0;
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase();
     const match = (list: Pickable[]) => (q ? list.filter((f) => f.name.toLowerCase().includes(q)) : list);
     const all: Section[] = [
-      { key: 'meals', heading: 'MEALS', items: match(meals) },
-      { key: 'foods', heading: 'FOODS', items: match(foods) },
-      { key: 'recipes', heading: 'RECIPES', items: match(recipes) },
+      { key: 'meals', heading: 'MEALS', items: match(meals), newLabel: 'New meal', onNew: onNewMeal },
+      { key: 'recipes', heading: 'RECIPES', items: match(recipes), newLabel: 'New recipe', onNew: onNewRecipe },
+      {
+        key: 'foods',
+        heading: 'FOODS',
+        items: match(foods),
+        newLabel: 'New food',
+        onNew: onNewFood ? () => setCreating(true) : undefined,
+      },
     ];
-    return all.filter((s) => s.items.length > 0);
-  }, [foods, recipes, meals, query]);
+    // A section with nothing in it still shows when there's a way to add one,
+    // unless it's a search.
+    return all.filter((s) => s.items.length > 0 || (s.onNew && !q));
+  }, [foods, recipes, meals, query, onNewMeal, onNewRecipe, onNewFood]);
   // Headings only once there's more than one kind of thing to tell apart.
-  const headed = recipes.length > 0 || meals.length > 0;
+  const headed = sections.length > 1 || recipes.length > 0 || meals.length > 0;
 
   return (
     <Modal
@@ -199,69 +211,49 @@ export function FoodPickerSheet({
                   </View>
                 ) : null}
 
-                {count === 0 ? (
+                {sections.length === 0 ? (
                   <Text style={[styles.empty, { color: c.faint }]}>
-                    No saved foods yet.
+                    {count === 0 ? 'No saved foods yet.' : 'Nothing matches.'}
                   </Text>
-                ) : sections.length === 0 ? (
-                  <Text style={[styles.empty, { color: c.faint }]}>Nothing matches.</Text>
                 ) : (
                   sections.map((section) => (
                     <View key={section.key} style={styles.section}>
                       {headed ? (
                         <Text style={[styles.heading, { color: c.muted }]}>{section.heading}</Text>
                       ) : null}
-                      <View style={[styles.list, { backgroundColor: c.surface, borderColor: c.border }]}>
-                        {section.items.map((food, i) => (
-                          <Pressable
-                            key={food.id}
-                            onPress={() => onPick(food)}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Pick ${food.name}`}
-                            style={({ pressed }) => [
-                              styles.row,
-                              i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
-                              { opacity: pressed ? 0.6 : 1 },
-                            ]}
-                          >
-                            <FoodRow food={food} />
-                          </Pressable>
-                        ))}
-                      </View>
+                      {section.items.length > 0 ? (
+                        <View style={[styles.list, { backgroundColor: c.surface, borderColor: c.border }]}>
+                          {section.items.map((food, i) => (
+                            <Pressable
+                              key={food.id}
+                              onPress={() => onPick(food)}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Pick ${food.name}`}
+                              style={({ pressed }) => [
+                                styles.row,
+                                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+                                { opacity: pressed ? 0.6 : 1 },
+                              ]}
+                            >
+                              <FoodRow food={food} />
+                            </Pressable>
+                          ))}
+                        </View>
+                      ) : null}
+                      {section.onNew && !searching ? (
+                        <Pressable
+                          onPress={section.onNew}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                          style={({ pressed }) => [styles.newLink, { opacity: pressed ? 0.6 : 1 }]}
+                        >
+                          <Ionicons name="add" size={16} color={c.muted} />
+                          <Text style={[styles.newLinkLabel, { color: c.muted }]}>{section.newLabel}</Text>
+                        </Pressable>
+                      ) : null}
                     </View>
                   ))
                 )}
-
-                {onNewFood || onNewRecipe ? (
-                  <View style={styles.newRow}>
-                    {onNewFood ? (
-                      <Pressable
-                        onPress={() => setCreating(true)}
-                        accessibilityRole="button"
-                        style={({ pressed }) => [
-                          styles.newFood,
-                          { borderColor: c.border, opacity: pressed ? 0.6 : 1 },
-                        ]}
-                      >
-                        <Ionicons name="add" size={18} color={c.text} />
-                        <Text style={[styles.newFoodLabel, { color: c.text }]}>New food</Text>
-                      </Pressable>
-                    ) : null}
-                    {onNewRecipe ? (
-                      <Pressable
-                        onPress={onNewRecipe}
-                        accessibilityRole="button"
-                        style={({ pressed }) => [
-                          styles.newFood,
-                          { borderColor: c.border, opacity: pressed ? 0.6 : 1 },
-                        ]}
-                      >
-                        <Ionicons name="add" size={18} color={c.text} />
-                        <Text style={[styles.newFoodLabel, { color: c.text }]}>New recipe</Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                ) : null}
               </>
             )}
           </View>
@@ -321,18 +313,7 @@ const styles = StyleSheet.create({
   section: { marginBottom: 14 },
   heading: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginBottom: 8, paddingHorizontal: 4 },
   list: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 16 },
-  newRow: { flexDirection: 'row', gap: 10, marginTop: 4, marginBottom: 14 },
-  newFood: {
-    flex: 1,
-    height: 44,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderStyle: 'dashed',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  newFoodLabel: { fontSize: 15, fontWeight: '600' },
+  newLink: { flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 4 },
+  newLinkLabel: { fontSize: 14, fontWeight: '600' },
   row: { paddingVertical: 12 },
 });

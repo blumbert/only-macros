@@ -191,8 +191,8 @@ function Screen() {
 
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [page, setPage] = useState<Page | null>(null);
-  // Meals & Recipes opened from the picker's New recipe starts on a new recipe.
-  const [mealsStart, setMealsStart] = useState<'recipe' | null>(null);
+  // Meals & Recipes opened from the picker's New meal or New recipe starts on a new one.
+  const [mealsStart, setMealsStart] = useState<'meal' | 'recipe' | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<Anchor | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   // A saved food chosen under the fields. The fields then hold the grams for
@@ -438,6 +438,11 @@ function Screen() {
       onPress: () => setPage('premium'),
     },
   ];
+  const startNew = (kind: 'meal' | 'recipe') => {
+    setPickerOpen(false);
+    setMealsStart(kind);
+    setPage(mealsUnlocked ? 'meals' : 'premium');
+  };
   const closePage = () => {
     setPage(null);
     setMealsStart(null);
@@ -815,11 +820,8 @@ function Screen() {
         meals={meals.pantry.meals}
         onPick={pickFood}
         onNewFood={(draft) => foods.saveFood(draft)}
-        onNewRecipe={() => {
-          setPickerOpen(false);
-          setMealsStart('recipe');
-          setPage(mealsUnlocked ? 'meals' : 'premium');
-        }}
+        onNewRecipe={() => startNew('recipe')}
+        onNewMeal={() => startNew('meal')}
       />
     </SafeAreaView>
 
