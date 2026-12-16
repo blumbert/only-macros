@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme, type MacroKey } from '../theme';
+import { useTheme } from '../theme';
 import { MealShot, RecipeShot, SavedFoodsShot } from './FeatureShots';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -27,19 +27,46 @@ export type WhatsNewPage = {
   premium?: boolean;
   /** A picture of it, drawn like the app (see FeatureShots). */
   picture?: ReactNode;
-  /** The colour the picture sits on: a macro's, or Apple Health's. */
-  tint?: MacroKey | 'health';
   /** Smaller things, a line each, in place of a picture. */
   list?: { icon: IconName; text: string }[];
   /** Somewhere to try it. Pressing it closes the popup. */
   action?: { label: string; onPress: () => void };
 };
 
-/** Apple Health's heart. */
-const HEALTH_RED = '#FF2D55';
+/** Here a picture is just its card: no frame around it. */
+const ON_STAGE = { marginTop: 0, padding: 0, borderWidth: 0, backgroundColor: 'transparent' } as const;
 
-/** The pictures fill the stage they're on, with no gap above. */
-const ON_STAGE = { marginTop: 0, alignSelf: 'stretch' } as const;
+/**
+ * The pictures are drawn small, for the narrower places they also go; here one
+ * is drawn at SHOT_WIDTH and scaled up to fill the page's width. SHOT_HEIGHT
+ * fits the tallest at that width, so every page's title sits at the same height.
+ */
+const SHOT_WIDTH = 250;
+const SHOT_HEIGHT = 200;
+const PAGE_PADDING = 20;
+
+function Stage({ width, children }: { width: number; children: ReactNode }) {
+  const [natural, setNatural] = useState(SHOT_HEIGHT);
+  const scale = width / SHOT_WIDTH;
+  const height = Math.round(SHOT_HEIGHT * scale);
+  return (
+    <View style={{ width, height }}>
+      <View
+        onLayout={(e) => setNatural(e.nativeEvent.layout.height)}
+        style={{
+          position: 'absolute',
+          width: SHOT_WIDTH,
+          // Scaling is about the centre, so centre the unscaled picture first.
+          left: (width - SHOT_WIDTH) / 2,
+          top: (height - natural) / 2,
+          transform: [{ scale }],
+        }}
+      >
+        {children}
+      </View>
+    </View>
+  );
+}
 
 /**
  * What's new in 1.0.12: Meals & Recipes (Premium), and saved foods in
@@ -54,7 +81,6 @@ export function whatsNewPages(o: {
     {
       key: 'meals',
       premium: true,
-      tint: 'p',
       title: 'Meals & Recipes',
       body: 'Save your usual meals. Log them in one tap.',
       picture: <MealShot style={ON_STAGE} />,
@@ -66,14 +92,12 @@ export function whatsNewPages(o: {
     {
       key: 'recipes',
       premium: true,
-      tint: 'c',
       title: 'Recipes',
       body: 'Build a dish from your foods. Macros per serving.',
       picture: <RecipeShot style={ON_STAGE} />,
     },
     {
       key: 'foods',
-      tint: 'f',
       title: 'Saved foods, A to Z',
       body: o.mealsUnlocked ? 'Recipes are at the bottom.' : undefined,
       picture: <SavedFoodsShot style={ON_STAGE} />,
@@ -254,13 +278,10 @@ export function WhatsNew({
 
 function Page({ page, width }: { page: WhatsNewPage; width: number }) {
   const { c } = useTheme();
-  const tint = page.tint === 'health' ? HEALTH_RED : page.tint ? c.macro[page.tint] : null;
   return (
     // A page of smaller things has no picture, so it sits in the middle of the space.
     <View style={[styles.page, !page.picture && styles.pageCentered, { width }]}>
-      {page.picture ? (
-        <View style={[styles.stage, { backgroundColor: tint ? tint + '24' : c.surfaceAlt }]}>{page.picture}</View>
-      ) : null}
+      {page.picture ? <Stage width={width - PAGE_PADDING * 2}>{page.picture}</Stage> : null}
       {page.premium ? (
         <View style={styles.premium}>
           <Ionicons name="star" size={11} color={c.macro.p} />
@@ -324,16 +345,9 @@ const styles = StyleSheet.create({
   newLabel: { fontSize: 34, fontWeight: '900', letterSpacing: -0.8 },
   close: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   pages: { alignItems: 'stretch' },
-  page: { paddingHorizontal: 20 },
+  page: { paddingHorizontal: PAGE_PADDING },
   // flexGrow for the web, which wraps each page of a paging scroll in a box of its own.
   pageCentered: { flexGrow: 1, justifyContent: 'center', paddingBottom: 12 },
-  stage: {
-    height: 216,
-    borderRadius: 20,
-    paddingHorizontal: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   premium: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 16 },
   premiumText: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   title: { fontSize: 22, fontWeight: '800', letterSpacing: -0.4, marginTop: 4 },
