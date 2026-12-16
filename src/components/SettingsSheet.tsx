@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { setAppearance, useAppearance, type AppearanceChoice } from '../appearance';
-import { WHATS_NEW_VERSION } from '../whatsNew';
 import type { Profile } from '../fueling/model';
 import type { Units, useRunner } from '../fueling/profile';
 import type { useTargets } from '../targets/store';
@@ -208,7 +207,7 @@ export function SettingsSheet({
             ]}
           >
             <Text style={[styles.switchLabel, styles.flex, { color: c.text }]}>
-              What’s new in {WHATS_NEW_VERSION}
+              What’s new
             </Text>
             <Ionicons name="chevron-forward" size={18} color={c.faint} />
           </Pressable>
