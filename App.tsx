@@ -191,6 +191,8 @@ function Screen() {
 
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [page, setPage] = useState<Page | null>(null);
+  // Meals & Recipes opened from the picker's New recipe starts on a new recipe.
+  const [mealsStart, setMealsStart] = useState<'recipe' | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<Anchor | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   // A saved food chosen under the fields. The fields then hold the grams for
@@ -436,7 +438,10 @@ function Screen() {
       onPress: () => setPage('premium'),
     },
   ];
-  const closePage = () => setPage(null);
+  const closePage = () => {
+    setPage(null);
+    setMealsStart(null);
+  };
 
   // What's new in this version, once, for people who had the app before it.
   // It waits until nothing else is open. Its links close it and open the page.
@@ -765,6 +770,7 @@ function Screen() {
         today={today}
         onAdd={addOn}
         onChanged={premium.refresh}
+        startNew={mealsStart}
       />
 
       <SettingsSheet
@@ -808,6 +814,12 @@ function Screen() {
         recipes={meals.pantry.recipes}
         meals={meals.pantry.meals}
         onPick={pickFood}
+        onNewFood={(draft) => foods.saveFood(draft)}
+        onNewRecipe={() => {
+          setPickerOpen(false);
+          setMealsStart('recipe');
+          setPage(mealsUnlocked ? 'meals' : 'premium');
+        }}
       />
     </SafeAreaView>
 

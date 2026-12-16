@@ -91,7 +91,8 @@ type Section = { key: string; heading: string; items: Pickable[] };
 /**
  * Picking a saved food, recipe or meal, each in its own section, A to Z. With
  * `onNewFood`, a food that isn't saved yet can be made here too: it's saved
- * to the foods, then picked.
+ * to the foods, then picked. With `onNewRecipe`, there's a button for that too;
+ * both sit under the list.
  */
 export function FoodPickerSheet({
   visible,
@@ -102,6 +103,7 @@ export function FoodPickerSheet({
   onPick,
   title = 'Pick a saved food',
   onNewFood,
+  onNewRecipe,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -111,6 +113,8 @@ export function FoodPickerSheet({
   onPick: (food: Pickable) => void;
   title?: string;
   onNewFood?: (draft: FoodDraft) => Food | null;
+  /** Make a recipe (the picker is left for the recipe editor). */
+  onNewRecipe?: () => void;
 }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
@@ -177,19 +181,6 @@ export function FoodPickerSheet({
               />
             ) : (
               <>
-                {onNewFood ? (
-                  <Pressable
-                    onPress={() => setCreating(true)}
-                    accessibilityRole="button"
-                    style={({ pressed }) => [
-                      styles.newFood,
-                      { borderColor: c.border, opacity: pressed ? 0.6 : 1 },
-                    ]}
-                  >
-                    <Ionicons name="add" size={18} color={c.text} />
-                    <Text style={[styles.newFoodLabel, { color: c.text }]}>New food</Text>
-                  </Pressable>
-                ) : null}
 
                 {count >= SEARCH_FROM ? (
                   <View style={[styles.search, { backgroundColor: c.surface, borderColor: c.border }]}>
@@ -240,6 +231,37 @@ export function FoodPickerSheet({
                     </View>
                   ))
                 )}
+
+                {onNewFood || onNewRecipe ? (
+                  <View style={styles.newRow}>
+                    {onNewFood ? (
+                      <Pressable
+                        onPress={() => setCreating(true)}
+                        accessibilityRole="button"
+                        style={({ pressed }) => [
+                          styles.newFood,
+                          { borderColor: c.border, opacity: pressed ? 0.6 : 1 },
+                        ]}
+                      >
+                        <Ionicons name="add" size={18} color={c.text} />
+                        <Text style={[styles.newFoodLabel, { color: c.text }]}>New food</Text>
+                      </Pressable>
+                    ) : null}
+                    {onNewRecipe ? (
+                      <Pressable
+                        onPress={onNewRecipe}
+                        accessibilityRole="button"
+                        style={({ pressed }) => [
+                          styles.newFood,
+                          { borderColor: c.border, opacity: pressed ? 0.6 : 1 },
+                        ]}
+                      >
+                        <Ionicons name="add" size={18} color={c.text} />
+                        <Text style={[styles.newFoodLabel, { color: c.text }]}>New recipe</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ) : null}
               </>
             )}
           </View>
@@ -299,7 +321,9 @@ const styles = StyleSheet.create({
   section: { marginBottom: 14 },
   heading: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginBottom: 8, paddingHorizontal: 4 },
   list: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 16 },
+  newRow: { flexDirection: 'row', gap: 10, marginTop: 4, marginBottom: 14 },
   newFood: {
+    flex: 1,
     height: 44,
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth * 2,
@@ -308,7 +332,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    marginBottom: 14,
   },
   newFoodLabel: { fontSize: 15, fontWeight: '600' },
   row: { paddingVertical: 12 },

@@ -26,6 +26,8 @@ type Props = {
   onAdd: (day: DayKey, values: Totals, name?: string) => void;
   /** Re-read the subscription after a purchase or restore. */
   onChanged: () => void;
+  /** Open straight on a new one of these, rather than the list. */
+  startNew?: MealKind | null;
 };
 
 const TABS: { value: MealKind; label: string }[] = [
@@ -42,17 +44,20 @@ const ADDED_MS = 1800;
  * the editor in place of the list, like Saved foods. A meal's + adds it to
  * today in one go.
  */
-export function MealsSheet({ visible, onClose, locked, foods, meals, today, onAdd, onChanged }: Props) {
+export function MealsSheet({ visible, onClose, locked, foods, meals, today, onAdd, onChanged, startNew }: Props) {
   const { c } = useTheme();
   const [tab, setTab] = useState<MealKind>('meal');
   const [editing, setEditing] = useState<{ id: string | null } | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Opens on the list each time, on whichever tab was open last.
+  // Opens on the list each time, on whichever tab was open last, or on a new
+  // one when asked.
   useEffect(() => {
-    if (visible) setEditing(null);
-  }, [visible]);
+    if (!visible) return;
+    if (startNew) setTab(startNew);
+    setEditing(startNew ? { id: null } : null);
+  }, [visible, startNew]);
   useEffect(() => () => {
     if (addedTimer.current) clearTimeout(addedTimer.current);
   }, []);
