@@ -13,7 +13,10 @@ From 1.0.10, JavaScript-only bug fixes can go out as over-the-air updates
 from our own server (`server/updates`), never Expo's: `npm run update:preview`,
 check it on a phone switched to the test channel (hold the version line on the
 Premium page for 2 seconds), then `npm run update:promote`. Anything native, or
-a new feature, still goes out as an App Store release. (EAS Update was tried for
+a new feature, still goes out as an App Store release. Any computer with the
+repo and the signing key (`.keys/private-key.pem`, never committed; keep a
+backup off the computer) can publish: the script first downloads every update
+that's live, and stops rather than deploy without them. (EAS Update was tried for
 1.0.3 and taken back out because Expo's hosted service means declaring Crash
 Data; the self-hosted server collects nothing.)
 
