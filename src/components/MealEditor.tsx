@@ -154,8 +154,8 @@ export function MealEditor({
 
       {kind === 'recipe' ? (
         <>
-          <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>MAKES</Text>
-          <ServingsInput value={makes} onChange={setMakes} />
+          <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>SERVINGS</Text>
+          <ServingsInput value={makes} onChange={setMakes} noUnit />
         </>
       ) : null}
 

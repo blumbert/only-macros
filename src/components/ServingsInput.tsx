@@ -11,12 +11,14 @@ type Props = {
   onChange: (value: string) => void;
   /** Smaller, for sitting under the main screen's fields. */
   compact?: boolean;
+  /** Leave off the "servings" after the number, when a label already says it. */
+  noUnit?: boolean;
 };
 
 const STEP = 0.5;
 
 /** Servings, typed or stepped by halves. */
-export function ServingsInput({ value, onChange, compact }: Props) {
+export function ServingsInput({ value, onChange, compact, noUnit }: Props) {
   const { c } = useTheme();
   const n = parseMacroInput(value);
   const step = (dir: 1 | -1) => {
@@ -53,9 +55,11 @@ export function ServingsInput({ value, onChange, compact }: Props) {
         />
       </View>
       <StepButton icon="add" size={size} disabled={n + STEP > 99} onPress={() => step(1)} label="One more serving" />
-      <Text style={[styles.unit, { color: c.faint, fontSize: compact ? 12 : 13 }]}>
-        {n === 1 ? 'serving' : 'servings'}
-      </Text>
+      {noUnit ? null : (
+        <Text style={[styles.unit, { color: c.faint, fontSize: compact ? 12 : 13 }]}>
+          {n === 1 ? 'serving' : 'servings'}
+        </Text>
+      )}
     </View>
   );
 }

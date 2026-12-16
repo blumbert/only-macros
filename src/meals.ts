@@ -166,10 +166,10 @@ export function perServing(meal: Pick<Meal, 'items' | 'makes'>, lookup: Map<stri
   return { c: round1(t.c / makes), p: round1(t.p / makes), f: round1(t.f / makes) };
 }
 
-/** "Makes 4 servings", "Makes 1 serving". */
+/** "4 servings", "1 serving". */
 export function makesText(makes: number): string {
   const n = Math.round(makes * 100) / 100;
-  return `Makes ${n} ${n === 1 ? 'serving' : 'servings'}`;
+  return `${n} ${n === 1 ? 'serving' : 'servings'}`;
 }
 
 /** "3 items", "1 item". */
@@ -251,8 +251,8 @@ export function asPickable(meal: Meal, lookup: Map<string, MealItem>): Pickable 
     note:
       meal.kind === 'recipe'
         ? meal.makes === 1
-          ? 'per serving · makes 1'
-          : `per serving · makes ${Math.round(meal.makes * 100) / 100}`
+          ? '1 serving'
+          : `per serving · ${makesText(meal.makes)}`
         : itemsText(meal.items.length),
   };
 }

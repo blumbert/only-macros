@@ -54,7 +54,7 @@ describe('recipes', () => {
   it('is picked by the serving, saying what it makes', () => {
     const pick = asPickable(scrambled, lookup);
     expect(pick).toMatchObject({ id: 'recipe-1', name: 'Scrambled eggs', c: 4.2, p: 20.9, f: 15.6, kind: 'recipe' });
-    expect(pick.note).toBe('per serving · makes 2');
+    expect(pick.note).toBe('per serving · 2 servings');
   });
 
   it('follows its foods when they change', () => {
@@ -67,8 +67,8 @@ describe('recipes', () => {
   });
 
   it('says how many servings', () => {
-    expect(makesText(1)).toBe('Makes 1 serving');
-    expect(makesText(4)).toBe('Makes 4 servings');
+    expect(makesText(1)).toBe('1 serving');
+    expect(makesText(4)).toBe('4 servings');
   });
 });
 
