@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { dayTargets, type Profile } from '../fueling/model';
@@ -42,9 +42,13 @@ export function Shot({ children, style }: { children: ReactNode; style?: StylePr
   );
 }
 
+/** How a picture's cards look where they're shown; the What's New popup fills them in. */
+export const CardLook = createContext<StyleProp<ViewStyle>>(null);
+
 function Card({ children }: { children: ReactNode }) {
   const { c } = useTheme();
-  return <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>{children}</View>;
+  const look = useContext(CardLook);
+  return <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }, look]}>{children}</View>;
 }
 
 // ---- Smart Search ----------------------------------------------------------

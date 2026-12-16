@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '../theme';
-import { MealShot, RecipeShot, SavedFoodsShot } from './FeatureShots';
+import { CardLook, MealShot, RecipeShot, SavedFoodsShot } from './FeatureShots';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -38,8 +38,8 @@ const ON_STAGE = { marginTop: 0, padding: 0, borderWidth: 0, backgroundColor: 't
 
 /**
  * The pictures are drawn small, for the narrower places they also go; here one
- * is drawn at SHOT_WIDTH and scaled up to fill the page's width. SHOT_HEIGHT
- * fits the tallest at that width, so every page's title sits at the same height.
+ * is drawn at SHOT_WIDTH and scaled up to fill the page's width, taking the
+ * height that gives it. SHOT_HEIGHT is a guess until it's measured.
  */
 const SHOT_WIDTH = 250;
 const SHOT_HEIGHT = 200;
@@ -48,7 +48,7 @@ const PAGE_PADDING = 20;
 function Stage({ width, children }: { width: number; children: ReactNode }) {
   const [natural, setNatural] = useState(SHOT_HEIGHT);
   const scale = width / SHOT_WIDTH;
-  const height = Math.round(SHOT_HEIGHT * scale);
+  const height = Math.round(natural * scale);
   return (
     <View style={{ width, height }}>
       <View
@@ -281,27 +281,27 @@ function Page({ page, width }: { page: WhatsNewPage; width: number }) {
   return (
     // A page of smaller things has no picture, so it sits in the middle of the space.
     <View style={[styles.page, !page.picture && styles.pageCentered, { width }]}>
-      {page.picture ? <Stage width={width - PAGE_PADDING * 2}>{page.picture}</Stage> : null}
-      {page.premium ? (
-        <View style={styles.premium}>
-          <Ionicons name="star" size={11} color={c.macro.p} />
-          <Text style={[styles.premiumText, { color: c.macro.p }]}>PREMIUM</Text>
-        </View>
-      ) : null}
-      <Text
-        style={[
-          styles.title,
-          !page.premium && (page.picture ? styles.titleAlone : styles.titleTop),
-          { color: c.text },
-        ]}
-        maxFontSizeMultiplier={1.4}
+      {/* Held in place on every page, so the titles line up as you swipe. */}
+      <View
+        style={[styles.premium, !page.premium && styles.hidden]}
+        accessibilityElementsHidden={!page.premium}
+        importantForAccessibility={page.premium ? 'auto' : 'no-hide-descendants'}
       >
+        <Ionicons name="star" size={11} color={c.macro.p} />
+        <Text style={[styles.premiumText, { color: c.macro.p }]}>PREMIUM</Text>
+      </View>
+      <Text style={[styles.title, { color: c.text }]} maxFontSizeMultiplier={1.4}>
         {page.title}
       </Text>
-      {page.body ? (
-        <Text style={[styles.body, { color: c.muted }]} maxFontSizeMultiplier={1.4}>
-          {page.body}
-        </Text>
+      <Text style={[styles.body, { color: c.muted }]} maxFontSizeMultiplier={1.4}>
+        {page.body ?? ''}
+      </Text>
+      {page.picture ? (
+        <View style={styles.stage}>
+          <CardLook.Provider value={[styles.shotCard, { backgroundColor: c.surfaceAlt }]}>
+            <Stage width={width - PAGE_PADDING * 2}>{page.picture}</Stage>
+          </CardLook.Provider>
+        </View>
       ) : null}
       {page.list?.map((item) => (
         <View key={item.text} style={[styles.item, { backgroundColor: c.surfaceAlt }]}>
@@ -348,12 +348,13 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: PAGE_PADDING },
   // flexGrow for the web, which wraps each page of a paging scroll in a box of its own.
   pageCentered: { flexGrow: 1, justifyContent: 'center', paddingBottom: 12 },
-  premium: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 16 },
+  premium: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  hidden: { opacity: 0 },
+  stage: { marginTop: 18 },
+  shotCard: { borderColor: 'transparent', borderRadius: 14, padding: 12 },
   premiumText: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   title: { fontSize: 22, fontWeight: '800', letterSpacing: -0.4, marginTop: 4 },
-  titleAlone: { marginTop: 16 },
-  titleTop: { marginTop: 0, marginBottom: 4 },
-  body: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 6 },
+  body: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 4, minHeight: 21 },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
