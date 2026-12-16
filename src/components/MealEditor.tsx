@@ -32,22 +32,20 @@ const rowKey = () => `row-${(rowCounter++).toString(36)}`;
 
 const typedAmount = (n: number) => String(Math.round(n * 100) / 100);
 
-const WORDS: Record<MealKind, { noun: string; placeholder: string; items: string; add: string; picker: string; empty: string }> = {
+const WORDS: Record<MealKind, { noun: string; placeholder: string; items: string; add: string; picker: string }> = {
   meal: {
     noun: 'meal',
-    placeholder: 'Name, e.g. Usual breakfast',
+    placeholder: 'Name',
     items: 'IN THIS MEAL',
     add: 'Add a food or recipe',
     picker: 'Add to meal',
-    empty: 'Add the foods and recipes you usually have together, and how much of each.',
   },
   recipe: {
     noun: 'recipe',
-    placeholder: 'Name, e.g. Scrambled eggs',
+    placeholder: 'Name',
     items: 'INGREDIENTS',
     add: 'Add an ingredient',
     picker: 'Add an ingredient',
-    empty: 'Add what goes into it from your saved foods, and how much of each.',
   },
 };
 
@@ -127,8 +125,8 @@ export function MealEditor({
       title: `Delete ${meal.name}?`,
       message:
         inMeals > 0
-          ? `It’s in ${inMeals === 1 ? 'a meal' : `${inMeals} meals`}, which keep its numbers as they are now. Entries already in your log stay as they are too.`
-          : 'Entries already in your log stay as they are.',
+          ? `${inMeals === 1 ? 'A meal uses' : `${inMeals} meals use`} it. They keep its macros.`
+          : undefined,
       confirmLabel: 'Delete',
       onConfirm: () => {
         meals.removeMeal(meal.id);
@@ -162,9 +160,7 @@ export function MealEditor({
       ) : null}
 
       <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>{words.items}</Text>
-      {rows.length === 0 ? (
-        <Text style={[styles.hint, { color: c.faint }]}>{words.empty}</Text>
-      ) : (
+      {rows.length === 0 ? null : (
         <View style={[styles.items, { borderColor: c.border }]}>
           {rows.map((row, i) => {
             const live = liveItem({ ...row, servings: parseMacroInput(row.amount) }, meals.lookup);
@@ -227,6 +223,7 @@ export function MealEditor({
         accessibilityRole="button"
         style={({ pressed }) => [
           styles.addItem,
+          rows.length === 0 && { marginTop: 0 },
           { borderColor: c.border, opacity: rows.length >= MAX_ITEMS ? 0.35 : pressed ? 0.6 : 1 },
         ]}
       >
@@ -328,7 +325,6 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
   sectionLabel: { marginBottom: 8 },
   spaced: { marginTop: 16 },
-  hint: { fontSize: 13, fontWeight: '500', lineHeight: 18 },
   input: {
     height: 46,
     borderRadius: 12,

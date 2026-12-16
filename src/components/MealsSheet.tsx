@@ -33,10 +33,6 @@ const TABS: { value: MealKind; label: string }[] = [
   { value: 'recipe', label: 'Recipes' },
 ];
 
-const INTRO: Record<MealKind, string> = {
-  meal: 'Foods and recipes you often have together, like your usual breakfast. Tap + to add a whole meal to today, or pick it under Saved food on the main screen.',
-  recipe: 'Dishes you make from your saved foods, worked out per serving. They’re with your saved foods too, and can go into meals.',
-};
 
 /** How long a meal's + shows its tick after adding it. */
 const ADDED_MS = 1800;
@@ -101,7 +97,6 @@ export function MealsSheet({ visible, onClose, locked, foods, meals, today, onAd
       ) : (
         <>
           <Segmented options={TABS} value={tab} onChange={setTab} accessibilityLabel="Meals or recipes" />
-          <Text style={[styles.intro, { color: c.muted }]}>{INTRO[tab]}</Text>
 
           <Pressable
             onPress={() => setEditing({ id: null })}
@@ -115,13 +110,7 @@ export function MealsSheet({ visible, onClose, locked, foods, meals, today, onAd
             <Text style={[styles.addLabel, { color: c.onAccent }]}>New {noun}</Text>
           </Pressable>
 
-          {list.length === 0 ? (
-            <Text style={[styles.empty, { color: c.faint }]}>
-              {tab === 'meal'
-                ? 'No meals yet. Make one from your saved foods and recipes, and next time it’s one tap.'
-                : 'No recipes yet. Make one from your saved foods, and say how many servings it makes.'}
-            </Text>
-          ) : (
+          {list.length === 0 ? null : (
             <View style={[styles.list, { backgroundColor: c.surface, borderColor: c.border }]}>
               {list.map((item, i) => (
                 <View
@@ -183,10 +172,6 @@ function LockedMeals({ visible, onChanged }: { visible: boolean; onChanged: () =
     <>
       <Text style={[styles.lockedEyebrow, { color: c.muted }]}>PREMIUM</Text>
       <Text style={[styles.lockedHeadline, { color: c.text }]}>Your usual meals,{'\n'}in one tap.</Text>
-      <Text style={[styles.lockedIntro, { color: c.muted }]}>
-        Save what you often eat together, like your usual breakfast, from your saved foods, and add
-        the whole meal to your day at once. Make recipes too, worked out per serving.
-      </Text>
 
       <Text style={[styles.lockedSection, { color: c.muted }]}>A MEAL</Text>
       <MealShot />
@@ -196,7 +181,7 @@ function LockedMeals({ visible, onChanged }: { visible: boolean; onChanged: () =
       <View style={styles.alsoRow}>
         <Ionicons name="star-outline" size={15} color={c.muted} />
         <Text style={[styles.alsoText, { color: c.muted }]}>
-          Premium also includes Smart Search, Daily Targets and Runner fueling.
+          Plus Smart Search, Daily Targets and Runner fueling.
         </Text>
       </View>
 
@@ -206,9 +191,9 @@ function LockedMeals({ visible, onChanged }: { visible: boolean; onChanged: () =
 }
 
 const styles = StyleSheet.create({
-  intro: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 10, marginBottom: 14, paddingHorizontal: 4 },
   addButton: {
     height: 50,
+    marginTop: 14,
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -216,7 +201,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   addLabel: { fontSize: 16, fontWeight: '700' },
-  empty: { marginTop: 18, fontSize: 14, fontWeight: '500', lineHeight: 20, paddingHorizontal: 4 },
   list: {
     marginTop: 14,
     borderRadius: 20,
@@ -228,7 +212,6 @@ const styles = StyleSheet.create({
   quickAdd: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   lockedEyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginTop: 4, paddingHorizontal: 4 },
   lockedHeadline: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
-  lockedIntro: { fontSize: 14, fontWeight: '500', lineHeight: 20, marginTop: 8, paddingHorizontal: 4 },
   lockedSection: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginTop: 18, paddingHorizontal: 4 },
   alsoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 18, paddingHorizontal: 4 },
   alsoText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 18 },

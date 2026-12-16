@@ -169,7 +169,6 @@ export function FoodPickerSheet({
           <View style={styles.content}>
             {creating && onNewFood ? (
               <FoodForm
-                hint="It’s saved to your foods too, for next time."
                 onSave={(draft) => {
                   const food = onNewFood(draft);
                   if (food) onPick(food);
@@ -211,9 +210,7 @@ export function FoodPickerSheet({
 
                 {count === 0 ? (
                   <Text style={[styles.empty, { color: c.faint }]}>
-                    {onNewFood
-                      ? 'No saved foods yet. Tap New food to add one.'
-                      : 'No saved foods yet. Add them from the menu (top right) under Saved foods, or switch on \u201cSave to my foods\u201d when you scan a label.'}
+                    No saved foods yet.
                   </Text>
                 ) : sections.length === 0 ? (
                   <Text style={[styles.empty, { color: c.faint }]}>Nothing matches.</Text>

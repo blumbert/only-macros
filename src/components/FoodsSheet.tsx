@@ -107,8 +107,8 @@ export function FoodsSheet({ visible, onClose, foods, meals, recipesUnlocked }: 
                             title: `Delete ${editingFood.name}?`,
                             message:
                               n > 0
-                                ? `It’s in ${n === 1 ? 'a recipe or meal' : `${n} recipes and meals`}, which keep its numbers as they are now. Entries already in your log stay as they are too.`
-                                : 'Entries already in your log stay as they are.',
+                                ? `${n === 1 ? 'A recipe or meal uses' : `${n} recipes and meals use`} it. They keep its macros.`
+                                : undefined,
                             confirmLabel: 'Delete',
                             onConfirm: () => {
                               foods.removeFood(editingFood.id);
@@ -136,9 +136,7 @@ export function FoodsSheet({ visible, onClose, foods, meals, recipesUnlocked }: 
               {foods.foods.length === 0 ? (
                 editing ? null : (
                   <Text style={[styles.empty, { color: c.faint }]}>
-                    No saved foods yet. Add one here, or switch on &ldquo;Save to my foods&rdquo;
-                    when you scan a label. Saved foods can then be picked under the macro fields
-                    on the main screen.
+                    No saved foods yet.
                   </Text>
                 )
               ) : (
@@ -183,13 +181,7 @@ export function FoodsSheet({ visible, onClose, foods, meals, recipesUnlocked }: 
                     ) : null}
                   </View>
 
-                  {recipes.length === 0 ? (
-                    <Text style={[styles.recipesHint, { color: c.faint }]}>
-                      Put together a dish from your saved foods, like scrambled eggs from eggs and
-                      milk, and say how many servings it makes. It&apos;s picked like any saved
-                      food, and can go into a meal under Meals &amp; Recipes.
-                    </Text>
-                  ) : (
+                  {recipes.length === 0 ? null : (
                     <View style={[styles.list, styles.recipesList, { backgroundColor: c.surface, borderColor: c.border }]}>
                       {recipes.map((recipe, i) => (
                         <Pressable
@@ -215,7 +207,7 @@ export function FoodsSheet({ visible, onClose, foods, meals, recipesUnlocked }: 
                   )}
                   {!recipesUnlocked ? (
                     <Text style={[styles.recipesHint, { color: c.faint }]}>
-                      Making and changing recipes is part of Premium.
+                      Editing recipes is Premium.
                     </Text>
                   ) : null}
                 </>

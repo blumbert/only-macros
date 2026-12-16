@@ -72,29 +72,25 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     title: 'Meals & Recipes',
     icon: 'restaurant',
     summary: 'Your usual meals, added in one tap.',
-    lede: 'Save the meals you eat again and again, and the dishes you make, from your saved foods. Then add a whole meal to your day at once.',
+    lede: 'Save your usual meals. Log them in one tap.',
     steps: [
       {
         title: 'Make a recipe',
-        body: 'Put together a dish from your saved foods, like scrambled eggs from three eggs and a splash of milk, and say how many servings it makes. It’s worked out per serving and sits with your saved foods.',
+        body: 'Macros per serving.',
         Shot: RecipeShot,
       },
       {
         title: 'Build a meal',
-        body: 'Pick the foods and recipes you usually have together and how much of each. Missing one? Add it right there, and it’s saved to your foods too.',
+        body: 'Foods and recipes, in one.',
         Shot: MealShot,
       },
       {
         title: 'Add it in one tap',
-        body: 'Your meals are at the top when you pick a saved food on the main screen, or tap + beside one in Meals & Recipes.',
+        body: 'Meals are at the top of Saved food.',
         Shot: MealPickShot,
       },
     ],
-    notes: [
-      'Change a saved food and every recipe and meal with it follows.',
-      'Delete a food and the recipes and meals with it keep its numbers as they were.',
-      'Meals and recipes stay on this phone, like the rest of your log.',
-    ],
+    notes: [],
   },
   targets: {
     title: 'Daily Targets',
@@ -218,15 +214,19 @@ export function FeatureDetail({ feature, onBack }: { feature: FeatureKey; onBack
         ))}
       </View>
 
-      <Text style={[styles.section, { color: c.muted }]}>GOOD TO KNOW</Text>
-      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
-        {f.notes.map((n, i) => (
-          <View key={n} style={[styles.note, i > 0 && styles.noteGap]}>
-            <Text style={[styles.bullet, { color: c.faint }]}>•</Text>
-            <Text style={[styles.noteText, { color: c.muted }]}>{n}</Text>
+      {f.notes.length > 0 ? (
+        <>
+          <Text style={[styles.section, { color: c.muted }]}>GOOD TO KNOW</Text>
+          <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+            {f.notes.map((n, i) => (
+              <View key={n} style={[styles.note, i > 0 && styles.noteGap]}>
+                <Text style={[styles.bullet, { color: c.faint }]}>•</Text>
+                <Text style={[styles.noteText, { color: c.muted }]}>{n}</Text>
+              </View>
+            ))}
           </View>
-        ))}
-      </View>
+        </>
+      ) : null}
     </>
   );
 }
