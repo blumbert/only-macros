@@ -12,6 +12,7 @@ export const EXAMPLE_FOODS: Food[] = [
   { id: 'ex-milk', name: '2% milk', c: 12, p: 8, f: 4.8, serving: '1 cup' },
   { id: 'ex-yogurt', name: 'Greek yogurt', c: 9, p: 20, f: 4, serving: '1 cup (227g)' },
   { id: 'ex-berries', name: 'Blueberries', c: 21, p: 1.1, f: 0.5, serving: '1 cup' },
+  { id: 'ex-butter', name: 'Butter', c: 0, p: 0.1, f: 11.5, serving: '1 tbsp' },
 ];
 
 const item = (food: Food, servings: number) => ({
@@ -23,14 +24,14 @@ const item = (food: Food, servings: number) => ({
   f: food.f,
 });
 
-const [egg, milk, yogurt, berries] = EXAMPLE_FOODS;
+const [egg, milk, yogurt, berries, butter] = EXAMPLE_FOODS;
 
 export const EXAMPLE_RECIPE: Meal = {
   id: 'ex-scrambled',
   kind: 'recipe',
   name: 'Scrambled eggs',
   makes: 1,
-  items: [item(egg, 3), item(milk, 0.25)],
+  items: [item(egg, 3), item(milk, 0.125), item(butter, 1)],
 };
 
 const recipeLookup = perServingLookup(EXAMPLE_FOODS, [EXAMPLE_RECIPE]);

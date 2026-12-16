@@ -43,6 +43,7 @@ const foods = [
   { id: 'f9', name: 'Egg', c: 0.4, p: 6.3, f: 4.8, serving: '1 large' },
   { id: 'f10', name: '2% milk', c: 12, p: 8, f: 4.8, serving: '1 cup' },
   { id: 'f11', name: 'Blueberries', c: 21, p: 1.1, f: 0.5, serving: '1 cup' },
+  { id: 'f12', name: 'Butter', c: 0, p: 0.1, f: 11.5, serving: '1 tbsp' },
 ];
 
 // Meals & Recipes (src/meals.ts): each item copies its food's numbers, as saving does.
@@ -50,7 +51,7 @@ const item = (id, servings) => {
   const f = foods.find((x) => x.id === id);
   return { ref: id, servings, name: f.name, c: f.c, p: f.p, f: f.f };
 };
-const scrambled = { id: 'r1', kind: 'recipe', name: 'Scrambled eggs', makes: 1, items: [item('f9', 3), item('f10', 0.25)] };
+const scrambled = { id: 'r1', kind: 'recipe', name: 'Scrambled eggs', makes: 1, items: [item('f9', 3), item('f10', 0.125), item('f12', 1)] };
 const meals = [
   scrambled,
   { id: 'r2', kind: 'recipe', name: 'Chicken & rice', makes: 2, items: [item('f4', 3), item('f5', 2)] },
@@ -60,7 +61,7 @@ const meals = [
     name: 'Usual breakfast',
     makes: 1,
     items: [
-      { ref: 'r1', servings: 1, name: 'Scrambled eggs', c: 4.2, p: 20.9, f: 15.6 },
+      { ref: 'r1', servings: 1, name: 'Scrambled eggs', c: 2.7, p: 20, f: 26.5 },
       item('f1', 1),
       item('f11', 1),
     ],
