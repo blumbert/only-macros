@@ -30,7 +30,7 @@ export type WhatsNewPage = {
   /** Smaller things, a line each, in place of a picture. */
   list?: { icon: IconName; text: string }[];
   /** Somewhere to try it. Pressing it closes the popup. */
-  action?: { label: string; onPress: () => void };
+  action?: { label: string; onPress: () => void; detail?: string };
 };
 
 /** Here a picture is just its card: no frame around it. */
@@ -75,8 +75,20 @@ function Stage({ width, children }: { width: number; children: ReactNode }) {
  */
 export function whatsNewPages(o: {
   mealsUnlocked: boolean;
-  open?: { meals: () => void; foods: () => void };
+  /** The cheapest plan per month, e.g. "$2.50", when the store has given it. */
+  fromPrice?: string | null;
+  open?: { meals: () => void; foods: () => void; premium: () => void };
 }): WhatsNewPage[] {
+  // A Premium page links to the feature, or for someone without it, to Premium.
+  const premiumAction = (label: string) =>
+    o.open &&
+    (o.mealsUnlocked
+      ? { label, onPress: o.open.meals }
+      : {
+          label: 'Get Premium',
+          onPress: o.open.premium,
+          detail: o.fromPrice ? `Starting at ${o.fromPrice}/month` : undefined,
+        });
   return [
     {
       key: 'meals',
@@ -84,10 +96,7 @@ export function whatsNewPages(o: {
       title: 'Meals & Recipes',
       body: 'Save your usual meals. Log them in one tap.',
       picture: <MealShot style={ON_STAGE} />,
-      action: o.open && {
-        label: o.mealsUnlocked ? 'Make a meal' : 'See Premium',
-        onPress: o.open.meals,
-      },
+      action: premiumAction('Make a meal'),
     },
     {
       key: 'recipes',
@@ -95,6 +104,7 @@ export function whatsNewPages(o: {
       title: 'Recipes',
       body: 'Build a dish from your foods. Macros per serving.',
       picture: <RecipeShot style={ON_STAGE} />,
+      action: premiumAction('Make a recipe'),
     },
     {
       key: 'foods',
@@ -317,6 +327,9 @@ function Page({ page, width }: { page: WhatsNewPage; width: number }) {
         <Pressable onPress={page.action.onPress} hitSlop={8} accessibilityRole="button" style={styles.action}>
           <Text style={[styles.actionLabel, { color: c.macro.p }]}>{page.action.label}</Text>
           <Ionicons name="arrow-forward" size={15} color={c.macro.p} />
+          {page.action.detail ? (
+            <Text style={[styles.actionDetail, { color: c.faint }]}>{page.action.detail}</Text>
+          ) : null}
         </Pressable>
       ) : null}
     </View>
@@ -368,6 +381,7 @@ const styles = StyleSheet.create({
   itemText: { flex: 1, fontSize: 15, fontWeight: '600', lineHeight: 20 },
   action: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, marginTop: 12, paddingVertical: 4 },
   actionLabel: { fontSize: 15, fontWeight: '700' },
+  actionDetail: { fontSize: 14, fontWeight: '500', marginLeft: 6 },
   footer: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 20 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 14 },
   dot: { height: 6, borderRadius: 3 },

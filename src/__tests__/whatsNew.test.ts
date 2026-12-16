@@ -33,7 +33,7 @@ describe('who sees What’s new', () => {
 
 describe('What’s new pages', () => {
   const keys = (o: Parameters<typeof whatsNewPages>[0]) => whatsNewPages(o).map((p) => p.key);
-  const open = { meals: () => {}, foods: () => {} };
+  const open = { meals: () => {}, foods: () => {}, premium: () => {} };
 
   it('shows Meals & Recipes, Recipes and the A to Z saved foods to everyone', () => {
     expect(keys({ mealsUnlocked: false })).toEqual(['meals', 'recipes', 'foods']);
@@ -46,8 +46,14 @@ describe('What’s new pages', () => {
   });
 
   it('offers Premium to someone without it, and making a meal to a subscriber', () => {
-    expect(whatsNewPages({ mealsUnlocked: false, open })[0].action?.label).toBe('See Premium');
-    expect(whatsNewPages({ mealsUnlocked: true, open })[0].action?.label).toBe('Make a meal');
+    const locked = whatsNewPages({ mealsUnlocked: false, fromPrice: '$2.50', open });
+    expect(locked[0].action).toMatchObject({ label: 'Get Premium', detail: 'Starting at $2.50/month', onPress: open.premium });
+    expect(locked[1].action?.label).toBe('Get Premium');
+    expect(whatsNewPages({ mealsUnlocked: false, fromPrice: null, open })[0].action?.detail).toBeUndefined();
+    const unlocked = whatsNewPages({ mealsUnlocked: true, fromPrice: '$2.50', open });
+    expect(unlocked[0].action).toMatchObject({ label: 'Make a meal', onPress: open.meals });
+    expect(unlocked[0].action?.detail).toBeUndefined();
+    expect(unlocked[1].action?.label).toBe('Make a recipe');
     expect(whatsNewPages({ mealsUnlocked: false })[0].action).toBeUndefined();
   });
 

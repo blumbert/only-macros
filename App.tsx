@@ -443,8 +443,12 @@ function Screen() {
   const whatsNew = useWhatsNew(hydrated, log, page === null && menuAnchor === null && !pickerOpen);
   const newPages = whatsNewPages({
     mealsUnlocked,
+    fromPrice,
     open: {
-      // Meals & Recipes shows the plans itself to anyone not subscribed.
+      premium: () => {
+        whatsNew.close();
+        setPage('premium');
+      },
       meals: () => {
         whatsNew.close();
         setPage('meals');
