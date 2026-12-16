@@ -4,7 +4,17 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 
 import { dayTargets, type Profile } from '../fueling/model';
 import type { DayType } from '../fueling/rules';
+import { amountText, byName, liveItem, makesText, mealTotals, perServing } from '../meals';
 import { EXAMPLE_QUERY, EXAMPLE_REPORT } from '../premium/example';
+import {
+  EXAMPLE_FOODS,
+  EXAMPLE_LOOKUP,
+  EXAMPLE_MEAL,
+  EXAMPLE_MEAL_PICKABLE,
+  EXAMPLE_RECIPE,
+  EXAMPLE_RECIPE_PICKABLE,
+} from '../premium/mealsExample';
+import { calories } from '../storage';
 import { asDayGoal, autoTargets, type BodyProfile } from '../targets/model';
 import { formatGrams, formatNumber, MACROS, useTheme } from '../theme';
 import { BASIS } from './AiSearchSheet';
@@ -607,6 +617,196 @@ export function RunnerOutsideShot({ style }: { style?: StyleProp<ViewStyle> }) {
   );
 }
 
+// ---- Meals & Recipes --------------------------------------------------------
+
+/** A line's carbs, protein and fat in their colours: the numbers that matter here. */
+function Macros({ totals }: { totals: { c: number; p: number; f: number } }) {
+  const { c } = useTheme();
+  return (
+    <Text style={[styles.tiny, styles.bold]}>
+      {MACROS.map((m, i) => (
+        <Text key={m.key} style={{ color: c.macro[m.key] }}>
+          {i > 0 ? '  ' : ''}
+          {formatGrams(Math.round(totals[m.key] * 10) / 10)}
+          {m.letter}
+        </Text>
+      ))}
+    </Text>
+  );
+}
+
+/** One line of a meal or recipe: the name, how much, and the macros for that much. */
+function ItemLine({ name, amount, totals }: { name: string; amount: string; totals: { c: number; p: number; f: number } }) {
+  const { c } = useTheme();
+  return (
+    <View style={styles.itemLine}>
+      <Text numberOfLines={1} style={[styles.itemTitle, { color: c.text }]}>
+        {name}
+        <Text style={{ color: c.faint, fontWeight: '600' }}>  {amount}</Text>
+      </Text>
+      <Macros totals={totals} />
+    </View>
+  );
+}
+
+/** An item's macros for the amount of it there is. */
+const itemTotals = (item: { c: number; p: number; f: number; servings: number }) => ({
+  c: item.c * item.servings,
+  p: item.p * item.servings,
+  f: item.f * item.servings,
+});
+
+/** Macros in their colours and the calories, for a total line. */
+function TotalLine({ label, totals }: { label: string; totals: { c: number; p: number; f: number } }) {
+  const { c } = useTheme();
+  return (
+    <View style={[styles.between, styles.totalLine, { borderTopColor: c.border }]}>
+      <Text style={[styles.eyebrow, { color: c.muted }]}>{label}</Text>
+      <Text style={[styles.small, styles.bold, { color: c.text }]}>
+        {MACROS.map((m) => (
+          <Text key={m.key} style={{ color: c.macro[m.key] }}>
+            {formatGrams(totals[m.key])}
+            {m.letter}{'  '}
+          </Text>
+        ))}
+        <Text style={{ color: c.faint, fontWeight: '600' }}>{formatNumber(calories(totals))} kcal</Text>
+      </Text>
+    </View>
+  );
+}
+
+/** What one serving of an example item is, for saying how much of it there is. */
+const servingOf = (ref: string) => EXAMPLE_FOODS.find((f) => f.id === ref)?.serving;
+
+/** The usual breakfast: scrambled eggs (a recipe), yogurt, berries and syrup, and the whole meal's macros. */
+export function MealShot({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { c } = useTheme();
+  const meal = EXAMPLE_MEAL;
+  return (
+    <Shot style={style}>
+      <Card>
+        <View style={styles.between}>
+          <Text style={[styles.name, { color: c.text }]}>{meal.name}</Text>
+          <View style={[styles.mealAdd, { backgroundColor: c.accent }]}>
+            <Ionicons name="add" size={12} color={c.onAccent} />
+            <Text style={[styles.mealAddLabel, { color: c.onAccent }]}>Today</Text>
+          </View>
+        </View>
+        <View style={styles.gapTop}>
+          {meal.items.map((raw) => {
+            const item = liveItem(raw, EXAMPLE_LOOKUP);
+            return (
+              <ItemLine
+                key={item.ref}
+                name={item.name}
+                amount={amountText(item.servings, servingOf(item.ref))}
+                totals={itemTotals(item)}
+              />
+            );
+          })}
+        </View>
+        <TotalLine label="WHOLE MEAL" totals={mealTotals(meal, EXAMPLE_LOOKUP)} />
+      </Card>
+    </Shot>
+  );
+}
+
+/** Scrambled eggs: three eggs and a splash of milk, worked out per serving. */
+export function RecipeShot({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { c } = useTheme();
+  const recipe = EXAMPLE_RECIPE;
+  return (
+    <Shot style={style}>
+      <Card>
+        <View style={styles.between}>
+          <Text style={[styles.name, { color: c.text }]}>{recipe.name}</Text>
+          <Text style={[styles.tiny, { color: c.muted }]}>{makesText(recipe.makes)}</Text>
+        </View>
+        <Text style={[styles.eyebrow, styles.gapTop, { color: c.muted }]}>INGREDIENTS</Text>
+        <View style={styles.itemsTop}>
+          {recipe.items.map((raw) => {
+            const item = liveItem(raw, EXAMPLE_LOOKUP);
+            return (
+              <ItemLine
+                key={item.ref}
+                name={item.name}
+                amount={amountText(item.servings, servingOf(item.ref))}
+                totals={itemTotals(item)}
+              />
+            );
+          })}
+        </View>
+        <TotalLine label="PER SERVING" totals={perServing(recipe, EXAMPLE_LOOKUP)} />
+      </Card>
+    </Shot>
+  );
+}
+
+/** Saved foods A to Z, with the recipes in their own section under them. */
+export function SavedFoodsShot({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { c } = useTheme();
+  const foods = [...EXAMPLE_FOODS].sort(byName).slice(0, 3);
+  return (
+    <Shot style={style}>
+      <Card>
+        {foods.map((f, i) => (
+          <View
+            key={f.id}
+            style={[styles.between, styles.listLine, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }]}
+          >
+            <Text numberOfLines={1} style={[styles.itemName, { color: c.text }]}>
+              {f.name}
+            </Text>
+            <Macros totals={f} />
+          </View>
+        ))}
+      </Card>
+      <View style={[styles.healthHead, styles.gapTop, styles.shotSection]}>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>RECIPES</Text>
+        <Ionicons name="star" size={8} color={c.macro.p} />
+      </View>
+      <Card>
+        <View style={styles.between}>
+          <Text numberOfLines={1} style={[styles.itemName, { color: c.text }]}>
+            {EXAMPLE_RECIPE_PICKABLE.name}
+          </Text>
+          <Macros totals={EXAMPLE_RECIPE_PICKABLE} />
+        </View>
+        <Text style={[styles.tiny, { color: c.faint, marginTop: 2 }]}>{EXAMPLE_RECIPE_PICKABLE.note}</Text>
+      </Card>
+    </Shot>
+  );
+}
+
+/** The main screen's food picker with the meal at the top, ready to add in one tap. */
+export function MealPickShot() {
+  const { c } = useTheme();
+  const meal = EXAMPLE_MEAL_PICKABLE;
+  return (
+    <Shot>
+      <Text style={[styles.eyebrow, styles.shotSection, { color: c.muted }]}>MEALS</Text>
+      <Card>
+        <View style={styles.between}>
+          <Text style={[styles.itemName, { color: c.text }]}>{meal.name}</Text>
+          <Text style={[styles.tiny, { color: c.muted }]}>{formatNumber(calories(meal))} kcal</Text>
+        </View>
+        <Text style={[styles.small, styles.bold, { marginTop: 2 }]}>
+          {MACROS.map((m) => (
+            <Text key={m.key} style={{ color: c.macro[m.key] }}>
+              {formatGrams(meal[m.key])}
+              {m.letter}{'  '}
+            </Text>
+          ))}
+          <Text style={{ color: c.faint, fontWeight: '500' }}>{meal.note}</Text>
+        </Text>
+      </Card>
+      <View style={[styles.add, { backgroundColor: c.accent }]}>
+        <Text style={[styles.addLabel, { color: c.onAccent }]}>Add to today</Text>
+      </View>
+    </Shot>
+  );
+}
+
 const hairline = StyleSheet.hairlineWidth * 2;
 
 const styles = StyleSheet.create({
@@ -705,4 +905,14 @@ const styles = StyleSheet.create({
   col: { flex: 1, alignItems: 'center' },
   colHead: { fontSize: 9, fontWeight: '800' },
   bigValue: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'], marginVertical: 1 },
+
+  itemLine: { paddingVertical: 2.5 },
+  itemsTop: { marginTop: 3 },
+  itemName: { flex: 1, fontSize: 12, fontWeight: '700' },
+  // Stacked over its macros, so no flex: in a column it would collapse to nothing.
+  itemTitle: { fontSize: 12, fontWeight: '700', marginBottom: 1 },
+  listLine: { paddingVertical: 5 },
+  totalLine: { marginTop: 7, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth },
+  mealAdd: { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 },
+  mealAddLabel: { fontSize: 10, fontWeight: '800' },
 });

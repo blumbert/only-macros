@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { MAX_NAME } from './storage';
 
@@ -12,7 +12,7 @@ export type Food = {
   f: number;
   /** As printed on the label, e.g. "2/3 cup (55g)". */
   serving?: string;
-  /** Last time it was added to the log, for putting regulars first. */
+  /** Last time it was added to the log. */
   usedAt?: number;
 };
 
@@ -76,11 +76,9 @@ const clean = (draft: FoodDraft): FoodDraft => {
   };
 };
 
-/** Most recently used first, then the rest alphabetically. */
+/** Alphabetical, ignoring case and accents, so they're easy to find in a long list. */
 export function sortFoods(foods: Food[]): Food[] {
-  return [...foods].sort(
-    (a, b) => (b.usedAt ?? 0) - (a.usedAt ?? 0) || a.name.localeCompare(b.name),
-  );
+  return [...foods].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -93,6 +91,9 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 export function useFoods() {
   const [foods, setFoods] = useState<Food[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  // The latest list, so saveFood can say which food it saved.
+  const latest = useRef(foods);
+  latest.current = foods;
 
   useEffect(() => {
     let alive = true;
@@ -116,17 +117,21 @@ export function useFoods() {
   /**
    * Save a food. A name that's already saved updates that food instead of
    * adding a second one, so scanning the same label again refreshes it.
+   * Returns the food as saved, or null if it had no name.
    */
-  const saveFood = useCallback((draft: FoodDraft, id?: string) => {
+  const saveFood = useCallback((draft: FoodDraft, id?: string): Food | null => {
     const values = clean(draft);
-    if (!values.name) return;
-    setFoods((prev) => {
-      const match = prev.find((f) => (id ? f.id === id : sameName(f.name, values.name)));
-      if (!match) return [...prev, { id: newId(), ...values }];
-      return prev.map((f) =>
-        f.id === match.id ? { id: f.id, usedAt: f.usedAt, ...values } : f,
-      );
-    });
+    if (!values.name) return null;
+    const match = latest.current.find((f) => (id ? f.id === id : sameName(f.name, values.name)));
+    const saved: Food = match
+      ? { id: match.id, ...(match.usedAt ? { usedAt: match.usedAt } : {}), ...values }
+      : { id: newId(), ...values };
+    setFoods((prev) =>
+      prev.some((f) => f.id === saved.id)
+        ? prev.map((f) => (f.id === saved.id ? saved : f))
+        : [...prev, saved],
+    );
+    return saved;
   }, []);
 
   const removeFood = useCallback((id: string) => {
@@ -134,7 +139,10 @@ export function useFoods() {
   }, []);
 
   const markUsed = useCallback((id: string) => {
-    setFoods((prev) => prev.map((f) => (f.id === id ? { ...f, usedAt: Date.now() } : f)));
+    // Meals and recipes are marked in their own store; for those this is a no-op.
+    setFoods((prev) =>
+      prev.some((f) => f.id === id) ? prev.map((f) => (f.id === id ? { ...f, usedAt: Date.now() } : f)) : prev,
+    );
   }, []);
 
   const sorted = useMemo(() => sortFoods(foods), [foods]);

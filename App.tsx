@@ -24,6 +24,7 @@ import { CalendarSheet } from './src/components/CalendarSheet';
 import { DailyTargetsPage } from './src/components/DailyTargetsSheet';
 import { FoodPickerSheet, SavedFoodBar } from './src/components/FoodPicker';
 import { FoodsSheet } from './src/components/FoodsSheet';
+import { MealsSheet } from './src/components/MealsSheet';
 import { SettingsSheet } from './src/components/SettingsSheet';
 import { LabelSheet } from './src/components/LabelSheet';
 import { MacroField } from './src/components/MacroField';
@@ -54,6 +55,7 @@ import {
 } from './src/profiles';
 import type { BodyProfile } from './src/targets/model';
 import { servingsName, useFoods, type Food } from './src/foods';
+import { useMeals } from './src/meals';
 import { buzzLight, buzzSuccess } from './src/haptics';
 import { parseMacroInput, sanitizeMacroInput } from './src/macroInput';
 import { scale } from './src/nutrition/parseLabel';
@@ -82,7 +84,7 @@ const EMPTY_DRAFT: Draft = { c: '', p: '', f: '' };
 const sanitize = sanitizeMacroInput;
 const parse = parseMacroInput;
 
-type Page = 'calendar' | 'runner' | 'targets' | 'label' | 'foods' | 'search' | 'premium' | 'settings';
+type Page = 'calendar' | 'runner' | 'targets' | 'label' | 'foods' | 'meals' | 'search' | 'premium' | 'settings';
 
 /** The grams for `servings` of a saved food, as the fields show them. */
 const draftFor = (food: Food, servings: number): Draft => {
@@ -115,6 +117,8 @@ function Screen() {
   const titleSize = fitTitle(titleRoom, titleFull);
   const { log, today, hydrated, add, addOn, setDayTotals, remove, update, receive } = useLog();
   const foods = useFoods();
+  // Meals & Recipes (Premium), made from the saved foods.
+  const meals = useMeals(foods.foods);
   const premium = usePremium();
   // Held here rather than in their pages, so the day's targets can show on
   // the main screen as well.
@@ -217,7 +221,7 @@ function Screen() {
       ? servingsName(picked.food.name, parse(picked.servings))
       : undefined;
     const { day, entry } = add(values.c, values.p, values.f, name);
-    if (picked) foods.markUsed(picked.food.id);
+    if (picked) markUsed(picked.food.id);
     setDraft(EMPTY_DRAFT);
     setPicked(null);
     Keyboard.dismiss();
@@ -231,6 +235,17 @@ function Screen() {
     setLastAdd(null);
     buzzLight();
   };
+
+  // A picked saved food, recipe or meal: each store marks its own.
+  const { markUsed: markFoodUsed } = foods;
+  const { markUsed: markMealUsed } = meals;
+  const markUsed = useCallback(
+    (id: string) => {
+      markFoodUsed(id);
+      markMealUsed(id);
+    },
+    [markFoodUsed, markMealUsed],
+  );
 
   const pickFood = (food: Food) => {
     setPickerOpen(false);
@@ -272,6 +287,8 @@ function Screen() {
   const runnerOn = !runner.off;
   // Daily Targets is for subscribers only; grandfathering covers Runner fueling alone.
   const targetsUnlocked = premium.premium;
+  // So are Meals & Recipes. Its page shows what it does to everyone else.
+  const mealsUnlocked = premium.premium;
 
   // The day's targets under the totals, when Daily Targets says to show them:
   // Runner fueling's on a day it has a plan for, otherwise Daily Targets'.
@@ -390,6 +407,12 @@ function Screen() {
       onPress: () => setPage('search'),
     },
     {
+      key: 'meals',
+      label: 'Meals & Recipes',
+      icon: 'restaurant-outline',
+      onPress: () => setPage('meals'),
+    },
+    {
       key: 'targets',
       label: 'Daily Targets',
       icon: 'locate-outline',
@@ -419,22 +442,16 @@ function Screen() {
   // It waits until nothing else is open. Its links close it and open the page.
   const whatsNew = useWhatsNew(hydrated, log, page === null && menuAnchor === null && !pickerOpen);
   const newPages = whatsNewPages({
-    targetsUnlocked,
-    runnerUnlocked,
-    runnerOn,
-    targetsSetUp: targets.mode !== null,
+    mealsUnlocked,
     open: {
-      targets: () => {
+      // Meals & Recipes shows the plans itself to anyone not subscribed.
+      meals: () => {
         whatsNew.close();
-        openTargets('targets');
+        setPage('meals');
       },
-      runner: () => {
+      foods: () => {
         whatsNew.close();
-        openTargets('runner');
-      },
-      settings: () => {
-        whatsNew.close();
-        setPage('settings');
+        setPage('foods');
       },
     },
   });
@@ -671,7 +688,8 @@ function Screen() {
         onAdd={addOn}
         onDelete={remove}
         onSetTotals={setDayTotals}
-        foods={foods}
+        pantry={meals.pantry}
+        onFoodUsed={markUsed}
       />
 
       <TargetsSheet
@@ -726,7 +744,24 @@ function Screen() {
         foods={foods}
       />
 
-      <FoodsSheet visible={page === 'foods'} onClose={closePage} foods={foods} />
+      <FoodsSheet
+        visible={page === 'foods'}
+        onClose={closePage}
+        foods={foods}
+        meals={meals}
+        recipesUnlocked={mealsUnlocked}
+      />
+
+      <MealsSheet
+        visible={page === 'meals'}
+        onClose={closePage}
+        locked={!mealsUnlocked}
+        foods={foods}
+        meals={meals}
+        today={today}
+        onAdd={addOn}
+        onChanged={premium.refresh}
+      />
 
       <SettingsSheet
         visible={page === 'settings'}
@@ -765,7 +800,9 @@ function Screen() {
       <FoodPickerSheet
         visible={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        foods={foods.foods}
+        foods={meals.pantry.foods}
+        recipes={meals.pantry.recipes}
+        meals={meals.pantry.meals}
         onPick={pickFood}
       />
     </SafeAreaView>

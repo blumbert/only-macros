@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -10,9 +10,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Food } from '../foods';
+import type { Food, FoodDraft } from '../foods';
+import type { Pickable } from '../meals';
 import { useTheme } from '../theme';
-import { FoodRow } from './FoodsSheet';
+import { FoodForm, FoodRow } from './SavedFoodForm';
 import { ServingsInput } from './ServingsInput';
 import { KeyboardScrollView } from './KeyboardDone';
 import { DoneTextInput } from './DoneTextInput';
@@ -85,32 +86,65 @@ export function SavedFoodBar({
   );
 }
 
+type Section = { key: string; heading: string; items: Pickable[] };
+
+/**
+ * Picking a saved food, recipe or meal, each in its own section, A to Z. With
+ * `onNewFood`, a food that isn't saved yet can be made here too: it's saved
+ * to the foods, then picked.
+ */
 export function FoodPickerSheet({
   visible,
   onClose,
   foods,
+  recipes = [],
+  meals = [],
   onPick,
+  title = 'Pick a saved food',
+  onNewFood,
 }: {
   visible: boolean;
   onClose: () => void;
-  foods: Food[];
-  onPick: (food: Food) => void;
+  foods: Pickable[];
+  recipes?: Pickable[];
+  meals?: Pickable[];
+  onPick: (food: Pickable) => void;
+  title?: string;
+  onNewFood?: (draft: FoodDraft) => Food | null;
 }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
+  const [creating, setCreating] = useState(false);
 
-  const shown = useMemo(() => {
+  // Starts fresh each time it opens. Keyed on `visible` rather than the
+  // Modal's onShow, which fires once the slide-in ends (so a quick tap before
+  // then was undone) and which react-native-web doesn't reliably fire.
+  useEffect(() => {
+    if (!visible) return;
+    setQuery('');
+    setCreating(false);
+  }, [visible]);
+
+  const count = foods.length + recipes.length + meals.length;
+  const sections = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? foods.filter((f) => f.name.toLowerCase().includes(q)) : foods;
-  }, [foods, query]);
+    const match = (list: Pickable[]) => (q ? list.filter((f) => f.name.toLowerCase().includes(q)) : list);
+    const all: Section[] = [
+      { key: 'meals', heading: 'MEALS', items: match(meals) },
+      { key: 'foods', heading: 'FOODS', items: match(foods) },
+      { key: 'recipes', heading: 'RECIPES', items: match(recipes) },
+    ];
+    return all.filter((s) => s.items.length > 0);
+  }, [foods, recipes, meals, query]);
+  // Headings only once there's more than one kind of thing to tell apart.
+  const headed = recipes.length > 0 || meals.length > 0;
 
   return (
     <Modal
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
-      onShow={() => setQuery('')}
       onRequestClose={onClose}
     >
       <View
@@ -120,7 +154,7 @@ export function FoodPickerSheet({
         ]}
       >
         <View style={[styles.sheetHeader, { borderBottomColor: c.border }]}>
-          <Text style={[styles.sheetTitle, { color: c.text }]}>Pick a saved food</Text>
+          <Text style={[styles.sheetTitle, { color: c.text }]}>{title}</Text>
           <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button">
             <Text style={[styles.done, { color: c.text }]}>Cancel</Text>
           </Pressable>
@@ -133,48 +167,83 @@ export function FoodPickerSheet({
           keyboardDismissMode="on-drag"
         >
           <View style={styles.content}>
-            {foods.length >= SEARCH_FROM ? (
-              <View style={[styles.search, { backgroundColor: c.surface, borderColor: c.border }]}>
-                <Ionicons name="search" size={16} color={c.faint} />
-                <DoneTextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder="Search"
-                  placeholderTextColor={c.faint}
-                  selectionColor={c.text}
-                  autoCorrect={false}
-                  returnKeyType="search"
-                  accessibilityLabel="Search saved foods"
-                  style={[styles.searchInput, { color: c.text }]}
-                />
-              </View>
-            ) : null}
-
-            {foods.length === 0 ? (
-              <Text style={[styles.empty, { color: c.faint }]}>
-                No saved foods yet. Add them from the menu (top right) under Saved foods, or
-                switch on &ldquo;Save to my foods&rdquo; when you scan a label.
-              </Text>
-            ) : shown.length === 0 ? (
-              <Text style={[styles.empty, { color: c.faint }]}>Nothing matches.</Text>
+            {creating && onNewFood ? (
+              <FoodForm
+                hint="It’s saved to your foods too, for next time."
+                onSave={(draft) => {
+                  const food = onNewFood(draft);
+                  if (food) onPick(food);
+                }}
+                onCancel={() => setCreating(false)}
+              />
             ) : (
-              <View style={[styles.list, { backgroundColor: c.surface, borderColor: c.border }]}>
-                {shown.map((food, i) => (
+              <>
+                {onNewFood ? (
                   <Pressable
-                    key={food.id}
-                    onPress={() => onPick(food)}
+                    onPress={() => setCreating(true)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Pick ${food.name}`}
                     style={({ pressed }) => [
-                      styles.row,
-                      i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
-                      { opacity: pressed ? 0.6 : 1 },
+                      styles.newFood,
+                      { borderColor: c.border, opacity: pressed ? 0.6 : 1 },
                     ]}
                   >
-                    <FoodRow food={food} />
+                    <Ionicons name="add" size={18} color={c.text} />
+                    <Text style={[styles.newFoodLabel, { color: c.text }]}>New food</Text>
                   </Pressable>
-                ))}
-              </View>
+                ) : null}
+
+                {count >= SEARCH_FROM ? (
+                  <View style={[styles.search, { backgroundColor: c.surface, borderColor: c.border }]}>
+                    <Ionicons name="search" size={16} color={c.faint} />
+                    <DoneTextInput
+                      value={query}
+                      onChangeText={setQuery}
+                      placeholder="Search"
+                      placeholderTextColor={c.faint}
+                      selectionColor={c.text}
+                      autoCorrect={false}
+                      returnKeyType="search"
+                      accessibilityLabel="Search saved foods"
+                      style={[styles.searchInput, { color: c.text }]}
+                    />
+                  </View>
+                ) : null}
+
+                {count === 0 ? (
+                  <Text style={[styles.empty, { color: c.faint }]}>
+                    {onNewFood
+                      ? 'No saved foods yet. Tap New food to add one.'
+                      : 'No saved foods yet. Add them from the menu (top right) under Saved foods, or switch on \u201cSave to my foods\u201d when you scan a label.'}
+                  </Text>
+                ) : sections.length === 0 ? (
+                  <Text style={[styles.empty, { color: c.faint }]}>Nothing matches.</Text>
+                ) : (
+                  sections.map((section) => (
+                    <View key={section.key} style={styles.section}>
+                      {headed ? (
+                        <Text style={[styles.heading, { color: c.muted }]}>{section.heading}</Text>
+                      ) : null}
+                      <View style={[styles.list, { backgroundColor: c.surface, borderColor: c.border }]}>
+                        {section.items.map((food, i) => (
+                          <Pressable
+                            key={food.id}
+                            onPress={() => onPick(food)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Pick ${food.name}`}
+                            style={({ pressed }) => [
+                              styles.row,
+                              i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+                              { opacity: pressed ? 0.6 : 1 },
+                            ]}
+                          >
+                            <FoodRow food={food} />
+                          </Pressable>
+                        ))}
+                      </View>
+                    </View>
+                  ))
+                )}
+              </>
             )}
           </View>
         </KeyboardScrollView>
@@ -230,6 +299,20 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontSize: 16, fontWeight: '500', padding: 0 },
   empty: { marginTop: 8, fontSize: 14, fontWeight: '500', lineHeight: 20, paddingHorizontal: 4 },
+  section: { marginBottom: 14 },
+  heading: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginBottom: 8, paddingHorizontal: 4 },
   list: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 16 },
+  newFood: {
+    height: 44,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderStyle: 'dashed',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginBottom: 14,
+  },
+  newFoodLabel: { fontSize: 15, fontWeight: '600' },
   row: { paddingVertical: 12 },
 });

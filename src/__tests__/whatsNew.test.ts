@@ -4,10 +4,9 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 // The pictures reach the purchases library, which Jest can't load.
 jest.mock('../components/FeatureShots', () => ({
-  HealthShot: () => null,
-  RunnerOutsideShot: () => null,
-  SettingsShot: () => null,
-  TargetsLeftShot: () => null,
+  MealShot: () => null,
+  RecipeShot: () => null,
+  SavedFoodsShot: () => null,
 }));
 
 import { whatsNewPages } from '../components/WhatsNew';
@@ -34,23 +33,26 @@ describe('who sees What’s new', () => {
 
 describe('What’s new pages', () => {
   const keys = (o: Parameters<typeof whatsNewPages>[0]) => whatsNewPages(o).map((p) => p.key);
-  const base = { targetsUnlocked: false, runnerUnlocked: false, runnerOn: true, targetsSetUp: false };
+  const open = { meals: () => {}, foods: () => {} };
 
-  it('leaves Runner fueling out for someone not using it', () => {
-    expect(keys(base)).toEqual(['targets', 'health', 'settings', 'more']);
-    expect(keys({ ...base, targetsUnlocked: true, runnerUnlocked: true, runnerOn: false })).not.toContain('runner');
+  it('shows Meals & Recipes, Recipes and the A to Z saved foods to everyone', () => {
+    expect(keys({ mealsUnlocked: false })).toEqual(['meals', 'recipes', 'foods']);
+    expect(keys({ mealsUnlocked: true })).toEqual(['meals', 'recipes', 'foods']);
   });
 
-  it('includes it for runners', () => {
-    expect(keys({ ...base, runnerUnlocked: true })).toEqual(['targets', 'health', 'settings', 'runner', 'more']);
+  it('marks the new Premium pages as Premium', () => {
+    const pages = whatsNewPages({ mealsUnlocked: false });
+    expect(pages.filter((p) => p.premium).map((p) => p.key)).toEqual(['meals', 'recipes']);
   });
 
-  it('offers Premium to someone without it, and setting up to a subscriber', () => {
-    const open = { targets: () => {}, runner: () => {}, settings: () => {} };
-    expect(whatsNewPages({ ...base, open })[0].action?.label).toBe('See Premium');
-    expect(whatsNewPages({ ...base, targetsUnlocked: true, runnerUnlocked: true, open })[0].action?.label).toBe(
-      'Set up Daily Targets',
-    );
-    expect(whatsNewPages(base)[0].action).toBeUndefined();
+  it('offers Premium to someone without it, and making a meal to a subscriber', () => {
+    expect(whatsNewPages({ mealsUnlocked: false, open })[0].action?.label).toBe('See Premium');
+    expect(whatsNewPages({ mealsUnlocked: true, open })[0].action?.label).toBe('Make a meal');
+    expect(whatsNewPages({ mealsUnlocked: false })[0].action).toBeUndefined();
+  });
+
+  it('only mentions recipes in saved foods to someone who can make them', () => {
+    expect(whatsNewPages({ mealsUnlocked: true })[2].body).toContain('recipes');
+    expect(whatsNewPages({ mealsUnlocked: false })[2].body).not.toContain('recipes');
   });
 });

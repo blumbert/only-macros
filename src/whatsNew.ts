@@ -10,13 +10,13 @@ import type { Log } from './storage';
  * who had the app before this version. For the next one, change the version,
  * the release day and the pages (src/components/WhatsNew.tsx).
  */
-export const WHATS_NEW_VERSION = '1.0.11';
+export const WHATS_NEW_VERSION = '1.0.12';
 
 /**
  * The day it came out. Anyone with food logged before it had the app already;
  * anyone newer has nothing to compare with, so they aren't shown it.
  */
-const RELEASED: DayKey = '2026-12-04';
+const RELEASED: DayKey = '2026-12-16';
 
 /** The version last seen, or "all" (the screenshot script) for never. */
 const SEEN_KEY = 'macrotracker.whatsNew.seen';

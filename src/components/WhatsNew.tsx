@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme, type MacroKey } from '../theme';
 import { WHATS_NEW_VERSION } from '../whatsNew';
-import { HealthShot, RunnerOutsideShot, SettingsShot, TargetsLeftShot } from './FeatureShots';
+import { MealShot, RecipeShot, SavedFoodsShot } from './FeatureShots';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -43,77 +43,46 @@ const HEALTH_RED = '#FF2D55';
 const ON_STAGE = { marginTop: 0, alignSelf: 'stretch' } as const;
 
 /**
- * What's new in 1.0.11, for this person. Runner fueling's page is only for
- * people using it. The actions are left out when it's opened from Settings.
+ * What's new in 1.0.12: Meals & Recipes (Premium), and saved foods in
+ * alphabetical order with the recipes under them. The actions are left out
+ * when it's opened from Settings.
  */
 export function whatsNewPages(o: {
-  targetsUnlocked: boolean;
-  runnerUnlocked: boolean;
-  runnerOn: boolean;
-  targetsSetUp: boolean;
-  open?: { targets: () => void; runner: () => void; settings: () => void };
+  mealsUnlocked: boolean;
+  open?: { meals: () => void; foods: () => void };
 }): WhatsNewPage[] {
-  const runner = o.runnerUnlocked && o.runnerOn;
-  const pages: WhatsNewPage[] = [
+  return [
     {
-      key: 'targets',
+      key: 'meals',
       premium: true,
       tint: 'p',
-      title: 'Daily Targets',
-      body: 'Answer a few questions about you and your goal, or type in your own numbers, and get daily calorie and macro targets. Show them under your daily totals to see what’s left.',
-      picture: <TargetsLeftShot goal style={ON_STAGE} />,
+      title: 'Meals & Recipes',
+      body: 'Save the meals you have again and again, like your usual breakfast, from your saved foods. Then add the whole meal to your day in one tap. Missing a food? Add it as you go.',
+      picture: <MealShot style={ON_STAGE} />,
       action: o.open && {
-        label: !o.targetsUnlocked ? 'See Premium' : o.targetsSetUp ? 'Open Daily Targets' : 'Set up Daily Targets',
-        onPress: o.open.targets,
+        label: o.mealsUnlocked ? 'Make a meal' : 'See Premium',
+        onPress: o.open.meals,
       },
     },
     {
-      key: 'health',
+      key: 'recipes',
       premium: true,
-      tint: 'health',
-      title: 'Calories burned, from Apple Health',
-      body: 'Daily Targets can follow what you really burn, from your last week in Apple Health, and keep your weight up to date from it too.',
-      picture: <HealthShot style={ON_STAGE} />,
+      tint: 'c',
+      title: 'Recipes',
+      body: 'Put together a dish from your saved foods, like scrambled eggs from eggs and milk, and say how many servings it makes. It’s worked out per serving, and can go into a meal.',
+      picture: <RecipeShot style={ON_STAGE} />,
     },
     {
-      key: 'settings',
+      key: 'foods',
       tint: 'f',
-      title: 'Settings',
-      body: [
-        'Light, dark, or the same as your iPhone.',
-        o.targetsUnlocked ? 'Your details are in one place, shared by Daily Targets and Runner fueling.' : null,
-        'Don’t run? Turn Runner fueling off and it’s out of the way.',
-      ]
-        .filter(Boolean)
-        .join(' '),
-      picture: <SettingsShot about={o.targetsUnlocked || runner} style={ON_STAGE} />,
-      action: o.open && { label: 'Open Settings', onPress: o.open.settings },
+      title: 'Saved foods, A to Z',
+      body: o.mealsUnlocked
+        ? 'Your saved foods are in alphabetical order now, with your recipes in their own section at the bottom.'
+        : 'Your saved foods are in alphabetical order now, so the one you want is easy to find.',
+      picture: <SavedFoodsShot style={ON_STAGE} />,
+      action: o.open && { label: 'Open Saved foods', onPress: o.open.foods },
     },
   ];
-  if (runner) {
-    pages.push({
-      key: 'runner',
-      tint: 'c',
-      title: 'Runner fueling',
-      body: o.targetsUnlocked
-        ? 'On days your training plan covers, it sets your targets, and you can switch that off. Plus a new Gain goal for building back, and a clearer question about how active you are outside training.'
-        : 'A new Gain goal for building back, and a clearer question about how active you are outside training, which Apple Health’s calories burned can answer for you.',
-      picture: <RunnerOutsideShot style={ON_STAGE} />,
-      action: o.open && { label: 'Open Runner fueling', onPress: o.open.runner },
-    });
-  }
-  pages.push({
-    key: 'more',
-    title: 'Also new',
-    list: [
-      ...(o.targetsUnlocked && runner
-        ? [{ icon: 'locate-outline' as const, text: 'Daily Targets and Runner fueling share one button at the top of the main screen.' }]
-        : []),
-      { icon: 'scan-outline', text: 'Scan a label: the camera shows where to fit the label.' },
-      { icon: 'text-outline', text: 'A new title on the main screen.' },
-    ],
-  });
-  return pages;
 }
 
 /**

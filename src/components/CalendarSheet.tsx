@@ -19,7 +19,7 @@ import {
   WEEKDAY_INITIALS,
   type DayKey,
 } from '../date';
-import type { FoodsStore } from '../foods';
+import type { Pantry } from '../meals';
 import { calories, sumDay, type Log, type Totals } from '../storage';
 import { formatNumber, useTheme } from '../theme';
 import { DayCard } from './DayCard';
@@ -33,7 +33,9 @@ type Props = {
   onAdd: (day: DayKey, values: Totals, name?: string) => void;
   onDelete: (day: DayKey, id: string) => void;
   onSetTotals: (day: DayKey, values: Totals) => void;
-  foods: FoodsStore;
+  /** Saved foods, recipes and meals, to add one to a day. */
+  pantry: Pantry;
+  onFoodUsed: (id: string) => void;
 };
 
 type DayStat = { totals: Totals; kcal: number };
@@ -46,7 +48,8 @@ export function CalendarSheet({
   onAdd,
   onDelete,
   onSetTotals,
-  foods,
+  pantry,
+  onFoodUsed,
 }: Props) {
   const { c, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -230,8 +233,8 @@ export function CalendarSheet({
             onAdd={(values, name) => onAdd(selected, values, name)}
             onDelete={(id) => onDelete(selected, id)}
             onSetTotals={(values) => onSetTotals(selected, values)}
-            foods={foods.foods}
-            onFoodUsed={foods.markUsed}
+            pantry={pantry}
+            onFoodUsed={onFoodUsed}
           />
 
           <Text style={[styles.summary, { color: c.faint }]}>

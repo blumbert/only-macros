@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { confirmDestructive } from '../confirm';
 import { formatTime, longDate, type DayKey } from '../date';
 import { servingsName, type Food } from '../foods';
+import type { Pantry } from '../meals';
 import { parseMacroInput, sanitizeMacroInput } from '../macroInput';
 import { scale } from '../nutrition/parseLabel';
 import { calories, sumDay, type Entry, type Totals } from '../storage';
@@ -20,8 +21,8 @@ type Props = {
   onAdd: (values: Totals, name?: string) => void;
   onDelete: (id: string) => void;
   onSetTotals: (values: Totals) => void;
-  /** Saved foods, to add one to this day. */
-  foods: Food[];
+  /** Saved foods, recipes and meals, to add one to this day. */
+  pantry: Pantry;
   onFoodUsed: (id: string) => void;
 };
 
@@ -53,7 +54,7 @@ export function DayCard({
   onAdd,
   onDelete,
   onSetTotals,
-  foods,
+  pantry,
   onFoodUsed,
 }: Props) {
   const { c } = useTheme();
@@ -242,7 +243,9 @@ export function DayCard({
           <FoodPickerSheet
             visible={pickerOpen}
             onClose={() => setPickerOpen(false)}
-            foods={foods}
+            foods={pantry.foods}
+            recipes={pantry.recipes}
+            meals={pantry.meals}
             onPick={pickFood}
           />
 

@@ -4,6 +4,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../theme';
 import {
+  MealPickShot,
+  MealShot,
+  RecipeShot,
   RunnerLeftShot,
   RunnerProfileShot,
   RunnerTargetsShot,
@@ -16,7 +19,7 @@ import {
   TargetsManualShot,
 } from './FeatureShots';
 
-export type FeatureKey = 'search' | 'targets' | 'runner';
+export type FeatureKey = 'search' | 'meals' | 'targets' | 'runner';
 
 type Feature = {
   title: string;
@@ -63,6 +66,34 @@ export const FEATURES: Record<FeatureKey, Feature> = {
       '60 searches a month. A search that finds nothing doesn’t count.',
       'A search takes about half a minute, since it reads the web.',
       'Only what you type is sent. Your log and everything else stay on your phone.',
+    ],
+  },
+  meals: {
+    title: 'Meals & Recipes',
+    icon: 'restaurant',
+    summary: 'Your usual meals, added in one tap.',
+    lede: 'Save the meals you eat again and again, and the dishes you make, from your saved foods. Then add a whole meal to your day at once.',
+    steps: [
+      {
+        title: 'Make a recipe',
+        body: 'Put together a dish from your saved foods, like scrambled eggs from three eggs and a splash of milk, and say how many servings it makes. It’s worked out per serving and sits with your saved foods.',
+        Shot: RecipeShot,
+      },
+      {
+        title: 'Build a meal',
+        body: 'Pick the foods and recipes you usually have together and how much of each. Missing one? Add it right there, and it’s saved to your foods too.',
+        Shot: MealShot,
+      },
+      {
+        title: 'Add it in one tap',
+        body: 'Your meals are at the top when you pick a saved food on the main screen, or tap + beside one in Meals & Recipes.',
+        Shot: MealPickShot,
+      },
+    ],
+    notes: [
+      'Change a saved food and every recipe and meal with it follows.',
+      'Delete a food and the recipes and meals with it keep its numbers as they were.',
+      'Meals and recipes stay on this phone, like the rest of your log.',
     ],
   },
   targets: {

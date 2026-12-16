@@ -40,6 +40,32 @@ const foods = [
   { id: 'f6', name: 'Whey protein shake', c: 3, p: 24, f: 1.5, serving: '1 scoop (30g)' },
   { id: 'f7', name: 'Banana', c: 27, p: 1.3, f: 0.4, serving: '1 medium' },
   { id: 'f8', name: 'Peanut butter', c: 7, p: 7, f: 16, serving: '2 tbsp (32g)' },
+  { id: 'f9', name: 'Egg', c: 0.4, p: 6.3, f: 4.8, serving: '1 large' },
+  { id: 'f10', name: '2% milk', c: 12, p: 8, f: 4.8, serving: '1 cup' },
+  { id: 'f11', name: 'Blueberries', c: 21, p: 1.1, f: 0.5, serving: '1 cup' },
+];
+
+// Meals & Recipes (src/meals.ts): each item copies its food's numbers, as saving does.
+const item = (id, servings) => {
+  const f = foods.find((x) => x.id === id);
+  return { ref: id, servings, name: f.name, c: f.c, p: f.p, f: f.f };
+};
+const scrambled = { id: 'r1', kind: 'recipe', name: 'Scrambled eggs', makes: 1, items: [item('f9', 3), item('f10', 0.25)] };
+const meals = [
+  scrambled,
+  { id: 'r2', kind: 'recipe', name: 'Chicken & rice', makes: 2, items: [item('f4', 3), item('f5', 2)] },
+  {
+    id: 'm1',
+    kind: 'meal',
+    name: 'Usual breakfast',
+    makes: 1,
+    items: [
+      { ref: 'r1', servings: 1, name: 'Scrambled eggs', c: 4.2, p: 20.9, f: 15.6 },
+      item('f1', 1),
+      item('f11', 1),
+    ],
+  },
+  { id: 'm2', kind: 'meal', name: 'Post-run shake', makes: 1, items: [item('f6', 2), item('f7', 1), item('f8', 1)] },
 ];
 
 const sunday = new Date(today);
@@ -62,6 +88,7 @@ const runner = {
 
 localStorage.setItem('macrotracker.log.v1', JSON.stringify(log));
 localStorage.setItem('macrotracker.foods.v1', JSON.stringify(foods));
+localStorage.setItem('macrotracker.meals.v1', JSON.stringify(meals));
 localStorage.setItem('macrotracker.runner.v1', JSON.stringify(runner));
 // Never the What's new popup (src/whatsNew.ts), whatever the version: it would
 // cover the screen in every capture.
