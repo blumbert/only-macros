@@ -15,7 +15,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme, type MacroKey } from '../theme';
-import { WHATS_NEW_VERSION } from '../whatsNew';
 import { MealShot, RecipeShot, SavedFoodsShot } from './FeatureShots';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -57,7 +56,7 @@ export function whatsNewPages(o: {
       premium: true,
       tint: 'p',
       title: 'Meals & Recipes',
-      body: 'Save the meals you have again and again, like your usual breakfast, from your saved foods. Then add the whole meal to your day in one tap. Missing a food? Add it as you go.',
+      body: 'Save your usual meals. Log them in one tap.',
       picture: <MealShot style={ON_STAGE} />,
       action: o.open && {
         label: o.mealsUnlocked ? 'Make a meal' : 'See Premium',
@@ -69,16 +68,14 @@ export function whatsNewPages(o: {
       premium: true,
       tint: 'c',
       title: 'Recipes',
-      body: 'Put together a dish from your saved foods, like scrambled eggs from eggs and milk, and say how many servings it makes. It’s worked out per serving, and can go into a meal.',
+      body: 'Build a dish from your foods. Macros per serving.',
       picture: <RecipeShot style={ON_STAGE} />,
     },
     {
       key: 'foods',
       tint: 'f',
       title: 'Saved foods, A to Z',
-      body: o.mealsUnlocked
-        ? 'Your saved foods are in alphabetical order now, with your recipes in their own section at the bottom.'
-        : 'Your saved foods are in alphabetical order now, so the one you want is easy to find.',
+      body: o.mealsUnlocked ? 'Recipes are at the bottom.' : undefined,
       picture: <SavedFoodsShot style={ON_STAGE} />,
       action: o.open && { label: 'Open Saved foods', onPress: o.open.foods },
     },
@@ -173,7 +170,7 @@ export function WhatsNew({
         style={[styles.center, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}
       >
         <Animated.View
-          accessibilityLabel={`What’s new in ${WHATS_NEW_VERSION}`}
+          accessibilityLabel="What’s new"
           style={[
             styles.card,
             {
@@ -186,9 +183,9 @@ export function WhatsNew({
           ]}
         >
           <View style={styles.top}>
-            <View style={[styles.pill, { backgroundColor: c.surfaceAlt }]}>
-              <Text style={[styles.pillText, { color: c.text }]}>NEW IN {WHATS_NEW_VERSION}</Text>
-            </View>
+            <Text style={[styles.newLabel, { color: c.text }]} accessibilityRole="header">
+              New!
+            </Text>
             <Pressable
               onPress={onClose}
               hitSlop={12}
@@ -324,8 +321,7 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 12,
   },
-  pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  pillText: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  newLabel: { fontSize: 34, fontWeight: '900', letterSpacing: -0.8 },
   close: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   pages: { alignItems: 'stretch' },
   page: { paddingHorizontal: 20 },

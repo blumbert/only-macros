@@ -52,7 +52,7 @@ describe('What’s new pages', () => {
   });
 
   it('only mentions recipes in saved foods to someone who can make them', () => {
-    expect(whatsNewPages({ mealsUnlocked: true })[2].body).toContain('recipes');
-    expect(whatsNewPages({ mealsUnlocked: false })[2].body).not.toContain('recipes');
+    expect(whatsNewPages({ mealsUnlocked: true })[2].body).toContain('Recipes');
+    expect(whatsNewPages({ mealsUnlocked: false })[2].body).toBeUndefined();
   });
 });
