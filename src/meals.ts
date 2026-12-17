@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { Food } from './foods';
+import { parseMacroInput } from './macroInput';
 import { MAX_NAME, type Totals } from './storage';
 
 /*
@@ -143,6 +144,32 @@ export function perServingLookup(foods: Food[], meals: Meal[]): Map<string, Meal
 export function liveItem(item: MealItem, lookup: Map<string, MealItem>): MealItem {
   const now = lookup.get(item.ref);
   return now ? { ...now, servings: item.servings } : item;
+}
+
+/**
+ * What's in a meal or recipe, for changing it just this once ("2 eggs today").
+ * In a meal, a recipe that's a single serving (how you make your eggs) opens
+ * up into its ingredients, scaled by how much of it there is; a batch recipe
+ * stays a number of servings. The same thing twice becomes one line.
+ */
+export function itemsForOnce(meal: Meal, recipes: Meal[], lookup: Map<string, MealItem>): MealItem[] {
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const out: MealItem[] = [];
+  const put = (raw: MealItem) => {
+    const item = liveItem(raw, lookup);
+    const same = out.find((o) => o.ref === item.ref);
+    if (same) same.servings = Math.round((same.servings + item.servings) * 1000) / 1000;
+    else out.push({ ...item });
+  };
+  for (const item of meal.items) {
+    const recipe = meal.kind === 'meal' ? byId.get(item.ref) : undefined;
+    if (recipe && recipe.makes === 1) {
+      for (const sub of recipe.items) put({ ...sub, servings: sub.servings * item.servings });
+    } else {
+      put(item);
+    }
+  }
+  return out;
 }
 
 /** Everything in it, added up: the whole recipe, or the whole meal. */
@@ -380,3 +407,32 @@ export function useMeals(foods: Food[]) {
 }
 
 export type MealsStore = ReturnType<typeof useMeals>;
+
+let todayCounter = 0;
+const typedAmountOf = (n: number) => String(Math.round(n * 1000) / 1000);
+/** A line of a picked meal or recipe: the item, and its amount as typed. */
+export type TodayRow = MealItem & { key: string; amount: string };
+
+/**
+ * What's in a picked meal or recipe, as much of each as `servings` of it
+ * comes to. Changed here, it's changed just for today.
+ */
+export function todayRows(meal: Meal, servings: number, recipes: Meal[], lookup: Map<string, MealItem>): TodayRow[] {
+  const scale = servings / (meal.makes || 1);
+  return itemsForOnce(meal, recipes, lookup).map((item) => ({
+    ...item,
+    key: `t${++todayCounter}`,
+    amount: typedAmountOf(item.servings * scale),
+  }));
+}
+
+/** Every amount times `ratio`: more or fewer servings of the whole thing. */
+export function scaleRows(rows: TodayRow[], ratio: number): TodayRow[] {
+  return rows.map((r) => ({ ...r, amount: typedAmountOf(parseMacroInput(r.amount) * ratio) }));
+}
+
+export function rowsTotal(rows: TodayRow[], lookup: Map<string, MealItem>): Totals {
+  const items = rows.map((r) => ({ ...r, servings: parseMacroInput(r.amount) })).filter((i) => i.servings > 0);
+  return mealTotals({ items }, lookup);
+}
+

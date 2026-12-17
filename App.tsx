@@ -25,6 +25,7 @@ import { DailyTargetsPage } from './src/components/DailyTargetsSheet';
 import { FoodPickerSheet, SavedFoodBar } from './src/components/FoodPicker';
 import { FoodsSheet } from './src/components/FoodsSheet';
 import { MealsSheet } from './src/components/MealsSheet';
+import { TodayItems } from './src/components/TodayChanges';
 import { SettingsSheet } from './src/components/SettingsSheet';
 import { LabelSheet } from './src/components/LabelSheet';
 import { MacroField } from './src/components/MacroField';
@@ -55,7 +56,7 @@ import {
 } from './src/profiles';
 import type { BodyProfile } from './src/targets/model';
 import { servingsName, useFoods, type Food } from './src/foods';
-import { useMeals } from './src/meals';
+import { rowsTotal, scaleRows, todayRows, useMeals, type Pickable, type TodayRow } from './src/meals';
 import { buzzLight, buzzSuccess } from './src/haptics';
 import { parseMacroInput, sanitizeMacroInput } from './src/macroInput';
 import { scale } from './src/nutrition/parseLabel';
@@ -197,7 +198,12 @@ function Screen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   // A saved food chosen under the fields. The fields then hold the grams for
   // `servings` of it; typing in a field yourself drops the food.
-  const [picked, setPicked] = useState<{ food: Food; servings: string } | null>(null);
+  const [picked, setPicked] = useState<{ food: Pickable; servings: string } | null>(null);
+  // A picked meal or recipe: what's in it, each amount changeable just for
+  // today. The fields hold their total.
+  const [rows, setRows] = useState<TodayRow[] | null>(null);
+  // The last real servings, so going "" then "2" still scales the amounts from it.
+  const lastServings = useRef(1);
   const [lastAdd, setLastAdd] = useState<
     { day: DayKey; id: string; c: number; p: number; f: number } | null
   >(null);
@@ -226,6 +232,7 @@ function Screen() {
     if (picked) markUsed(picked.food.id);
     setDraft(EMPTY_DRAFT);
     setPicked(null);
+    setRows(null);
     Keyboard.dismiss();
     setLastAdd({ day, id: entry.id, ...values });
     buzzSuccess();
@@ -249,10 +256,29 @@ function Screen() {
     [markFoodUsed, markMealUsed],
   );
 
-  const pickFood = (food: Food) => {
+  const recipeIds = useMemo(() => new Set(meals.recipes.map((r) => r.id)), [meals.recipes]);
+  const showRows = (next: TodayRow[]) => {
+    setRows(next);
+    const t = rowsTotal(next, meals.lookup);
+    setDraft({ c: String(t.c), p: String(t.p), f: String(t.f) });
+  };
+
+  const pickFood = (food: Pickable) => {
     setPickerOpen(false);
     setPicked({ food, servings: '1' });
-    setDraft(draftFor(food, 1));
+    lastServings.current = 1;
+    const meal = food.kind ? meals.meals.find((m) => m.id === food.id) : undefined;
+    if (meal) {
+      showRows(todayRows(meal, 1, meals.recipes, meals.lookup));
+    } else {
+      setRows(null);
+      setDraft(draftFor(food, 1));
+    }
+  };
+
+  const changeRow = (key: string, amount: string) => {
+    if (!rows) return;
+    showRows(rows.map((r) => (r.key === key ? { ...r, amount } : r)));
   };
 
   const changeServings = (servings: string) => {
@@ -260,11 +286,15 @@ function Screen() {
     setPicked({ ...picked, servings });
     const n = parse(servings);
     // Mid-typing ("" or "0.") there's no amount yet; keep the last one showing.
-    if (n > 0) setDraft(draftFor(picked.food, n));
+    if (n <= 0) return;
+    if (rows) showRows(scaleRows(rows, n / lastServings.current));
+    else setDraft(draftFor(picked.food, n));
+    lastServings.current = n;
   };
 
   const clearPicked = () => {
     setPicked(null);
+    setRows(null);
     setDraft(EMPTY_DRAFT);
   };
 
@@ -608,7 +638,10 @@ function Screen() {
                   onChangeText={(value) => {
                     setDraft((prev) => ({ ...prev, [m.key]: sanitize(value) }));
                     // Typed by hand, it's no longer that food's numbers.
-                    if (picked) setPicked(null);
+                    if (picked) {
+                      setPicked(null);
+                      setRows(null);
+                    }
                   }}
                 />
               </View>
@@ -645,6 +678,16 @@ function Screen() {
               </Pressable>
             ) : null}
           </View>
+
+          {picked && rows ? (
+            <TodayItems
+              rows={rows}
+              onChange={changeRow}
+              lookup={meals.lookup}
+              foods={foods.foods}
+              recipeIds={recipeIds}
+            />
+          ) : null}
 
           <Pressable
             onPress={handleAdd}

@@ -13,25 +13,28 @@ type Props = {
   compact?: boolean;
   /** Leave off the "servings" after the number, when a label already says it. */
   noUnit?: boolean;
+  /** For a meal's ingredients: steps of one (3 eggs to 2 in a tap), down to 0, which leaves it out. */
+  allowZero?: boolean;
 };
 
 const STEP = 0.5;
 
 /** Servings, typed or stepped by halves. */
-export function ServingsInput({ value, onChange, compact, noUnit }: Props) {
+export function ServingsInput({ value, onChange, compact, noUnit, allowZero }: Props) {
   const { c } = useTheme();
   const n = parseMacroInput(value);
   const step = (dir: 1 | -1) => {
     // From an in-between amount like 1.25, a step lands on the next half.
-    const next = dir > 0 ? Math.floor(n / STEP + 1e-9) * STEP + STEP : Math.ceil(n / STEP - 1e-9) * STEP - STEP;
-    if (next <= 0 || next > 99) return;
+    const unit = allowZero ? 1 : STEP;
+    const next = dir > 0 ? Math.floor(n / unit + 1e-9) * unit + unit : Math.ceil(n / unit - 1e-9) * unit - unit;
+    if (next < 0 || (next === 0 && !allowZero) || next > 99) return;
     onChange(String(next));
   };
   const size = compact ? 30 : 38;
 
   return (
     <View style={styles.row}>
-      <StepButton icon="remove" size={size} disabled={n <= STEP} onPress={() => step(-1)} label="One less serving" />
+      <StepButton icon="remove" size={size} disabled={allowZero ? n <= 0 : n <= STEP} onPress={() => step(-1)} label="One less serving" />
       <View
         style={[
           styles.field,
@@ -54,7 +57,7 @@ export function ServingsInput({ value, onChange, compact, noUnit }: Props) {
           style={[styles.input, { color: c.text, fontSize: compact ? 15 : 17 }]}
         />
       </View>
-      <StepButton icon="add" size={size} disabled={n + STEP > 99} onPress={() => step(1)} label="One more serving" />
+      <StepButton icon="add" size={size} disabled={n + (allowZero ? 1 : STEP) > 99} onPress={() => step(1)} label="One more serving" />
       {noUnit ? null : (
         <Text style={[styles.unit, { color: c.faint, fontSize: compact ? 12 : 13 }]}>
           {n === 1 ? 'serving' : 'servings'}
