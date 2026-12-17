@@ -34,6 +34,7 @@ export type WhatsNewPage = {
 };
 
 /** Here a picture is just its card: no frame around it. */
+const STAGE_PADDING = 12;
 const ON_STAGE = { marginTop: 0, padding: 0, borderWidth: 0, backgroundColor: 'transparent' } as const;
 
 /**
@@ -293,9 +294,10 @@ function Page({ page, width }: { page: WhatsNewPage; width: number }) {
     // A page of smaller things has no picture, so it sits in the middle of the space.
     <View style={[styles.page, !page.picture && styles.pageCentered, { width }]}>
       {page.picture ? (
-        <View style={styles.stage}>
-          <CardLook.Provider value={[styles.shotCard, { backgroundColor: c.surfaceAlt }]}>
-            <Stage width={width - PAGE_PADDING * 2}>{page.picture}</Stage>
+        // One frame, the app's own background, with the card inside it as it is in the app.
+        <View style={[styles.stage, { backgroundColor: c.bg, borderColor: c.border }]}>
+          <CardLook.Provider value={[styles.shotCard, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <Stage width={width - PAGE_PADDING * 2 - STAGE_PADDING * 2}>{page.picture}</Stage>
           </CardLook.Provider>
         </View>
       ) : null}
@@ -364,8 +366,8 @@ const styles = StyleSheet.create({
   pageCentered: { flexGrow: 1, justifyContent: 'center', paddingBottom: 12 },
   premium: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 14 },
   hidden: { opacity: 0 },
-  stage: {},
-  shotCard: { borderColor: 'transparent', borderRadius: 14, padding: 12 },
+  stage: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: STAGE_PADDING },
+  shotCard: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, padding: 12 },
   premiumText: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   title: { fontSize: 22, fontWeight: '800', letterSpacing: -0.4, marginTop: 4 },
   body: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 4, minHeight: 21 },
