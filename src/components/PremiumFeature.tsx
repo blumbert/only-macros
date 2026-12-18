@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ComponentType } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useTheme } from '../theme';
+import { LINE, useTheme } from '../theme';
 import {
   MealPickShot,
   MealShot,
@@ -167,7 +167,7 @@ export function FeatureRow({ feature, onPress, first }: { feature: FeatureKey; o
       accessibilityHint="Shows how it works"
       style={({ pressed }) => [
         styles.row,
-        !first && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: c.border },
+        !first && { borderTopWidth: LINE, borderTopColor: c.border },
         { opacity: pressed ? 0.6 : 1 },
       ]}
     >
@@ -234,30 +234,30 @@ export function FeatureDetail({ feature, onBack }: { feature: FeatureKey; onBack
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   rowText: { flex: 1 },
-  rowTitle: { fontSize: 15, fontWeight: '700' },
+  rowTitle: { fontSize: 15, fontWeight: '600' },
   rowSummary: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 2 },
   back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, paddingVertical: 4 },
   backLabel: { fontSize: 15, fontWeight: '600' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, paddingHorizontal: 4 },
-  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  title: { fontSize: 24, fontWeight: '700', letterSpacing: -0.4 },
   lede: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 8, paddingHorizontal: 4 },
-  section: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginTop: 22, paddingHorizontal: 4 },
+  section: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 22, paddingHorizontal: 4 },
   card: {
     marginTop: 8,
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 16,
     paddingVertical: 16,
   },
   step: { flexDirection: 'row', gap: 12 },
   stepGap: { marginTop: 16 },
   num: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  numLabel: { fontSize: 13, fontWeight: '800' },
+  numLabel: { fontSize: 13, fontWeight: '600' },
   stepText: { flex: 1 },
-  stepTitle: { fontSize: 15, fontWeight: '700' },
+  stepTitle: { fontSize: 15, fontWeight: '600' },
   stepBody: { fontSize: 13, fontWeight: '500', lineHeight: 19, marginTop: 3 },
   note: { flexDirection: 'row', gap: 8 },
   noteGap: { marginTop: 10 },
-  bullet: { fontSize: 13, fontWeight: '700', lineHeight: 19 },
+  bullet: { fontSize: 13, fontWeight: '600', lineHeight: 19 },
   noteText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 19 },
 });

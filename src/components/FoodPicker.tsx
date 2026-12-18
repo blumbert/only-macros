@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Food, FoodDraft } from '../foods';
 import type { Pickable } from '../meals';
-import { useTheme } from '../theme';
+import { LINE, useTheme } from '../theme';
 import { FoodForm, FoodRow } from './SavedFoodForm';
 import { ServingsInput } from './ServingsInput';
 import { KeyboardScrollView } from './KeyboardDone';
@@ -281,10 +281,10 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 34,
     borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 10,
   },
-  pickedText: { flex: 1, fontSize: 14, fontWeight: '700' },
+  pickedText: { flex: 1, fontSize: 14, fontWeight: '600' },
   sheet: { flex: 1 },
   sheetHeader: {
     flexDirection: 'row',
@@ -304,15 +304,15 @@ const styles = StyleSheet.create({
     gap: 8,
     height: 44,
     borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 12,
     marginBottom: 14,
   },
   searchInput: { flex: 1, fontSize: 16, fontWeight: '500', padding: 0 },
   empty: { marginTop: 8, fontSize: 14, fontWeight: '500', lineHeight: 20, paddingHorizontal: 4 },
   section: { marginBottom: 14 },
-  heading: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginBottom: 8, paddingHorizontal: 4 },
-  list: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 16 },
+  heading: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginBottom: 8, paddingHorizontal: 4 },
+  list: { borderRadius: 20, borderWidth: LINE, paddingHorizontal: 16 },
   newLink: { flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 4 },
   newLinkLabel: { fontSize: 14, fontWeight: '600' },
   row: { paddingVertical: 12 },

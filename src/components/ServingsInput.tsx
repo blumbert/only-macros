@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { parseMacroInput, sanitizeServingsInput } from '../macroInput';
-import { useTheme } from '../theme';
+import { LINE, NUMBERS, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 
 type Props = {
@@ -108,13 +108,13 @@ function StepButton({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   step: {
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     alignItems: 'center',
     justifyContent: 'center',
   },
   field: {
     borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     justifyContent: 'center',
     paddingHorizontal: 6,
   },
@@ -125,6 +125,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     padding: 0,
     fontVariant: ['tabular-nums'],
+    fontFamily: NUMBERS,
   },
   unit: { fontWeight: '600', marginLeft: 2 },
 });

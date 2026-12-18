@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_URL, TERMS_URL } from '../links';
 import { getPlans, purchase, restore, type Plan, type PurchaseResult } from '../premium/purchases';
-import { useTheme } from '../theme';
+import { LINE, NUMBERS, primary, RADIUS, useTheme } from '../theme';
 
 type Props = {
   /** Plans are fetched again each time the page holding this opens. */
@@ -72,6 +73,8 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
     Alert.alert(restoring ? 'Couldn’t restore' : 'Purchase failed', result.message);
   };
 
+  const buy = primary(c, !busy && !!selected);
+
   return (
     <>
       {premium ? (
@@ -94,15 +97,22 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
                     onPress={() => setSelected(p.id)}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: active }}
-                    style={[
-                      styles.plan,
-                      {
-                        backgroundColor: c.surface,
-                        borderColor: active ? c.text : c.border,
-                        borderWidth: active ? 2 : StyleSheet.hairlineWidth * 2,
-                      },
-                    ]}
+                    style={[styles.plan, { backgroundColor: c.surface, borderColor: c.border }]}
                   >
+                    {/* The ring sits over the edge, so picking a plan moves nothing. */}
+                    {active ? (
+                      <View pointerEvents="none" style={[styles.planRing, { borderColor: c.text }]} />
+                    ) : null}
+                    <View
+                      style={[
+                        styles.radio,
+                        active
+                          ? { backgroundColor: c.text, borderColor: c.text }
+                          : { borderColor: c.faint },
+                      ]}
+                    >
+                      {active ? <Ionicons name="checkmark" size={14} color={c.bg} /> : null}
+                    </View>
                     <View style={styles.planText}>
                       <Text style={[styles.planTitle, { color: c.text }]}>{p.title}</Text>
                       {p.period ? (
@@ -111,7 +121,14 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
                         </Text>
                       ) : null}
                     </View>
-                    <Text style={[styles.planPrice, { color: c.text }]}>{p.priceString}</Text>
+                    <View style={styles.planPriceCol}>
+                      <Text style={[styles.planPrice, { color: c.text }]}>{p.priceString}</Text>
+                      {p.period && p.period !== 'month' && p.period !== 'week' && p.perMonthString ? (
+                        <Text style={[styles.planPerMonth, { color: c.muted }]}>
+                          {p.perMonthString}/mo
+                        </Text>
+                      ) : null}
+                    </View>
                   </Pressable>
                 );
               })}
@@ -135,10 +152,10 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.primary,
-              { backgroundColor: c.accent, opacity: busy || !selected ? 0.35 : pressed ? 0.75 : 1 },
+              { backgroundColor: buy.fill, opacity: pressed ? 0.8 : 1 },
             ]}
           >
-            <Text style={[styles.primaryLabel, { color: c.onAccent }]}>
+            <Text style={[styles.primaryLabel, { color: buy.ink }]}>
               {busy ? 'Please wait…' : 'Subscribe'}
             </Text>
           </Pressable>
@@ -190,31 +207,48 @@ const styles = StyleSheet.create({
   plan: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 16,
+    borderRadius: RADIUS.button,
+    borderWidth: LINE,
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 12,
+    paddingVertical: 16,
+    gap: 14,
   },
-  planText: { flex: 1 },
-  planTitle: { fontSize: 15, fontWeight: '700' },
-  planPeriod: { fontSize: 12, fontWeight: '500', marginTop: 2 },
-  planPrice: { fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  spinner: { marginTop: 24 },
-  unavailable: { marginTop: 18, fontSize: 14, fontWeight: '500', textAlign: 'center', lineHeight: 20 },
-  primary: { marginTop: 16, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  primaryLabel: { fontSize: 16, fontWeight: '700' },
-  secondary: {
-    marginTop: 16,
-    height: 50,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+  planRing: {
+    ...StyleSheet.absoluteFillObject,
+    margin: -LINE,
+    borderRadius: RADIUS.button,
+    borderWidth: 1.5,
+  },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryLabel: { fontSize: 15, fontWeight: '700' },
+  planText: { flex: 1 },
+  planTitle: { fontSize: 16, fontWeight: '600' },
+  planPeriod: { fontSize: 13, fontWeight: '500', marginTop: 2 },
+  planPriceCol: { alignItems: 'flex-end' },
+  planPrice: { fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  planPerMonth: { fontSize: 12, fontWeight: '500', marginTop: 2, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  spinner: { marginTop: 24 },
+  unavailable: { marginTop: 18, fontSize: 14, fontWeight: '500', textAlign: 'center', lineHeight: 20 },
+  primary: { marginTop: 16, height: 54, borderRadius: RADIUS.button, alignItems: 'center', justifyContent: 'center' },
+  primaryLabel: { fontSize: 17, fontWeight: '600' },
+  secondary: {
+    marginTop: 16,
+    height: 50,
+    borderRadius: RADIUS.button,
+    borderWidth: LINE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryLabel: { fontSize: 16, fontWeight: '600' },
   restore: { alignSelf: 'center', marginTop: 14, padding: 6 },
-  restoreLabel: { fontSize: 14, fontWeight: '600' },
+  restoreLabel: { fontSize: 14, fontWeight: '500' },
   legal: { fontSize: 11, fontWeight: '500', lineHeight: 16, textAlign: 'center', marginTop: 12 },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 8 },
-  link: { fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' },
+  link: { fontSize: 12, fontWeight: '500', textDecorationLine: 'underline' },
 });

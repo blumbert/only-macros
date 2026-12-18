@@ -7,7 +7,7 @@ import type { FoodsStore } from '../foods';
 import { buzzSuccess } from '../haptics';
 import type { MealKind, MealsStore, Pickable } from '../meals';
 import type { Totals } from '../storage';
-import { useTheme } from '../theme';
+import { LINE, useTheme } from '../theme';
 import { MealShot, RecipeShot } from './FeatureShots';
 import { MealEditor } from './MealEditor';
 import { PremiumOffer } from './PremiumOffer';
@@ -205,19 +205,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  addLabel: { fontSize: 16, fontWeight: '700' },
+  addLabel: { fontSize: 16, fontWeight: '600' },
   list: {
     marginTop: 14,
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 16,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   quickAdd: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  lockedEyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginTop: 4, paddingHorizontal: 4 },
-  lockedHeadline: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
-  lockedSection: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginTop: 18, paddingHorizontal: 4 },
+  lockedEyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 4, paddingHorizontal: 4 },
+  lockedHeadline: { fontSize: 24, fontWeight: '700', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
+  lockedSection: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 18, paddingHorizontal: 4 },
   alsoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 18, paddingHorizontal: 4 },
   alsoText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 18 },
 });

@@ -159,5 +159,5 @@ const styles = StyleSheet.create({
     borderLeftWidth: StyleSheet.hairlineWidth,
     borderRightWidth: StyleSheet.hairlineWidth,
   },
-  tabLabel: { fontSize: 15, fontWeight: '700' },
+  tabLabel: { fontSize: 15, fontWeight: '600' },
 });

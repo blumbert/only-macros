@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme } from '../theme';
+import { LINE, useTheme } from '../theme';
 import { CardLook, MealShot, RecipeShot, SavedFoodsShot } from './FeatureShots';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 10 },
   },
-  edge: { ...StyleSheet.absoluteFillObject, borderRadius: 28, borderWidth: StyleSheet.hairlineWidth * 2 },
+  edge: { ...StyleSheet.absoluteFillObject, borderRadius: 28, borderWidth: LINE },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 12,
   },
-  newLabel: { fontSize: 34, fontWeight: '900', letterSpacing: -0.8 },
+  newLabel: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8 },
   close: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   pages: { alignItems: 'stretch' },
   page: { paddingHorizontal: PAGE_PADDING },
@@ -368,8 +368,8 @@ const styles = StyleSheet.create({
   hidden: { opacity: 0 },
   stage: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: STAGE_PADDING },
   shotCard: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, padding: 12 },
-  premiumText: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
-  title: { fontSize: 22, fontWeight: '800', letterSpacing: -0.4, marginTop: 4 },
+  premiumText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
+  title: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4, marginTop: 4 },
   body: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 4, minHeight: 21 },
   item: {
     flexDirection: 'row',
@@ -383,11 +383,11 @@ const styles = StyleSheet.create({
   itemIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   itemText: { flex: 1, fontSize: 15, fontWeight: '600', lineHeight: 20 },
   action: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, marginTop: 12, paddingVertical: 4 },
-  actionLabel: { fontSize: 15, fontWeight: '700' },
+  actionLabel: { fontSize: 15, fontWeight: '600' },
   actionDetail: { fontSize: 14, fontWeight: '500', marginLeft: 6 },
   footer: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 20 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 14 },
   dot: { height: 6, borderRadius: 3 },
   button: { height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  buttonLabel: { fontSize: 16, fontWeight: '700' },
+  buttonLabel: { fontSize: 16, fontWeight: '600' },
 });

@@ -8,7 +8,7 @@ import type { Pickable } from '../meals';
 import type { LabelReading } from '../nutrition/parseLabel';
 import { canScanLabels, useLabelScan, type ScanSource } from '../nutrition/useLabelScan';
 import { calories, MAX_NAME } from '../storage';
-import { formatGrams, formatNumber, MACROS, useTheme, type MacroKey } from '../theme';
+import { formatGrams, formatNumber, LINE, type MacroKey, MACROS, NUMBERS, primary, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { LabelCamera } from './LabelCamera';
 import { EMPTY_MACRO_DRAFT, MacroInputs, toMacroDraft, type MacroDraft } from './MacroInputs';
@@ -176,10 +176,10 @@ export function FoodForm({
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.primary,
-              { backgroundColor: c.accent, opacity: !canSave ? 0.3 : pressed ? 0.75 : 1 },
+              { backgroundColor: primary(c, canSave).fill, opacity: pressed ? 0.8 : 1 },
             ]}
           >
-            <Text style={[styles.primaryLabel, { color: c.onAccent }]}>Save</Text>
+            <Text style={[styles.primaryLabel, { color: primary(c, canSave).ink }]}>Save</Text>
           </Pressable>
         </View>
       </View>
@@ -190,25 +190,25 @@ export function FoodForm({
 const styles = StyleSheet.create({
   rowMain: { flex: 1 },
   rowTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
-  foodName: { fontSize: 16, fontWeight: '700', flexShrink: 1 },
-  foodKcal: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  foodName: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
+  foodKcal: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   rowBottom: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 3 },
-  chip: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  chip: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   serving: { fontSize: 12, fontWeight: '500', flexShrink: 1 },
   card: {
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
   sectionLabel: { marginBottom: 8 },
   hint: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: -4, marginBottom: 10 },
   spaced: { marginTop: 16 },
   input: {
     height: 46,
     borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 12,
     fontSize: 16,
     fontWeight: '600',
@@ -227,10 +227,10 @@ const styles = StyleSheet.create({
     height: 40,
     paddingHorizontal: 16,
     borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     justifyContent: 'center',
   },
   secondaryLabel: { fontSize: 15, fontWeight: '600' },
   primary: { height: 40, paddingHorizontal: 20, borderRadius: 12, justifyContent: 'center' },
-  primaryLabel: { fontSize: 15, fontWeight: '700' },
+  primaryLabel: { fontSize: 15, fontWeight: '600' },
 });

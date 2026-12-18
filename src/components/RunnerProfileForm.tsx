@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import type { BoneHistory, Cycle, Goal, Lifestyle, Profile, Sex } from '../fueling/model';
 import type { Units } from '../fueling/profile';
-import { useTheme } from '../theme';
+import { LINE, NUMBERS, useTheme } from '../theme';
 import { Segmented } from './Segmented';
 import { DoneTextInput } from './DoneTextInput';
 
@@ -271,12 +271,12 @@ function Section({ label, color }: { label: string; color: string }) {
 const styles = StyleSheet.create({
   card: {
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 16,
     paddingTop: 4,
     paddingBottom: 16,
   },
-  section: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginTop: 18, marginBottom: 8 },
+  section: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 18, marginBottom: 8 },
   fieldRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   fieldWrap: { flex: 1 },
   fieldLabel: { fontSize: 11, fontWeight: '600', marginBottom: 4 },
@@ -284,11 +284,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 10,
     height: 42,
   },
-  fieldInput: { flex: 1, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'], padding: 0 },
+  fieldInput: { flex: 1, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, padding: 0 },
   suffix: { fontSize: 12, fontWeight: '600', marginLeft: 4 },
   hint: { fontSize: 11, fontWeight: '500', marginTop: 8, lineHeight: 15 },
   hintAbove: { marginTop: -4, marginBottom: 8 },
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveLabel: { fontSize: 16, fontWeight: '700' },
+  saveLabel: { fontSize: 16, fontWeight: '600' },
   cancel: { alignSelf: 'center', marginTop: 12 },
   cancelLabel: { fontSize: 14, fontWeight: '600' },
 });

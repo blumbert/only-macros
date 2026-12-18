@@ -5,7 +5,7 @@ import type { Sex } from '../fueling/model';
 import type { Units } from '../fueling/profile';
 import type { BodyProfile } from '../targets/model';
 import { TARGET_RULES, type ActivityLevel, type TargetGoal } from '../targets/rules';
-import { useTheme } from '../theme';
+import { LINE, NUMBERS, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { Segmented } from './Segmented';
 
@@ -289,12 +289,12 @@ function Section({ label, color }: { label: string; color: string }) {
 const styles = StyleSheet.create({
   card: {
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 16,
     paddingTop: 4,
     paddingBottom: 16,
   },
-  section: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginTop: 18, marginBottom: 8 },
+  section: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 18, marginBottom: 8 },
   fieldRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   fieldWrap: { flex: 1 },
   fieldLabel: { fontSize: 11, fontWeight: '600', marginBottom: 4 },
@@ -302,12 +302,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 10,
     height: 42,
   },
   // minWidth 0 lets the box shrink to its share of the row on the web too.
-  fieldInput: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'], padding: 0 },
+  fieldInput: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, padding: 0 },
   suffix: { fontSize: 12, fontWeight: '600', marginLeft: 4 },
   hint: { fontSize: 11, fontWeight: '500', marginTop: 8, lineHeight: 15 },
   switchRow: {
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
   switchLabel: { flex: 1, fontSize: 14, fontWeight: '500' },
   error: { fontSize: 13, fontWeight: '600', marginTop: 14 },
   save: { marginTop: 18, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  saveLabel: { fontSize: 16, fontWeight: '700' },
+  saveLabel: { fontSize: 16, fontWeight: '600' },
   cancel: { alignSelf: 'center', marginTop: 12 },
   cancelLabel: { fontSize: 14, fontWeight: '600' },
 });

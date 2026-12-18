@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { calories, type Totals } from '../storage';
-import { formatNumber, MACROS, useTheme } from '../theme';
+import { formatNumber, MACROS, NUMBERS, useTheme } from '../theme';
 
 /** Logged against a target: green over it, red under it. */
 export const OVER_COLOR = '#1F9D55';
@@ -88,14 +88,14 @@ const styles = StyleSheet.create({
   col: { flex: 1, alignItems: 'center' },
   valueRow: { flexDirection: 'row', alignItems: 'baseline' },
   vsRow: { marginTop: 6, alignItems: 'baseline' },
-  letter: { fontSize: 13, fontWeight: '800', letterSpacing: 1, marginBottom: 2 },
-  value: { fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  letter: { fontSize: 13, fontWeight: '700', letterSpacing: 0.6, marginBottom: 2 },
+  value: { fontSize: 30, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   unit: { fontSize: 13, fontWeight: '600' },
-  vs: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  diff: { fontSize: 11, fontWeight: '700' },
+  vs: { fontSize: 18, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  diff: { fontSize: 11, fontWeight: '600' },
   line: { height: 1, marginTop: 14 },
   // The target and what was logged, centred under the macros.
   kcalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', marginTop: 12 },
-  kcal: { fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  kcal: { fontSize: 30, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   kcalVs: { fontSize: 16, marginLeft: 10 },
 });

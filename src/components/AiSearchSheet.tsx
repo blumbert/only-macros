@@ -7,7 +7,7 @@ import type { FoodsStore } from '../foods';
 import { aiSearch, type AiReport } from '../premium/aiSearch';
 import { EXAMPLE_QUERY, EXAMPLE_REPORT } from '../premium/example';
 import type { Totals } from '../storage';
-import { formatGrams, formatNumber, useTheme } from '../theme';
+import { formatGrams, formatNumber, LINE, NUMBERS, primary, useTheme } from '../theme';
 import { entryStyles, FoodEntryForm, type Prefill } from './FoodEntryForm';
 import { PremiumOffer } from './PremiumOffer';
 import { Sheet } from './Sheet';
@@ -107,6 +107,8 @@ export function AiSearchSheet({
     setPrefill(null);
   }, [visible]);
 
+  const canSearch = !searching && query.trim().length >= 2;
+
   if (locked) {
     return (
       <Sheet visible={visible} onClose={onClose} title="Smart Search" closeLabel="Close">
@@ -154,18 +156,18 @@ export function AiSearchSheet({
               />
               <Pressable
                 onPress={() => void search()}
-                disabled={searching || query.trim().length < 2}
+                disabled={!canSearch}
                 accessibilityRole="button"
                 accessibilityLabel="Search"
                 style={({ pressed }) => [
                   styles.go,
                   {
-                    backgroundColor: c.accent,
-                    opacity: searching || query.trim().length < 2 ? 0.35 : pressed ? 0.75 : 1,
+                    backgroundColor: primary(c, canSearch).fill,
+                    opacity: pressed ? 0.8 : 1,
                   },
                 ]}
               >
-                <Ionicons name="sparkles" size={20} color={c.onAccent} />
+                <Ionicons name="sparkles" size={20} color={primary(c, canSearch).ink} />
               </Pressable>
             </View>
 
@@ -327,23 +329,23 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
 }
 
 const styles = StyleSheet.create({
-  lockedEyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginTop: 4, paddingHorizontal: 4 },
-  lockedHeadline: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
+  lockedEyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 4, paddingHorizontal: 4 },
+  lockedHeadline: { fontSize: 24, fontWeight: '700', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
   lockedIntro: { fontSize: 14, fontWeight: '500', lineHeight: 20, marginTop: 8, paddingHorizontal: 4 },
   exampleTag: {
     alignSelf: 'flex-start',
     borderRadius: 6,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 6,
     paddingVertical: 2,
     marginBottom: 4,
   },
-  exampleTagText: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  exampleTagText: { fontSize: 9, fontWeight: '700', letterSpacing: 0.6 },
   exampleInput: { minHeight: 88 },
-  foodName: { fontSize: 16, fontWeight: '700', marginTop: 8 },
+  foodName: { fontSize: 16, fontWeight: '600', marginTop: 8 },
   totalRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 6 },
-  totalMacros: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  totalKcal: { fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  totalMacros: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  totalKcal: { fontSize: 22, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   unit: { fontSize: 12, fontWeight: '600' },
   alsoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 16, paddingHorizontal: 4 },
   alsoText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 18 },
@@ -354,7 +356,7 @@ const styles = StyleSheet.create({
     minHeight: 46,
     maxHeight: 110,
     borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 12,
     paddingTop: 12,
     paddingBottom: 12,
@@ -365,7 +367,7 @@ const styles = StyleSheet.create({
   status: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 12 },
   statusText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 18 },
   result: { marginTop: 12, gap: 4 },
-  basis: { fontSize: 13, fontWeight: '700' },
+  basis: { fontSize: 13, fontWeight: '600' },
   source: { fontSize: 12, fontWeight: '600', textDecorationLine: 'underline', marginTop: 2 },
   check: { fontSize: 11, fontWeight: '500', marginTop: 6 },
   usage: { fontSize: 11, fontWeight: '600', marginTop: 10 },

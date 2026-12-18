@@ -9,7 +9,7 @@ import type { Pantry } from '../meals';
 import { parseMacroInput, sanitizeMacroInput } from '../macroInput';
 import { scale } from '../nutrition/parseLabel';
 import { calories, sumDay, type Entry, type Totals } from '../storage';
-import { formatGrams, formatNumber, MACROS, useTheme, type MacroKey } from '../theme';
+import { formatGrams, formatNumber, LINE, type MacroKey, MACROS, NUMBERS, RADIUS, useTheme } from '../theme';
 import { FoodPickerSheet, SavedFoodBar } from './FoodPicker';
 import { DoneTextInput } from './DoneTextInput';
 
@@ -305,7 +305,7 @@ export function DayCard({
           </View>
           <View style={[styles.divider, { backgroundColor: c.border }]} />
           <View style={styles.calorieRow}>
-            <Text style={[styles.eyebrow, { color: c.muted }]}>TOTAL CALORIES</Text>
+            <Text style={[styles.calorieLabel, { color: c.muted }]}>Calories</Text>
             <Text style={[styles.kcal, { color: c.text }]}>
               {formatNumber(kcal)}
               <Text style={[styles.unit, { color: c.faint }]}> kcal</Text>
@@ -389,10 +389,10 @@ function IconAction({
 const styles = StyleSheet.create({
   card: {
     marginTop: 18,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    borderRadius: RADIUS.card,
+    borderWidth: LINE,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
   },
   header: {
     flexDirection: 'row',
@@ -401,23 +401,24 @@ const styles = StyleSheet.create({
     minHeight: 24,
   },
   headerButton: { paddingLeft: 12 },
-  date: { fontSize: 15, fontWeight: '700', flexShrink: 1 },
-  done: { fontSize: 15, fontWeight: '700' },
-  eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  date: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
+  done: { fontSize: 15, fontWeight: '600' },
+  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
   sectionLabel: { marginTop: 14, marginBottom: 8 },
   readRow: { flexDirection: 'row', marginTop: 12, marginBottom: 12 },
   readCol: { flex: 1, alignItems: 'center' },
-  readLetter: { fontSize: 11, fontWeight: '800', letterSpacing: 1, marginBottom: 2 },
-  readValue: { fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  unit: { fontSize: 12, fontWeight: '600' },
-  divider: { height: StyleSheet.hairlineWidth, marginTop: 14 },
+  readLetter: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 2 },
+  readValue: { fontSize: 24, fontWeight: '600', letterSpacing: -0.3, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  unit: { fontSize: 13, fontWeight: '500', letterSpacing: 0 },
+  calorieLabel: { fontSize: 14, fontWeight: '500' },
+  divider: { height: LINE, marginTop: 14 },
   calorieRow: {
     marginTop: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
   },
-  kcal: { fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  kcal: { fontSize: 18, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   empty: { marginTop: 10, fontSize: 14, fontWeight: '500' },
   macroRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   field: {
@@ -425,16 +426,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 8,
     height: 42,
   },
-  fieldLetter: { fontSize: 11, fontWeight: '800', marginRight: 4 },
+  fieldLetter: { fontSize: 11, fontWeight: '600', marginRight: 4 },
   fieldInput: {
     flex: 1,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
+    fontFamily: NUMBERS,
     padding: 0,
   },
   hint: { marginTop: 8, fontSize: 11, fontWeight: '500' },
@@ -446,8 +448,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 12,
   },
-  entryTime: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  entryTime: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   entryName: { flexShrink: 1, fontSize: 13, fontWeight: '600' },
   entryChips: { flexDirection: 'row', gap: 10, flexShrink: 1, marginLeft: 'auto' },
-  entryChip: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  entryChip: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
 });

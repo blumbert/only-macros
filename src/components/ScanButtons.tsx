@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ScanSource, ScanState } from '../nutrition/useLabelScan';
-import { useTheme } from '../theme';
+import { LINE, useTheme } from '../theme';
 
 type Props = {
   state: ScanState;
@@ -98,13 +98,13 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 46,
     borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  label: { fontSize: 15, fontWeight: '700' },
+  label: { fontSize: 15, fontWeight: '600' },
   status: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 10 },
   statusText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 18 },
   link: { fontWeight: '700', textDecorationLine: 'underline' },

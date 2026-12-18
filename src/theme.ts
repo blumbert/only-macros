@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { Platform, StyleSheet, useColorScheme, type ViewStyle } from 'react-native';
 
 import { useAppearance } from './appearance';
 
@@ -48,6 +48,45 @@ const light: Palette = {
   onAccent: '#FFFFFF',
   macro: { c: '#B7791F', p: '#2563EB', f: '#7C3AED' },
 };
+
+/** Every border in the app: one thin line. */
+export const LINE = StyleSheet.hairlineWidth;
+
+/**
+ * Numbers are set in SF Pro Rounded on iPhone, the face Apple's own Fitness
+ * and Health apps use for theirs. Words stay in SF Pro.
+ */
+export const NUMBERS = Platform.select({
+  ios: 'ui-rounded',
+  web: 'ui-rounded, -apple-system, system-ui, sans-serif',
+  default: undefined,
+});
+
+/** Corner sizes: page cards, buttons and fields, and small things inside them. */
+export const RADIUS = { card: 22, button: 16, field: 14, small: 10 };
+
+/**
+ * A soft lift for the main cards. Light mode only: on dark the cards stand
+ * out by their colour alone.
+ */
+export function lift(isDark: boolean): ViewStyle {
+  if (isDark) return {};
+  return {
+    shadowColor: '#0D1117',
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  };
+}
+
+/**
+ * A main button's colours: the accent, or a quiet grey while it can't be
+ * used yet, rather than the accent faded out.
+ */
+export function primary(c: Palette, enabled: boolean): { fill: string; ink: string } {
+  return enabled ? { fill: c.accent, ink: c.onAccent } : { fill: c.surfaceAlt, ink: c.faint };
+}
 
 export function useTheme() {
   const system = useColorScheme();

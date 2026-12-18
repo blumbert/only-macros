@@ -6,7 +6,7 @@ import { setAppearance, useAppearance, type AppearanceChoice } from '../appearan
 import type { Profile } from '../fueling/model';
 import type { Units, useRunner } from '../fueling/profile';
 import type { useTargets } from '../targets/store';
-import { useTheme } from '../theme';
+import { LINE, useTheme } from '../theme';
 import { heightText, weightText } from './DailyTargetsSheet';
 import { LIFESTYLE_OPTIONS, RunnerProfileForm, type RunnerPrefill } from './RunnerProfileForm';
 import { Segmented } from './Segmented';
@@ -254,14 +254,14 @@ function Card({
   );
 }
 
-const hairline = StyleSheet.hairlineWidth * 2;
+const hairline = LINE;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   section: {
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: 0.6,
     marginTop: 18,
     marginBottom: 8,
     paddingHorizontal: 4,
@@ -275,8 +275,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginBottom: 6 },
-  edit: { fontSize: 14, fontWeight: '700' },
+  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginBottom: 6 },
+  edit: { fontSize: 14, fontWeight: '600' },
   line: { fontSize: 14, fontWeight: '600', lineHeight: 20 },
   note: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 10 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

@@ -2,9 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useTheme } from '../theme';
+import { LINE, useTheme } from '../theme';
 
-const hairline = StyleSheet.hairlineWidth * 2;
+const hairline = LINE;
 
 /**
  * Targets the other tab is setting instead: `children` grayed out and out of
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
   },
-  title: { fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 8 },
+  title: { fontSize: 17, fontWeight: '700', textAlign: 'center', marginTop: 8 },
   body: { fontSize: 13, fontWeight: '500', lineHeight: 18, textAlign: 'center', marginTop: 6 },
   button: {
     marginTop: 14,
@@ -92,5 +92,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  buttonText: { fontSize: 15, fontWeight: '700' },
+  buttonText: { fontSize: 15, fontWeight: '600' },
 });

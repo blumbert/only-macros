@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Fragment, useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { useTheme } from '../theme';
+import { LINE, useTheme } from '../theme';
 
 export type MenuItem = {
   key: string;
@@ -49,6 +49,14 @@ export function AppMenu({
 
   return (
     <View style={StyleSheet.absoluteFill}>
+      {/* The page dims a little behind the menu, and a tap there closes it. */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: isDark ? 'rgba(0,0,0,0.45)' : 'rgba(13,17,23,0.12)', opacity: fade },
+        ]}
+      />
       <Pressable
         style={StyleSheet.absoluteFill}
         onPress={onClose}
@@ -62,7 +70,7 @@ export function AppMenu({
         style={[
           styles.card,
           {
-            top: anchor.y + anchor.height + 5,
+            top: anchor.y + anchor.height + 8,
             right: Math.max(width - (anchor.x + anchor.width), 12),
             shadowOpacity: isDark ? 0.5 : 0.18,
             opacity: fade,
@@ -81,7 +89,7 @@ export function AppMenu({
                 style={[
                   styles.groupHead,
                   i > 0 && styles.groupHeadBorder,
-                  { backgroundColor: c.surfaceAlt, borderColor: c.border },
+                  { backgroundColor: c.bg, borderColor: c.border },
                 ]}
               >
                 <Text style={[styles.groupTitle, { color: c.muted }]}>{item.group}</Text>
@@ -93,14 +101,13 @@ export function AppMenu({
                 item.onPress();
               }}
               accessibilityRole="menuitem"
-              style={({ pressed }) => [
-                styles.item,
-                i > 0 &&
-                  !item.group && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
-                pressed && { backgroundColor: c.surfaceAlt },
-              ]}
+              style={({ pressed }) => [styles.item, pressed && { backgroundColor: c.surfaceAlt }]}
             >
-              <Ionicons name={item.icon} size={20} color={c.text} />
+              {/* Lines between items start at the labels, past the icons. */}
+              {i > 0 && !item.group ? (
+                <View style={[styles.separator, { backgroundColor: c.border }]} />
+              ) : null}
+              <Ionicons name={item.icon} size={19} color={c.muted} />
               <Text style={[styles.label, { color: c.text }]}>{item.label}</Text>
               {item.detail ? (
                 <Text style={[styles.detail, { color: c.muted }]}>{item.detail}</Text>
@@ -117,28 +124,29 @@ export function AppMenu({
 const styles = StyleSheet.create({
   card: {
     position: 'absolute',
-    minWidth: 220,
+    minWidth: 230,
     borderRadius: 16,
     shadowColor: '#000',
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
     elevation: 8,
   },
   inner: {
     borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     overflow: 'hidden',
   },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 13,
   },
-  label: { fontSize: 16, fontWeight: '600' },
-  detail: { marginLeft: 'auto', paddingLeft: 12, fontSize: 13, fontWeight: '600' },
-  groupHead: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, borderBottomWidth: StyleSheet.hairlineWidth },
-  groupHeadBorder: { borderTopWidth: StyleSheet.hairlineWidth },
-  groupTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
+  separator: { position: 'absolute', top: 0, left: 49, right: 0, height: LINE },
+  label: { fontSize: 16, fontWeight: '500' },
+  detail: { marginLeft: 'auto', paddingLeft: 12, fontSize: 13, fontWeight: '500' },
+  groupHead: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6, borderBottomWidth: LINE },
+  groupHeadBorder: { borderTopWidth: LINE },
+  groupTitle: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
 });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useTheme } from '../theme';
+import { LINE, useTheme } from '../theme';
 import { useTestChannel, versionLabel } from '../updates';
 import { FeatureDetail, FeatureRow, type FeatureKey } from './PremiumFeature';
 import { PremiumOffer } from './PremiumOffer';
@@ -110,11 +110,11 @@ function VersionLine() {
 
 const styles = StyleSheet.create({
   version: { fontSize: 11, fontWeight: '500', textAlign: 'center', marginTop: 14 },
-  headline: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
+  headline: { fontSize: 24, fontWeight: '700', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
   card: {
     marginTop: 14,
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     overflow: 'hidden',
   },
 });

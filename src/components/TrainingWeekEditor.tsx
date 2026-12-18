@@ -16,7 +16,7 @@ import {
   type Weeks,
   type WeekXt,
 } from '../fueling/training';
-import { useTheme } from '../theme';
+import { LINE, NUMBERS, useTheme } from '../theme';
 import { Dropdown, range as optionRange } from './Dropdown';
 import { DoneTextInput } from './DoneTextInput';
 
@@ -406,12 +406,12 @@ const styles = StyleSheet.create({
     zIndex: 10,
     marginTop: 14,
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 15, fontWeight: '700' },
+  title: { fontSize: 15, fontWeight: '600' },
   note: { fontSize: 12, fontWeight: '500', marginTop: 10, lineHeight: 16 },
   fields: { flexDirection: 'row', gap: 10, marginTop: 14, marginBottom: 6 },
   flex: { flex: 1 },
@@ -419,11 +419,12 @@ const styles = StyleSheet.create({
   fieldInput: {
     height: 42,
     borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 12,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
+    fontFamily: NUMBERS,
   },
   chipRow: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   rowLabel: { width: 72, fontSize: 12, fontWeight: '600' },
@@ -436,7 +437,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipText: { fontSize: 13, fontWeight: '700' },
+  chipText: { fontSize: 13, fontWeight: '600' },
   // Minutes and effort: rounded rectangles, set apart from the tap-to-check circles.
   box: {
     width: 34,
@@ -445,18 +446,18 @@ const styles = StyleSheet.create({
     padding: 0,
     textAlign: 'center',
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   chipGap: { width: 34, height: 26 },
   raised: { zIndex: 10 },
   headerRow: { marginTop: 14 },
-  dayHead: { width: 34, textAlign: 'center', fontSize: 12, fontWeight: '700' },
-  sectionHead: { fontSize: 13, fontWeight: '700', marginTop: 10 },
-  divider: { height: StyleSheet.hairlineWidth * 2, marginTop: 14, marginBottom: 2 },
+  dayHead: { width: 34, textAlign: 'center', fontSize: 12, fontWeight: '600' },
+  sectionHead: { fontSize: 13, fontWeight: '600', marginTop: 10 },
+  divider: { height: LINE, marginTop: 14, marginBottom: 2 },
   howToggle: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 2 },
   howToggleText: { fontSize: 13, fontWeight: '600' },
   how: { marginTop: 4 },
-  howHead: { fontSize: 13, fontWeight: '700', marginTop: 10 },
+  howHead: { fontSize: 13, fontWeight: '600', marginTop: 10 },
   howText: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 4 },
   error: { fontSize: 13, fontWeight: '600', marginTop: 8 },
 });

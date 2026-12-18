@@ -32,7 +32,7 @@ import {
 } from '../fueling/training';
 import { calories, sumDay, type Log } from '../storage';
 import type { HealthEnergy } from '../targets/model';
-import { formatNumber, useTheme } from '../theme';
+import { formatNumber, LINE, NUMBERS, useTheme } from '../theme';
 import { DayNav } from './DayNav';
 import { DoneTextInput } from './DoneTextInput';
 import { Dropdown, range as optionRange } from './Dropdown';
@@ -1004,35 +1004,35 @@ function Signs() {
 const styles = StyleSheet.create({
   // The first heading sits right under the sheet's header bar.
   underNav: { marginTop: 20 },
-  sectionTitle: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3, marginTop: 18, marginBottom: 2, textAlign: 'center' },
+  sectionTitle: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3, marginTop: 18, marginBottom: 2, textAlign: 'center' },
   flex: { flex: 1 },
   intro: { fontSize: 14, fontWeight: '500', lineHeight: 20, marginBottom: 14, paddingHorizontal: 4 },
   card: {
     marginTop: 14,
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   // The day selector, over the training and targets cards.
-  eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
   emptyFirst: { marginTop: 0 },
   empty: { marginTop: 10, fontSize: 14, fontWeight: '500', lineHeight: 19 },
-  kcal: { fontSize: 30, fontWeight: '800', marginTop: 8, fontVariant: ['tabular-nums'] },
+  kcal: { fontSize: 30, fontWeight: '600', marginTop: 8, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   unit: { fontSize: 13, fontWeight: '600' },
   // Sits in the gap under the run's boxes, so it doesn't push the card down.
   useHealth: { position: 'absolute', top: '100%', marginTop: 4, alignSelf: 'center' },
-  useHealthLabel: { fontSize: 12, fontWeight: '700' },
+  useHealthLabel: { fontSize: 12, fontWeight: '600' },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 14, marginBottom: 6 },
   why: { fontSize: 12, fontWeight: '500', lineHeight: 17, marginTop: 6 },
   notice: {
     marginTop: 14,
     borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     padding: 12,
     gap: 6,
   },
-  noticeTitle: { fontSize: 13, fontWeight: '700' },
+  noticeTitle: { fontSize: 13, fontWeight: '600' },
   noticeText: { fontSize: 12, fontWeight: '500', lineHeight: 17 },
   // Above what follows, so an open dropdown floats over the numbers below.
   // Over the cards below it, for the dropdowns.
@@ -1046,33 +1046,34 @@ const styles = StyleSheet.create({
     width: 40,
     height: 34,
     borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     padding: 0,
     textAlign: 'center',
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
+    fontFamily: NUMBERS,
   },
   // The run needs less room than cross-training's two wider boxes.
-  trainingLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
-  trainingDivider: { width: StyleSheet.hairlineWidth * 2, marginHorizontal: 8 },
+  trainingLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
+  trainingDivider: { width: LINE, marginHorizontal: 8 },
   warnings: { marginTop: 10, gap: 8 },
   warningRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
   eaWarning: { marginTop: 8 },
   warningText: { flex: 1, fontSize: 12, fontWeight: '500', lineHeight: 17 },
   eaRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  eaStatus: { fontSize: 13, fontWeight: '700' },
+  eaStatus: { fontSize: 13, fontWeight: '600' },
   healthHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  healthStatus: { fontSize: 15, fontWeight: '700', marginTop: 8 },
+  healthStatus: { fontSize: 15, fontWeight: '600', marginTop: 8 },
   healthSynced: { marginLeft: 'auto', fontSize: 11, fontWeight: '600' },
   healthActions: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
   healthPrimary: { height: 42, paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center' },
-  healthPrimaryLabel: { fontSize: 15, fontWeight: '700' },
+  healthPrimaryLabel: { fontSize: 15, fontWeight: '600' },
   healthSecondary: {
     height: 36,
     paddingHorizontal: 14,
     borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     justifyContent: 'center',
   },
   healthSecondaryLabel: { fontSize: 14, fontWeight: '600' },

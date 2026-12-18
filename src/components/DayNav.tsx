@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fromDayKey, type DayKey } from '../date';
-import { useTheme } from '../theme';
+import { LINE, useTheme } from '../theme';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -108,14 +108,14 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     alignItems: 'center',
     justifyContent: 'center',
   },
   middle: { flex: 1, alignItems: 'center' },
-  name: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
+  name: { fontSize: 20, fontWeight: '700', letterSpacing: -0.3 },
   sub: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   date: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
   tag: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
-  tagText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  tagText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
 });

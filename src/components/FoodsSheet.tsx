@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { confirmDestructive } from '../confirm';
 import type { FoodsStore } from '../foods';
 import type { MealsStore } from '../meals';
-import { useTheme } from '../theme';
+import { LINE, useTheme } from '../theme';
 import { KeyboardScrollView } from './KeyboardDone';
 import { MealEditor } from './MealEditor';
 import { FoodForm, FoodRow } from './SavedFoodForm';
@@ -243,16 +243,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  addLabel: { fontSize: 16, fontWeight: '700' },
+  addLabel: { fontSize: 16, fontWeight: '600' },
   empty: { marginTop: 18, fontSize: 14, fontWeight: '500', lineHeight: 20, paddingHorizontal: 4 },
   list: {
     marginTop: 14,
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 16,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
-  eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
   recipesHead: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   },
   recipesTitle: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   newRecipe: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  newRecipeLabel: { fontSize: 14, fontWeight: '700' },
+  newRecipeLabel: { fontSize: 14, fontWeight: '600' },
   recipesList: { marginTop: 8 },
   recipesHint: { marginTop: 8, fontSize: 13, fontWeight: '500', lineHeight: 18, paddingHorizontal: 4 },
 });

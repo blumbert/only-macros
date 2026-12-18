@@ -8,7 +8,7 @@ import { parseServingsName, servingsName } from '../foods';
 import { parseMacroInput, sanitizeMacroInput } from '../macroInput';
 import { scale } from '../nutrition/parseLabel';
 import type { Entry, Totals } from '../storage';
-import { formatGrams, MACROS, useTheme, type MacroKey } from '../theme';
+import { formatGrams, LINE, lift, type MacroKey, MACROS, NUMBERS, RADIUS, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { ServingsInput } from './ServingsInput';
 
@@ -51,7 +51,7 @@ const servingFor = (entry: Entry): Serving | null => {
 const rowLabel = (entry: Entry) => (entry.name ? `${entry.name}, ${formatTime(entry.at)}` : `${formatTime(entry.at)} entry`);
 
 export function RecentEntries({ entries, onSave, onDelete }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>({ c: '', p: '', f: '' });
   const [serving, setServing] = useState<Serving | null>(null);
@@ -97,7 +97,7 @@ export function RecentEntries({ entries, onSave, onDelete }: Props) {
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, lift(isDark), { backgroundColor: c.surface, borderColor: c.border }]}>
       <Text style={[styles.eyebrow, { color: c.muted }]}>RECENT ENTRIES</Text>
 
       {sorted.length === 0 ? (
@@ -107,7 +107,7 @@ export function RecentEntries({ entries, onSave, onDelete }: Props) {
           {sorted.map((entry, i) => (
             <View
               key={entry.id}
-              style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }]}
+              style={[styles.row, i > 0 && { borderTopWidth: LINE, borderTopColor: c.border }]}
             >
               {editingId === entry.id ? (
                 <View style={styles.editor}>
@@ -188,7 +188,7 @@ export function RecentEntries({ entries, onSave, onDelete }: Props) {
                       accessibilityLabel={`Edit ${rowLabel(entry)}`}
                       style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
                     >
-                      <Ionicons name="pencil-outline" size={18} color={c.muted} />
+                      <Ionicons name="pencil-outline" size={17} color={c.faint} />
                     </Pressable>
                     <Pressable
                       onPress={() => confirmDelete(entry)}
@@ -197,7 +197,7 @@ export function RecentEntries({ entries, onSave, onDelete }: Props) {
                       accessibilityLabel={`Delete ${rowLabel(entry)}`}
                       style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
                     >
-                      <Ionicons name="trash-outline" size={18} color={c.muted} />
+                      <Ionicons name="trash-outline" size={17} color={c.faint} />
                     </Pressable>
                   </View>
                 </>
@@ -212,21 +212,17 @@ export function RecentEntries({ entries, onSave, onDelete }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 24,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    paddingHorizontal: 18,
-    paddingTop: 16,
+    borderRadius: RADIUS.card,
+    borderWidth: LINE,
+    paddingHorizontal: 20,
+    paddingTop: 18,
     paddingBottom: 6,
   },
-  eyebrow: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.1,
-  },
+  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
   empty: {
-    marginTop: 14,
-    marginBottom: 10,
-    fontSize: 14,
+    marginTop: 12,
+    marginBottom: 14,
+    fontSize: 15,
     fontWeight: '500',
   },
   list: { marginTop: 10 },
@@ -234,15 +230,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
+    paddingVertical: 14,
   },
   rowText: { flexShrink: 1 },
   rowMain: { flexDirection: 'row', alignItems: 'baseline', gap: 12, flexShrink: 1 },
-  name: { fontSize: 13, fontWeight: '600', marginTop: 3 },
-  time: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  name: { fontSize: 14, fontWeight: '500', marginTop: 3 },
+  time: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   chips: { flexDirection: 'row', gap: 10 },
-  chip: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  actions: { flexDirection: 'row', gap: 4 },
+  chip: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  actions: { flexDirection: 'row', gap: 8 },
   iconButton: { padding: 4 },
   editor: { flex: 1, gap: 10 },
   servingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -257,10 +253,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 8,
     height: 40,
   },
-  editLetter: { fontSize: 11, fontWeight: '800', marginRight: 4 },
-  editInput: { flex: 1, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'], padding: 0 },
+  editLetter: { fontSize: 11, fontWeight: '600', marginRight: 4 },
+  editInput: { flex: 1, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, padding: 0 },
 });

@@ -3,7 +3,7 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import type { HealthEnergy } from '../targets/model';
 import { TARGET_RULES } from '../targets/rules';
-import { formatNumber, useTheme } from '../theme';
+import { formatNumber, LINE, useTheme } from '../theme';
 
 /**
  * The switch for using Apple Health's calories burned, with what it's found:
@@ -65,12 +65,12 @@ const styles = StyleSheet.create({
   card: {
     marginTop: 14,
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   text: { flex: 1 },
   title: { fontSize: 15, fontWeight: '600' },

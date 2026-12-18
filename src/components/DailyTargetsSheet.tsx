@@ -16,7 +16,7 @@ import {
 import { TARGET_RULES, TARGET_SOURCES } from '../targets/rules';
 import { runnerGoalFor } from '../profiles';
 import { effectiveProfile, targetsForDay, type useTargets } from '../targets/store';
-import { formatGrams, formatNumber, useTheme } from '../theme';
+import { formatGrams, formatNumber, LINE, useTheme } from '../theme';
 import { DayNav } from './DayNav';
 import { HealthEnergyCard } from './HealthEnergyCard';
 import { ManualTargetsForm } from './ManualTargetsForm';
@@ -437,11 +437,11 @@ function Summary({ targets, day, onEdit }: { targets: Targets; day: DayKey; onEd
   );
 }
 
-const hairline = StyleSheet.hairlineWidth * 2;
+const hairline = LINE;
 
 const styles = StyleSheet.create({
   intro: { fontSize: 15, fontWeight: '500', lineHeight: 21, paddingHorizontal: 4, marginBottom: 6 },
-  sectionLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginTop: 16, marginBottom: 8, paddingHorizontal: 4 },
+  sectionLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 16, marginBottom: 8, paddingHorizontal: 4 },
   choice: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -453,12 +453,12 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   choiceText: { flex: 1 },
-  choiceTitle: { fontSize: 16, fontWeight: '700' },
+  choiceTitle: { fontSize: 16, fontWeight: '600' },
   choiceBody: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 2 },
-  eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
   title: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.3,
     // Clear of the day picker above it.
     marginTop: 20,
@@ -478,7 +478,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  runnerButtonText: { fontSize: 16, fontWeight: '700' },
+  runnerButtonText: { fontSize: 16, fontWeight: '600' },
   notice: { marginTop: 14, borderRadius: 14, borderWidth: hairline, padding: 12 },
   noticeText: { fontSize: 12, fontWeight: '500', lineHeight: 17 },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 14, marginBottom: 6 },
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   switchLabel: { fontSize: 15, fontWeight: '600' },
   switchHint: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 3 },
   summaryHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  edit: { fontSize: 14, fontWeight: '700' },
+  edit: { fontSize: 14, fontWeight: '600' },
   summaryLine: { fontSize: 14, fontWeight: '500', lineHeight: 20, marginTop: 2 },
   switchMode: { alignSelf: 'center', marginTop: 18 },
   switchModeText: { fontSize: 14, fontWeight: '600' },

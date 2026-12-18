@@ -74,6 +74,6 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10 },
   off: { opacity: 0.45 },
   text: { flex: 1, gap: 2 },
-  name: { fontSize: 15, fontWeight: '700' },
+  name: { fontSize: 15, fontWeight: '600' },
   serving: { fontSize: 13, fontWeight: '500' },
 });

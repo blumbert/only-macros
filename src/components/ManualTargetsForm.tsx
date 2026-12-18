@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { calories, type Totals } from '../storage';
 import type { ManualTargets } from '../targets/model';
-import { formatNumber, MACROS, useTheme, type MacroKey } from '../theme';
+import { formatNumber, LINE, type MacroKey, MACROS, NUMBERS, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 
 type Draft = Record<MacroKey, string>;
@@ -164,13 +164,13 @@ export function ManualTargetsForm({ initial, suggestion, onSave, onCancel }: Pro
   );
 }
 
-const hairline = StyleSheet.hairlineWidth * 2;
+const hairline = LINE;
 
 const styles = StyleSheet.create({
   card: { borderRadius: 20, borderWidth: hairline, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   switchLabel: { flex: 1, fontSize: 14, fontWeight: '500' },
-  section: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginTop: 18, marginBottom: 8 },
+  section: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 18, marginBottom: 8 },
   boxes: { flexDirection: 'row', gap: 8 },
   box: {
     flex: 1,
@@ -181,15 +181,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     height: 46,
   },
-  boxLetter: { fontSize: 12, fontWeight: '800', marginRight: 6 },
-  input: { flex: 1, minWidth: 0, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'], padding: 0 },
+  boxLetter: { fontSize: 12, fontWeight: '600', marginRight: 6 },
+  input: { flex: 1, minWidth: 0, fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, padding: 0 },
   unit: { fontSize: 12, fontWeight: '600', marginLeft: 2 },
-  kcal: { fontSize: 13, fontWeight: '600', marginTop: 10, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  kcal: { fontSize: 13, fontWeight: '600', marginTop: 10, textAlign: 'center', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   weekHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 16, marginBottom: 4 },
-  weekLetter: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '800' },
-  weekKcalHead: { width: 48, textAlign: 'right', fontSize: 11, fontWeight: '700' },
+  weekLetter: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '600' },
+  weekKcalHead: { width: 48, textAlign: 'right', fontSize: 11, fontWeight: '600' },
   weekRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  dayLabel: { width: 36, fontSize: 13, fontWeight: '700' },
+  dayLabel: { width: 36, fontSize: 13, fontWeight: '600' },
   smallBox: {
     flex: 1,
     flexDirection: 'row',
@@ -199,13 +199,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     height: 38,
   },
-  smallInput: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'], padding: 0 },
-  weekKcal: { width: 48, textAlign: 'right', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  smallInput: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, padding: 0 },
+  weekKcal: { width: 48, textAlign: 'right', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   copy: { alignSelf: 'center', marginTop: 14 },
   copyLabel: { fontSize: 14, fontWeight: '600' },
   error: { fontSize: 13, fontWeight: '600', marginTop: 14 },
   save: { marginTop: 18, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  saveLabel: { fontSize: 16, fontWeight: '700' },
+  saveLabel: { fontSize: 16, fontWeight: '600' },
   cancel: { alignSelf: 'center', marginTop: 12 },
   cancelLabel: { fontSize: 14, fontWeight: '600' },
 });

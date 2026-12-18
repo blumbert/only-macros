@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { sanitizeMacroInput } from '../macroInput';
-import { MACROS, useTheme, type MacroKey } from '../theme';
+import { LINE, type MacroKey, MACROS, NUMBERS, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 
 export type MacroDraft = Record<MacroKey, string>;
@@ -38,7 +38,7 @@ export function MacroInputs({ draft, onChange, labelPrefix, missing = [] }: Prop
               {
                 backgroundColor: c.surfaceAlt,
                 borderColor: flagged ? c.macro[m.key] : c.border,
-                borderWidth: flagged ? 1.5 : StyleSheet.hairlineWidth * 2,
+                borderWidth: flagged ? 1.5 : LINE,
               },
             ]}
           >
@@ -74,14 +74,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     height: 46,
   },
-  letter: { fontSize: 12, fontWeight: '800', marginRight: 6 },
+  letter: { fontSize: 12, fontWeight: '600', marginRight: 6 },
   input: {
     flex: 1,
     // A web <input> has an intrinsic width and won't shrink in a row without this.
     minWidth: 0,
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
+    fontFamily: NUMBERS,
     padding: 0,
   },
   unit: { fontSize: 12, fontWeight: '600' },

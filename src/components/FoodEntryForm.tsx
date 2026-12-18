@@ -8,7 +8,7 @@ import { buzzSuccess } from '../haptics';
 import { parseMacroInput } from '../macroInput';
 import { caloriesDisagree, scale } from '../nutrition/parseLabel';
 import { calories, MAX_NAME, type Totals } from '../storage';
-import { formatGrams, formatNumber, useTheme, type MacroKey } from '../theme';
+import { formatGrams, formatNumber, LINE, type MacroKey, NUMBERS, primary, useTheme } from '../theme';
 import { EMPTY_MACRO_DRAFT, MacroInputs, type MacroDraft } from './MacroInputs';
 import { ServingsInput } from './ServingsInput';
 import { DoneTextInput } from './DoneTextInput';
@@ -246,11 +246,11 @@ export function FoodEntryForm({
         accessibilityRole="button"
         style={({ pressed }) => [
           styles.addButton,
-          { backgroundColor: c.accent, opacity: !canAdd ? 0.3 : pressed ? 0.75 : 1 },
+          { backgroundColor: primary(c, canAdd).fill, opacity: pressed ? 0.8 : 1 },
         ]}
       >
-        <Ionicons name="add" size={22} color={c.onAccent} />
-        <Text style={[styles.addLabel, { color: c.onAccent }]}>Add to {dayPhrase}</Text>
+        <Ionicons name="add" size={21} color={primary(c, canAdd).ink} />
+        <Text style={[styles.addLabel, { color: primary(c, canAdd).ink }]}>Add to {dayPhrase}</Text>
       </Pressable>
     </>
   );
@@ -270,13 +270,13 @@ export const entryStyles = StyleSheet.create({
   card: {
     marginTop: 14,
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   hint: { fontSize: 12, fontWeight: '500', lineHeight: 17, marginTop: 8 },
   hintTop: { marginTop: 0, marginBottom: 12 },
-  eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
 });
 
 const styles = StyleSheet.create({
@@ -286,25 +286,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
   dayLabelWrap: { alignItems: 'center' },
-  dayLabel: { fontSize: 16, fontWeight: '700', marginTop: 2 },
+  dayLabel: { fontSize: 16, fontWeight: '600', marginTop: 2 },
   sectionLabel: { marginBottom: 8 },
   spaced: { marginTop: 16 },
   added: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, paddingHorizontal: 4 },
   addedText: { fontSize: 13, fontWeight: '600', flex: 1 },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 16, marginBottom: 12 },
   totalRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  totalMacros: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  totalKcal: { fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  totalMacros: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  totalKcal: { fontSize: 22, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   unit: { fontSize: 12, fontWeight: '600' },
   nameInput: {
     height: 46,
     borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 12,
     fontSize: 16,
     fontWeight: '600',
@@ -319,11 +319,11 @@ const styles = StyleSheet.create({
   addButton: {
     marginTop: 16,
     height: 54,
-    borderRadius: 18,
+    borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  addLabel: { fontSize: 16, fontWeight: '700' },
+  addLabel: { fontSize: 17, fontWeight: '600' },
 });

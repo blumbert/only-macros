@@ -70,7 +70,7 @@ import {
   targetsHealthEnergy,
   useTargets,
 } from './src/targets/store';
-import { formatGrams, MACROS, useTheme, type MacroKey } from './src/theme';
+import { formatGrams, LINE, type MacroKey, MACROS, primary, RADIUS, useTheme } from './src/theme';
 import { useOtaUpdates } from './src/updates';
 import { useWhatsNew } from './src/whatsNew';
 import { WhatsNew, whatsNewPages } from './src/components/WhatsNew';
@@ -525,6 +525,8 @@ function Screen() {
     return () => clearTimeout(timer);
   }, [lastAdd, toastOpacity]);
 
+  const addColors = primary(c, canAdd);
+
   return (
     // The menu is positioned from the menu button's place on screen, so it's
     // drawn over this full-screen view rather than inside the safe-area padding.
@@ -696,11 +698,11 @@ function Screen() {
             accessibilityLabel="Add to daily totals"
             style={({ pressed }) => [
               styles.addButton,
-              { backgroundColor: c.accent, opacity: !canAdd ? 0.3 : pressed ? 0.75 : 1 },
+              { backgroundColor: addColors.fill, opacity: pressed ? 0.8 : 1 },
             ]}
           >
-            <Ionicons name="add" size={22} color={c.onAccent} />
-            <Text style={[styles.addLabel, { color: c.onAccent }]}>Add to today</Text>
+            <Ionicons name="add" size={21} color={addColors.ink} />
+            <Text style={[styles.addLabel, { color: addColors.ink }]}>Add to today</Text>
           </Pressable>
 
           <View style={styles.totals}>
@@ -895,7 +897,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   header: {
     paddingHorizontal: 4,
-    paddingBottom: 18,
+    paddingBottom: 20,
   },
   headerRow: {
     flexDirection: 'row',
@@ -914,12 +916,12 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   headerGap: { marginRight: 8 },
-  subtitle: { fontSize: 14, fontWeight: '600', marginTop: -2 },
+  subtitle: { fontSize: 15, fontWeight: '500', marginTop: 0 },
   menuButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: LINE,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
@@ -933,17 +935,17 @@ const styles = StyleSheet.create({
   searchLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 4 },
   searchLabel: { fontSize: 14, fontWeight: '600' },
   addButton: {
-    marginTop: 12,
+    marginTop: 14,
     height: 54,
-    borderRadius: 18,
+    borderRadius: RADIUS.button,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  addLabel: { fontSize: 16, fontWeight: '700' },
-  totals: { marginTop: 22 },
-  recent: { marginTop: 16 },
+  addLabel: { fontSize: 17, fontWeight: '600' },
+  totals: { marginTop: 24 },
+  recent: { marginTop: 12 },
   toastWrap: {
     position: 'absolute',
     left: 16,
@@ -957,8 +959,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 11,
     borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
   },
-  toastText: { fontSize: 13, fontWeight: '600' },
-  toastUndo: { fontSize: 13, fontWeight: '800' },
+  toastText: { fontSize: 14, fontWeight: '500' },
+  toastUndo: { fontSize: 14, fontWeight: '600' },
 });

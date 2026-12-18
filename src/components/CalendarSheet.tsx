@@ -21,7 +21,7 @@ import {
 } from '../date';
 import type { Pantry } from '../meals';
 import { calories, sumDay, type Log, type Totals } from '../storage';
-import { formatNumber, useTheme } from '../theme';
+import { formatNumber, LINE, NUMBERS, useTheme } from '../theme';
 import { DayCard } from './DayCard';
 import { KeyboardScrollView } from './KeyboardDone';
 
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cellDay: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  cellKcal: { fontSize: 9, fontWeight: '600', marginTop: 1, fontVariant: ['tabular-nums'] },
+  cellDay: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  cellKcal: { fontSize: 9, fontWeight: '600', marginTop: 1, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   summary: { marginTop: 16, textAlign: 'center', fontSize: 12, fontWeight: '600' },
 });

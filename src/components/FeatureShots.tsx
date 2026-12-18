@@ -16,7 +16,7 @@ import {
 } from '../premium/mealsExample';
 import { calories } from '../storage';
 import { asDayGoal, autoTargets, type BodyProfile } from '../targets/model';
-import { formatGrams, formatNumber, MACROS, useTheme } from '../theme';
+import { formatGrams, formatNumber, LINE, MACROS, NUMBERS, useTheme } from '../theme';
 import { BASIS } from './AiSearchSheet';
 import { weeklyText } from './TargetsProfileForm';
 
@@ -811,7 +811,7 @@ export function MealPickShot() {
   );
 }
 
-const hairline = StyleSheet.hairlineWidth * 2;
+const hairline = LINE;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
@@ -834,7 +834,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 12, borderWidth: hairline, padding: 10 },
   small: { fontSize: 11, fontWeight: '500', lineHeight: 15 },
   tiny: { fontSize: 10, fontWeight: '500' },
-  eyebrow: { fontSize: 9, fontWeight: '700', letterSpacing: 0.8 },
+  eyebrow: { fontSize: 9, fontWeight: '700', letterSpacing: 0.6 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   gapTop: { marginTop: 8 },
 
@@ -859,8 +859,8 @@ const styles = StyleSheet.create({
   stepValue: { fontSize: 12, fontWeight: '700', minWidth: 10, textAlign: 'center' },
   boxes: { flexDirection: 'row', gap: 6, marginTop: 8 },
   box: { flex: 1, borderRadius: 8, borderWidth: hairline, paddingHorizontal: 7, paddingVertical: 5 },
-  boxLetter: { fontSize: 9, fontWeight: '800' },
-  boxValue: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  boxLetter: { fontSize: 9, fontWeight: '700' },
+  boxValue: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   switch: { width: 26, height: 16, borderRadius: 8, padding: 2, alignItems: 'flex-end' },
   knob: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#FFFFFF' },
   add: { marginTop: 8, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
@@ -893,12 +893,12 @@ const styles = StyleSheet.create({
   tableRow: { flexDirection: 'row', alignItems: 'center' },
   tableBody: { marginTop: 6 },
   tableLabel: { width: 78 },
-  tableHead: { flex: 1, fontSize: 9, fontWeight: '800', textAlign: 'right' },
-  tableValue: { flex: 1, fontSize: 12, fontWeight: '700', textAlign: 'right', fontVariant: ['tabular-nums'] },
+  tableHead: { flex: 1, fontSize: 9, fontWeight: '700', textAlign: 'right' },
+  tableValue: { flex: 1, fontSize: 12, fontWeight: '700', textAlign: 'right', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   kcalCol: { flex: 1.4 },
 
   bold: { fontWeight: '700' },
-  miniTitle: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  miniTitle: { fontSize: 12, fontWeight: '700', textAlign: 'center' },
   miniLine: { height: hairline, marginTop: 8 },
   miniKcal: { flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', gap: 6, marginTop: 6 },
   option: { borderRadius: 8, borderWidth: hairline, paddingHorizontal: 8, paddingVertical: 5, marginTop: 5 },
@@ -907,8 +907,8 @@ const styles = StyleSheet.create({
   manualBox: { flex: 1, marginHorizontal: 2, borderRadius: 6, borderWidth: hairline, paddingVertical: 4, alignItems: 'center' },
   cols: { flexDirection: 'row', gap: 4, marginTop: 4 },
   col: { flex: 1, alignItems: 'center' },
-  colHead: { fontSize: 9, fontWeight: '800' },
-  bigValue: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'], marginVertical: 1 },
+  colHead: { fontSize: 9, fontWeight: '700' },
+  bigValue: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, marginVertical: 1 },
 
   itemLine: { paddingVertical: 2.5 },
   itemsTop: { marginTop: 3 },
@@ -918,5 +918,5 @@ const styles = StyleSheet.create({
   listLine: { paddingVertical: 5 },
   totalLine: { marginTop: 7, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth },
   mealAdd: { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 },
-  mealAddLabel: { fontSize: 10, fontWeight: '800' },
+  mealAddLabel: { fontSize: 10, fontWeight: '700' },
 });

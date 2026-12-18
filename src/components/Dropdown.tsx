@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useTheme } from '../theme';
+import { LINE, NUMBERS, useTheme } from '../theme';
 
 export type Option = { value: number; label: string };
 
@@ -109,7 +109,7 @@ export function Dropdown({
                   ]}
                 >
                   <Text
-                    style={[styles.rowText, { color: c.text, fontWeight: on ? '800' : '600' }]}
+                    style={[styles.rowText, { color: c.text, fontWeight: on ? '700' : '500' }]}
                     maxFontSizeMultiplier={1.2}
                   >
                     {o.label}
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   box: {
     height: 34,
     borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     paddingHorizontal: 4,
     flexDirection: 'row',
     alignItems: 'center',
@@ -144,13 +144,13 @@ const styles = StyleSheet.create({
   boxCompact: { height: 26, borderRadius: 8, paddingHorizontal: 4, gap: 1, justifyContent: 'center' },
   valueCompact: { fontSize: 12 },
   listCompact: { top: 30 },
-  value: { flexShrink: 1, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  value: { flexShrink: 1, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   list: {
     position: 'absolute',
     top: 38,
     left: 0,
     borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderWidth: LINE,
     overflow: 'hidden',
     shadowColor: '#000',
     shadowOpacity: 0.18,
@@ -159,5 +159,5 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   row: { height: ROW, justifyContent: 'center', paddingHorizontal: 10 },
-  rowText: { fontSize: 15, fontVariant: ['tabular-nums'] },
+  rowText: { fontSize: 15, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
 });
