@@ -689,13 +689,7 @@ export function MealShot({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <Shot style={style}>
       <Card>
-        <View style={styles.between}>
-          <Text style={[styles.name, { color: c.text }]}>{meal.name}</Text>
-          <View style={[styles.mealAdd, { backgroundColor: c.accent }]}>
-            <Ionicons name="add" size={12} color={c.onAccent} />
-            <Text style={[styles.mealAddLabel, { color: c.onAccent }]}>Today</Text>
-          </View>
-        </View>
+        <Text style={[styles.name, { color: c.text }]}>{meal.name}</Text>
         <View style={styles.gapTop}>
           {meal.items.map((raw) => {
             const item = liveItem(raw, EXAMPLE_LOOKUP);
@@ -917,6 +911,4 @@ const styles = StyleSheet.create({
   itemTitle: { fontSize: 12, fontWeight: '700', marginBottom: 1 },
   listLine: { paddingVertical: 5 },
   totalLine: { marginTop: 7, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth },
-  mealAdd: { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 },
-  mealAddLabel: { fontSize: 10, fontWeight: '700' },
 });

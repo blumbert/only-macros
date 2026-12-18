@@ -817,8 +817,6 @@ function Screen() {
         locked={!mealsUnlocked}
         foods={foods}
         meals={meals}
-        today={today}
-        onAdd={addOn}
         onChanged={premium.refresh}
         startNew={mealsStart}
       />
