@@ -52,38 +52,50 @@ const SHOTS = [
     sub: 'Type carbs, protein and fat, or pick a saved food. No ads, no account.',
   },
   {
-    file: '2-targets',
+    file: '2-meals',
     accent: ACCENT.p,
+    title: 'Whole meals <em>in one go</em>',
+    sub: 'With Premium: save your usual meals. Had 2 eggs, not 3? Change it before you add it.',
+  },
+  {
+    file: '3-recipes',
+    accent: ACCENT.f,
+    title: 'Recipes, <em>per serving</em>',
+    sub: 'With Premium: build a dish from your foods, and get its macros per serving.',
+  },
+  {
+    file: '4-targets',
+    accent: ACCENT.c,
     title: 'Know your <em>numbers</em>',
     sub: 'With Premium: daily calorie and macro targets from your goal, or set your own.',
   },
   {
-    file: '3-search',
-    accent: ACCENT.f,
+    file: '5-search',
+    accent: ACCENT.p,
     title: 'Describe it. <em>Get the macros.</em>',
     sub: 'With Premium, type any meal and get its macros, from the real label when there is one.',
   },
   {
-    file: '4-scan',
-    accent: ACCENT.c,
+    file: '6-scan',
+    accent: ACCENT.f,
     title: 'Snap a label. <em>Done.</em>',
     sub: 'Servings are multiplied for you, and the label is read right on your phone.',
   },
   {
-    file: '5-foods',
-    accent: ACCENT.p,
+    file: '7-foods',
+    accent: ACCENT.c,
     title: 'Your usual foods, <em>two taps</em> away',
     sub: 'Save them once. Then pick one, set the servings, add.',
   },
   {
-    file: '6-calendar',
-    accent: ACCENT.f,
+    file: '8-calendar',
+    accent: ACCENT.p,
     title: 'Every day <em>at a glance</em>',
     sub: 'Macros and calories for the whole month. Missed a day? Fix it later.',
   },
   {
-    file: '7-runner',
-    accent: ACCENT.c,
+    file: '9-runner',
+    accent: ACCENT.f,
     title: 'Fuel the <em>miles</em> you run',
     sub: 'With Premium: daily targets that move with your training, from sports-nutrition research.',
   },
@@ -192,6 +204,47 @@ function seed() {
     { id: 'f6', name: 'Whey protein shake', c: 3, p: 24, f: 1.5, serving: '1 scoop (30g)' },
     { id: 'f7', name: 'Banana', c: 27, p: 1.3, f: 0.4, serving: '1 medium' },
     { id: 'f8', name: 'Peanut butter', c: 7, p: 7, f: 16, serving: '2 tbsp (32g)' },
+    { id: 'f9', name: 'Egg', c: 0.4, p: 6.3, f: 4.8, serving: '1 large' },
+    { id: 'f10', name: '2% milk', c: 12, p: 8, f: 4.8, serving: '1 cup' },
+    { id: 'f11', name: 'Butter', c: 0, p: 0.1, f: 11.5, serving: '1 tbsp' },
+    { id: 'f12', name: 'Blueberries', c: 21, p: 1.1, f: 0.5, serving: '1 cup' },
+    { id: 'f13', name: 'Broccoli', c: 6, p: 2.6, f: 0.3, serving: '1 cup' },
+  ];
+
+  // Meals & Recipes: scrambled eggs (a recipe) inside the usual breakfast.
+  const byId = Object.fromEntries(foods.map((x) => [x.id, x]));
+  const item = (id, servings) => {
+    const x = byId[id];
+    return { ref: id, servings, name: x.name, c: x.c, p: x.p, f: x.f };
+  };
+  const perServing = (r) => {
+    const sum = (k) => r.items.reduce((a, i) => a + i[k] * i.servings, 0);
+    const one = (k) => Math.round((sum(k) / r.makes) * 10) / 10;
+    return { ref: r.id, name: r.name, c: one('c'), p: one('p'), f: one('f') };
+  };
+  const scrambled = {
+    id: 'r1', kind: 'recipe', name: 'Scrambled eggs', makes: 1,
+    items: [item('f9', 3), item('f10', 0.125), item('f11', 1)],
+  };
+  const oats = {
+    id: 'r2', kind: 'recipe', name: 'Overnight oats', makes: 2,
+    items: [item('f2', 2), item('f10', 1), item('f6', 1), item('f12', 1)],
+  };
+  const meals = [
+    scrambled,
+    oats,
+    {
+      id: 'm1', kind: 'meal', name: 'Usual breakfast', makes: 1, usedAt: t - 2 * h,
+      items: [{ ...perServing(scrambled), servings: 1 }, item('f1', 1), item('f12', 1)],
+    },
+    {
+      id: 'm2', kind: 'meal', name: 'Chicken & rice bowl', makes: 1, usedAt: t - 22 * h,
+      items: [item('f4', 1.5), item('f5', 1), item('f13', 1)],
+    },
+    {
+      id: 'm3', kind: 'meal', name: 'Post-run shake', makes: 1, usedAt: t - 46 * h,
+      items: [item('f6', 1), item('f7', 1), item('f8', 1), item('f10', 1)],
+    },
   ];
 
   // Training weeks run Monday to Sunday.
@@ -227,6 +280,7 @@ function seed() {
 
   localStorage.setItem('macrotracker.log.v1', JSON.stringify(log));
   localStorage.setItem('macrotracker.foods.v1', JSON.stringify(foods));
+  localStorage.setItem('macrotracker.meals.v1', JSON.stringify(meals));
   // Daily Targets from the questionnaire, the same person as the runner. Off
   // the main screen until its own shot switches it on (see SHOTS), and setting
   // the targets on running days too until the Runner shot hands them back.
@@ -251,7 +305,8 @@ function seed() {
 
 /**
  * Runs in the page: swap the web build's fallback system font for Inter, the
- * closest freely available match to iOS's San Francisco. Icon glyphs keep
+ * closest freely available match to iOS's San Francisco, and its numbers'
+ * rounded face (SF Pro Rounded on an iPhone) for Nunito. Icon glyphs keep
  * their own font.
  */
 async function iosFont() {
@@ -259,12 +314,20 @@ async function iosFont() {
     const link = document.createElement('link');
     link.id = 'inter';
     link.rel = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=block';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Inter:wght@400..900&family=Nunito:wght@400..900&display=block';
     document.head.appendChild(link);
     await new Promise((r) => (link.onload = r));
   }
-  for (const el of document.querySelectorAll('div, span, input, textarea')) {
-    if (!/ionicons/i.test(getComputedStyle(el).fontFamily)) el.style.fontFamily = 'Inter, sans-serif';
+  // Read every element's face before changing any, since a span inherits
+  // its parent's.
+  const faces = [...document.querySelectorAll('div, span, input, textarea')].map((el) => [
+    el,
+    getComputedStyle(el).fontFamily,
+  ]);
+  for (const [el, face] of faces) {
+    if (/ionicons/i.test(face)) continue;
+    el.style.fontFamily = /ui-rounded/i.test(face) ? 'Nunito, Inter, sans-serif' : 'Inter, sans-serif';
   }
   await document.fonts.ready;
 }
@@ -370,9 +433,41 @@ async function main() {
       await __wait(400);
     });
 
+    // The usual breakfast picked from Saved food: its totals in the fields and
+    // everything in it listed underneath, with one egg fewer than usual.
+    screens['2-meals'] = await captureApp(page, async () => {
+      __press('[aria-label="Pick a saved food"]');
+      await __wait(900);
+      __press('[aria-label="Pick Usual breakfast"]');
+      await __wait(900);
+      // The first stepper is the whole meal's servings; the next is the first
+      // row in it, the eggs from the scrambled eggs recipe.
+      const less = [...document.querySelectorAll('[aria-label="One less serving"]')];
+      __press(less[1]);
+      await __wait(400);
+    });
+    await page.evaluate(async () => { __press('[aria-label="Clear saved food"]'); await __wait(500); });
+
+    // A recipe's own page: Meals & Recipes, the Recipes tab, scrambled eggs.
+    screens['3-recipes'] = await captureApp(page, async () => {
+      await __menu('Meals & Recipes');
+      const tab = [...document.querySelectorAll('[role=radio]')].find((e) => e.textContent.includes('Recipes'));
+      __press(tab);
+      await __wait(500);
+      __press('[aria-label="Edit Scrambled eggs"]');
+      await __wait(900);
+      // Down to the buttons, so the whole recipe and its Save are in view.
+      const scroller = [...document.querySelectorAll('div')].filter(
+        (d) => d.scrollHeight > d.clientHeight + 4 && getComputedStyle(d).overflowY !== 'visible',
+      ).pop();
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+      await __wait(300);
+    });
+    await page.evaluate(async () => { __press('Done'); await __wait(700); });
+
     // The targets button beside the menu opens on Daily Targets here, since it
     // sets today's targets. Its main-screen switch goes on for the shot.
-    screens['2-targets'] = await captureApp(page, async () => {
+    screens['4-targets'] = await captureApp(page, async () => {
       __press('[aria-label="Targets"]');
       await __wait(1200);
       document.querySelector('input[role=switch][aria-label="Show targets on the main screen"]').click();
@@ -382,7 +477,7 @@ async function main() {
 
     // Smart Search from the menu. The preview answers with the app's built-in
     // example.
-    screens['3-search'] = await captureApp(page, async () => {
+    screens['5-search'] = await captureApp(page, async () => {
       await __menu('Smart Search');
       __set('Describe what you ate', 'Chipotle chicken bowl with white rice, black beans, mild salsa and cheese');
       await __wait(200);
@@ -416,7 +511,7 @@ async function main() {
       () => document.querySelector('[aria-label="Per serving Carbs in grams"]')?.value === '37',
     );
     await page.evaluate(() => __wait(300));
-    screens['4-scan'] = await captureApp(page, async () => {
+    screens['6-scan'] = await captureApp(page, async () => {
       __press('[aria-label="One more serving"]');
       await __wait(200);
       __press('[aria-label="One more serving"]');
@@ -427,12 +522,12 @@ async function main() {
     });
 
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
-    screens['5-foods'] = await captureApp(page, () => __menu('Saved foods'));
+    screens['7-foods'] = await captureApp(page, () => __menu('Saved foods'));
 
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
     // Early in a month the calendar's own month is nearly empty, so the shot
     // shows the month before, with its last logged day picked.
-    screens['6-calendar'] = await captureApp(page, async () => {
+    screens['8-calendar'] = await captureApp(page, async () => {
       await __menu('Calendar');
       if (new Date().getDate() < 15) {
         __press('[aria-label="Previous month"]');
@@ -447,7 +542,7 @@ async function main() {
     // Runner fueling is the second tab behind the targets button. Daily Targets
     // set the seed's targets, so its page first hands them back to Runner
     // fueling, the usual state for someone with a training plan.
-    screens['7-runner'] = await captureApp(page, async () => {
+    screens['9-runner'] = await captureApp(page, async () => {
       __press('[aria-label="Targets"]');
       await __wait(1200);
       __press('[aria-label="Runner fueling"]');

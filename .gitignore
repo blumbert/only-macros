@@ -46,3 +46,6 @@ yarn-error.*
 
 # wrangler dev local state
 .wrangler/
+
+# App Store screenshots (scripts/make-screenshots.cjs)
+store-screenshots/
