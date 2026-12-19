@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { LINE, NUMBERS, useTheme } from '../theme';
+import { LINE, lift, NUMBERS, useTheme } from '../theme';
 
 export type Option = { value: number; label: string };
 
@@ -36,7 +36,7 @@ export function Dropdown({
   /** Small, to fit a grid column. */
   compact?: boolean;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const [open, setOpen] = useState(false);
   const list = useRef<ScrollView>(null);
   const index = Math.max(
@@ -57,9 +57,10 @@ export function Dropdown({
           compact && styles.boxCompact,
           {
             borderColor: open ? c.text : c.border,
-            backgroundColor: c.surfaceAlt,
+            backgroundColor: c.surface,
             opacity: pressed ? 0.7 : 1,
           },
+          lift(isDark),
         ]}
       >
         <Text
@@ -79,7 +80,7 @@ export function Dropdown({
               minWidth: Math.max(width, compact ? 48 : 0),
               maxHeight: ROW * Math.min(options.length, MAX_ROWS),
               borderColor: c.border,
-              backgroundColor: c.surface,
+              backgroundColor: c.bg,
             },
           ]}
         >

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { LINE, useTheme } from '../theme';
+import { lift, LINE, useTheme } from '../theme';
 
 const hairline = LINE;
 
@@ -28,7 +28,7 @@ export function TargetsTakeover({
   onAction: () => void;
   children: ReactNode;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   return (
     <View>
       <View
@@ -41,7 +41,7 @@ export function TargetsTakeover({
       </View>
       {active ? (
         <View style={styles.wrap} pointerEvents="box-none">
-          <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <View style={[styles.card, { backgroundColor: c.bg, borderColor: c.border }]}>
             <Ionicons name={icon} size={22} color={c.text} />
             <Text style={[styles.title, { color: c.text }]}>{title}</Text>
             <Text style={[styles.body, { color: c.muted }]}>{body}</Text>
@@ -50,7 +50,8 @@ export function TargetsTakeover({
               accessibilityRole="button"
               style={({ pressed }) => [
                 styles.button,
-                { borderColor: c.border, backgroundColor: c.surfaceAlt, opacity: pressed ? 0.7 : 1 },
+                lift(isDark),
+                { borderColor: c.border, backgroundColor: c.surface, opacity: pressed ? 0.7 : 1 },
               ]}
             >
               <Text style={[styles.buttonText, { color: c.text }]}>{action}</Text>
@@ -75,7 +76,7 @@ const styles = StyleSheet.create({
     maxWidth: 360,
     alignItems: 'center',
     borderRadius: 20,
-    borderWidth: hairline,
+    borderWidth: LINE,
     paddingHorizontal: 18,
     paddingVertical: 18,
     shadowColor: '#000',

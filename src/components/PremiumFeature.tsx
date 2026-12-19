@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ComponentType } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { LINE, useTheme } from '../theme';
+import { inset, LINE, useTheme } from '../theme';
 import {
   MealPickShot,
   MealShot,
@@ -183,7 +183,7 @@ export function FeatureRow({ feature, onPress, first }: { feature: FeatureKey; o
 
 /** How a feature works: what it's for, the steps, and the small print. */
 export function FeatureDetail({ feature, onBack }: { feature: FeatureKey; onBack: () => void }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const f = FEATURES[feature];
   return (
     <>
@@ -199,7 +199,7 @@ export function FeatureDetail({ feature, onBack }: { feature: FeatureKey; onBack
       <Text style={[styles.lede, { color: c.muted }]}>{f.lede}</Text>
 
       <Text style={[styles.section, { color: c.muted }]}>HOW IT WORKS</Text>
-      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+      <View style={[styles.card, inset(c, isDark)]}>
         {f.steps.map((s, i) => (
           <View key={s.title} style={[styles.step, i > 0 && styles.stepGap]}>
             <View style={[styles.num, { backgroundColor: c.accent }]}>
@@ -217,7 +217,7 @@ export function FeatureDetail({ feature, onBack }: { feature: FeatureKey; onBack
       {f.notes.length > 0 ? (
         <>
           <Text style={[styles.section, { color: c.muted }]}>GOOD TO KNOW</Text>
-          <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <View style={[styles.card, inset(c, isDark)]}>
             {f.notes.map((n, i) => (
               <View key={n} style={[styles.note, i > 0 && styles.noteGap]}>
                 <Text style={[styles.bullet, { color: c.faint }]}>•</Text>

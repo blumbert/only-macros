@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { parseMacroInput, sanitizeServingsInput } from '../macroInput';
-import { LINE, NUMBERS, useTheme } from '../theme';
+import { LINE, lift, NUMBERS, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 
 type Props = {
@@ -40,7 +40,7 @@ export function ServingsInput({ value, onChange, compact, noUnit, allowZero }: P
           styles.field,
           // A fixed width: left to size itself, the field took the whole row
           // and pushed the food's name and the "servings" label out of view.
-          { height: size, width: compact ? 52 : 64, backgroundColor: c.surfaceAlt, borderColor: c.border },
+          { height: size, width: compact ? 52 : 64, backgroundColor: c.surface, borderColor: c.border },
         ]}
       >
         <DoneTextInput
@@ -80,7 +80,7 @@ function StepButton({
   onPress: () => void;
   label: string;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -94,10 +94,11 @@ function StepButton({
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: c.surfaceAlt,
+          backgroundColor: c.surface,
           borderColor: c.border,
           opacity: disabled ? 0.35 : pressed ? 0.6 : 1,
         },
+        lift(isDark),
       ]}
     >
       <Ionicons name={icon} size={size * 0.5} color={c.text} />

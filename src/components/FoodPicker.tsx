@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Food, FoodDraft } from '../foods';
 import type { Pickable } from '../meals';
-import { LINE, useTheme } from '../theme';
+import { inset, LINE, lift, useTheme } from '../theme';
 import { FoodForm, FoodRow } from './SavedFoodForm';
 import { ServingsInput } from './ServingsInput';
 import { KeyboardScrollView } from './KeyboardDone';
@@ -39,7 +39,7 @@ export function SavedFoodBar({
   onServingsChange: (value: string) => void;
   onClear: () => void;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
 
   if (!picked) {
     return (
@@ -66,6 +66,7 @@ export function SavedFoodBar({
         style={({ pressed }) => [
           styles.pickedName,
           { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
+          lift(isDark),
         ]}
       >
         <Ionicons name="bookmark" size={13} color={c.muted} />
@@ -119,7 +120,7 @@ export function FoodPickerSheet({
   /** Make a meal, likewise. */
   onNewMeal?: () => void;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
@@ -222,7 +223,7 @@ export function FoodPickerSheet({
                         <Text style={[styles.heading, { color: c.muted }]}>{section.heading}</Text>
                       ) : null}
                       {section.items.length > 0 ? (
-                        <View style={[styles.list, { backgroundColor: c.surface, borderColor: c.border }]}>
+                        <View style={[styles.list, inset(c, isDark)]}>
                           {section.items.map((food, i) => (
                             <Pressable
                               key={food.id}

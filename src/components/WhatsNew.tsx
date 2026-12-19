@@ -14,8 +14,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LINE, useTheme } from '../theme';
-import { CardLook, MealShot, RecipeShot, SavedFoodsShot } from './FeatureShots';
+import { inset, lift, LINE, page, RADIUS, useTheme } from '../theme';
+import { CardLook, MealShot, RecipeShot } from './FeatureShots';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -34,7 +34,7 @@ export type WhatsNewPage = {
 };
 
 /** Here a picture is just its card: no frame around it. */
-const STAGE_PADDING = 12;
+const STAGE_PADDING = 0;
 const ON_STAGE = { marginTop: 0, padding: 0, borderWidth: 0, backgroundColor: 'transparent' } as const;
 
 /**
@@ -44,7 +44,7 @@ const ON_STAGE = { marginTop: 0, padding: 0, borderWidth: 0, backgroundColor: 't
  * starts at the same place on every page.
  */
 const SHOT_WIDTH = 250;
-const SHOT_HEIGHT = 206;
+const SHOT_HEIGHT = 150;
 const PAGE_PADDING = 20;
 
 function Stage({ width, children }: { width: number; children: ReactNode }) {
@@ -107,13 +107,6 @@ export function whatsNewPages(o: {
       body: 'Build a dish from your foods. Macros per serving.',
       picture: <RecipeShot style={ON_STAGE} />,
       action: premiumAction('Make a recipe'),
-    },
-    {
-      key: 'foods',
-      title: 'Saved foods, A to Z',
-      body: o.mealsUnlocked ? 'Recipes are at the bottom.' : undefined,
-      picture: <SavedFoodsShot style={ON_STAGE} />,
-      action: o.open && { label: 'Open Saved foods', onPress: o.open.foods },
     },
   ];
 }
@@ -212,7 +205,7 @@ export function WhatsNew({
             {
               width: cardWidth,
               maxHeight: height - insets.top - insets.bottom - 24,
-              backgroundColor: c.surface,
+              ...page(c, isDark),
               opacity: fade,
               transform: [{ translateY: rise }, { scale }],
             },
@@ -227,7 +220,7 @@ export function WhatsNew({
               hitSlop={12}
               accessibilityRole="button"
               accessibilityLabel="Close"
-              style={[styles.close, { backgroundColor: c.surfaceAlt }]}
+              style={[styles.close, { backgroundColor: c.surface, borderColor: c.border }, lift(isDark)]}
             >
               <Ionicons name="close" size={16} color={c.muted} />
             </Pressable>
@@ -289,14 +282,14 @@ export function WhatsNew({
 }
 
 function Page({ page, width }: { page: WhatsNewPage; width: number }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   return (
     // A page of smaller things has no picture, so it sits in the middle of the space.
     <View style={[styles.page, !page.picture && styles.pageCentered, { width }]}>
       {page.picture ? (
-        // One frame, the app's own background, with the card inside it as it is in the app.
-        <View style={[styles.stage, { backgroundColor: c.bg, borderColor: c.border }]}>
-          <CardLook.Provider value={[styles.shotCard, { backgroundColor: c.surface, borderColor: c.border }]}>
+        // The picture sits on the same flat card as the app's own sections, no frame.
+        <View style={[styles.stage, inset(c, isDark)]}>
+          <CardLook.Provider value={styles.shotCard}>
             <Stage width={width - PAGE_PADDING * 2 - STAGE_PADDING * 2}>{page.picture}</Stage>
           </CardLook.Provider>
         </View>
@@ -316,16 +309,24 @@ function Page({ page, width }: { page: WhatsNewPage; width: number }) {
       <Text style={[styles.body, { color: c.muted }]} maxFontSizeMultiplier={1.4}>
         {page.body ?? ''}
       </Text>
-      {page.list?.map((item) => (
-        <View key={item.text} style={[styles.item, { backgroundColor: c.surfaceAlt }]}>
-          <View style={[styles.itemIcon, { backgroundColor: c.surface }]}>
-            <Ionicons name={item.icon} size={18} color={c.text} />
-          </View>
-          <Text style={[styles.itemText, { color: c.text }]} maxFontSizeMultiplier={1.4}>
-            {item.text}
-          </Text>
+      {page.list?.length ? (
+        // The rows together in one well, a line between each.
+        <View style={[styles.list, inset(c, isDark)]}>
+          {page.list.map((item, i) => (
+            <View
+              key={item.text}
+              style={[styles.item, i > 0 && { borderTopWidth: LINE, borderTopColor: c.border }]}
+            >
+              <View style={[styles.itemIcon, { backgroundColor: c.surface }]}>
+                <Ionicons name={item.icon} size={18} color={c.text} />
+              </View>
+              <Text style={[styles.itemText, { color: c.text }]} maxFontSizeMultiplier={1.4}>
+                {item.text}
+              </Text>
+            </View>
+          ))}
         </View>
-      ))}
+      ) : null}
       {page.action ? (
         <Pressable onPress={page.action.onPress} hitSlop={8} accessibilityRole="button" style={styles.action}>
           <Text style={[styles.actionLabel, { color: c.macro.p }]}>{page.action.label}</Text>
@@ -359,24 +360,31 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   newLabel: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8 },
-  close: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  close: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: LINE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pages: { alignItems: 'stretch' },
   page: { paddingHorizontal: PAGE_PADDING },
   // flexGrow for the web, which wraps each page of a paging scroll in a box of its own.
   pageCentered: { flexGrow: 1, justifyContent: 'center', paddingBottom: 12 },
   premium: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 14 },
   hidden: { opacity: 0 },
-  stage: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: STAGE_PADDING },
-  shotCard: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, padding: 12 },
+  stage: { borderRadius: RADIUS.card, padding: STAGE_PADDING, overflow: 'hidden' },
+  // The picture's cards take the display's own look: no frame of their own.
+  shotCard: { borderRadius: 0, borderWidth: 0, padding: 16, backgroundColor: 'transparent', boxShadow: 'none' },
   premiumText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
   title: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4, marginTop: 4 },
   body: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 4, minHeight: 21 },
+  list: { marginTop: 10, borderRadius: 18, borderWidth: LINE, overflow: 'hidden' },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginTop: 10,
-    borderRadius: 18,
     paddingHorizontal: 12,
     paddingVertical: 12,
   },

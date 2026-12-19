@@ -9,7 +9,17 @@ import type { Pantry } from '../meals';
 import { parseMacroInput, sanitizeMacroInput } from '../macroInput';
 import { scale } from '../nutrition/parseLabel';
 import { calories, sumDay, type Entry, type Totals } from '../storage';
-import { formatGrams, formatNumber, LINE, type MacroKey, MACROS, NUMBERS, RADIUS, useTheme } from '../theme';
+import {
+  formatGrams,
+  formatNumber,
+  inset,
+  LINE,
+  type MacroKey,
+  MACROS,
+  NUMBERS,
+  RADIUS,
+  useTheme,
+} from '../theme';
 import { FoodPickerSheet, SavedFoodBar } from './FoodPicker';
 import { DoneTextInput } from './DoneTextInput';
 
@@ -57,7 +67,7 @@ export function DayCard({
   pantry,
   onFoodUsed,
 }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const [editing, setEditing] = useState(false);
   const [totalDraft, setTotalDraft] = useState<Draft>(EMPTY_DRAFT);
   const [addDraft, setAddDraft] = useState<Draft>(EMPTY_DRAFT);
@@ -164,7 +174,7 @@ export function DayCard({
   const canAdd = draftAdd.c + draftAdd.p + draftAdd.f > 0;
 
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <View style={styles.header}>
         <Text style={[styles.date, { color: c.text }]}>{longDate(day)}</Text>
         {editable ? (
@@ -295,7 +305,7 @@ export function DayCard({
           <View style={styles.readRow}>
             {MACROS.map((m) => (
               <View key={m.key} style={styles.readCol}>
-                <Text style={[styles.readLetter, { color: c.macro[m.key] }]}>{m.letter}</Text>
+                <Text style={[styles.readLetter, { color: c.macro[m.key] }]}>{m.name}</Text>
                 <Text style={[styles.readValue, { color: c.text }]}>
                   {formatGrams(totals[m.key])}
                   <Text style={[styles.unit, { color: c.faint }]}>g</Text>
@@ -336,7 +346,7 @@ function MacroRow({
       {MACROS.map((m) => (
         <View
           key={m.key}
-          style={[styles.field, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}
+          style={[styles.field, { backgroundColor: c.surface, borderColor: c.border }]}
         >
           <Text style={[styles.fieldLetter, { color: c.macro[m.key] }]}>{m.letter}</Text>
           <DoneTextInput
@@ -407,7 +417,7 @@ const styles = StyleSheet.create({
   sectionLabel: { marginTop: 14, marginBottom: 8 },
   readRow: { flexDirection: 'row', marginTop: 12, marginBottom: 12 },
   readCol: { flex: 1, alignItems: 'center' },
-  readLetter: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 2 },
+  readLetter: { fontSize: 12, fontWeight: '700', letterSpacing: 0, marginBottom: 2 },
   readValue: { fontSize: 24, fontWeight: '600', letterSpacing: -0.3, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   unit: { fontSize: 13, fontWeight: '500', letterSpacing: 0 },
   calorieLabel: { fontSize: 14, fontWeight: '500' },

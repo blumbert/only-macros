@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { calories, type Totals } from '../storage';
 import type { ManualTargets } from '../targets/model';
-import { formatNumber, LINE, type MacroKey, MACROS, NUMBERS, useTheme } from '../theme';
+import { formatNumber, inset, LINE, type MacroKey, MACROS, NUMBERS, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 
 type Draft = Record<MacroKey, string>;
@@ -38,7 +38,7 @@ type Props = {
 
 /** Targets typed in by hand: one set for every day, or one for each day of the week. */
 export function ManualTargetsForm({ initial, suggestion, onSave, onCancel }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const start = initial?.every ?? suggestion ?? undefined;
   const [byWeekday, setByWeekday] = useState(initial?.byWeekday ?? false);
   const [every, setEvery] = useState<Draft>(toDraft(start));
@@ -71,7 +71,7 @@ export function ManualTargetsForm({ initial, suggestion, onSave, onCancel }: Pro
       key={key}
       style={[
         compact ? styles.smallBox : styles.box,
-        { backgroundColor: c.surfaceAlt, borderColor: c.border },
+        { backgroundColor: c.surface, borderColor: c.border },
       ]}
     >
       {compact ? null : <Text style={[styles.boxLetter, { color: c.macro[key] }]}>{label}</Text>}
@@ -91,7 +91,7 @@ export function ManualTargetsForm({ initial, suggestion, onSave, onCancel }: Pro
   );
 
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <View style={styles.switchRow}>
         <Text style={[styles.switchLabel, { color: c.text }]}>Different targets each day of the week</Text>
         <Switch
@@ -112,7 +112,7 @@ export function ManualTargetsForm({ initial, suggestion, onSave, onCancel }: Pro
               box(every[m.key], (v) => {
                 setEvery((prev) => ({ ...prev, [m.key]: v }));
                 setError(null);
-              }, m.key, m.letter, false),
+              }, m.key, m.name, false),
             )}
           </View>
           <Text style={[styles.kcal, { color: c.muted }]}>{formatNumber(kcalOf(every))} kcal a day</Text>

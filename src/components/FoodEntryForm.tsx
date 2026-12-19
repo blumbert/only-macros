@@ -8,7 +8,7 @@ import { buzzSuccess } from '../haptics';
 import { parseMacroInput } from '../macroInput';
 import { caloriesDisagree, scale } from '../nutrition/parseLabel';
 import { calories, MAX_NAME, type Totals } from '../storage';
-import { formatGrams, formatNumber, LINE, type MacroKey, NUMBERS, primary, useTheme } from '../theme';
+import { formatGrams, formatNumber, inset, LINE, type MacroKey, NUMBERS, primary, useTheme } from '../theme';
 import { EMPTY_MACRO_DRAFT, MacroInputs, type MacroDraft } from './MacroInputs';
 import { ServingsInput } from './ServingsInput';
 import { DoneTextInput } from './DoneTextInput';
@@ -60,7 +60,7 @@ export function FoodEntryForm({
   sourceNoun,
   onAdded,
 }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const [daysBack, setDaysBack] = useState(0);
   const [draft, setDraft] = useState<MacroDraft>(EMPTY_MACRO_DRAFT);
   const [missing, setMissing] = useState<MacroKey[]>([]);
@@ -129,7 +129,7 @@ export function FoodEntryForm({
 
   return (
     <>
-      <View style={[styles.dayNav, { backgroundColor: c.surface, borderColor: c.border }]}>
+      <View style={[styles.dayNav, inset(c, isDark)]}>
         <Pressable
           onPress={() => setDaysBack((d) => d + 1)}
           hitSlop={12}
@@ -162,7 +162,7 @@ export function FoodEntryForm({
         </View>
       ) : null}
 
-      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+      <View style={[styles.card, inset(c, isDark)]}>
         <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>
           PER SERVING{servingSize ? ` · ${servingSize.toUpperCase()}` : ''}
         </Text>
@@ -208,7 +208,7 @@ export function FoodEntryForm({
         </View>
       </View>
 
-      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+      <View style={[styles.card, inset(c, isDark)]}>
         <DoneTextInput
           value={name}
           onChangeText={setName}
@@ -222,7 +222,7 @@ export function FoodEntryForm({
             styles.nameInput,
             {
               color: c.text,
-              backgroundColor: c.surfaceAlt,
+              backgroundColor: c.surface,
               borderColor: needsName ? c.macro.c : c.border,
             },
           ]}

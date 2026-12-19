@@ -32,7 +32,7 @@ import {
 } from '../fueling/training';
 import { calories, sumDay, type Log } from '../storage';
 import type { HealthEnergy } from '../targets/model';
-import { formatNumber, LINE, NUMBERS, useTheme } from '../theme';
+import { formatNumber, inset, LINE, lift, NUMBERS, useTheme } from '../theme';
 import { DayNav } from './DayNav';
 import { DoneTextInput } from './DoneTextInput';
 import { Dropdown, range as optionRange } from './Dropdown';
@@ -462,7 +462,7 @@ function DayTargetsCard({
   dailySets: boolean;
   onUseRunner: () => void;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   // Days from today: ahead for meal prep, back to set what was actually run.
   // Resets to today whenever the day rolls over.
   const [offset, setOffset] = useState(0);
@@ -515,7 +515,7 @@ function DayTargetsCard({
       <>
         {header}
         <Text style={[styles.sectionTitle, { color: c.text }]}>{cardHeading(offset, 'Targets')}</Text>
-        <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+        <View style={[styles.card, inset(c, isDark)]}>
         <Text style={[styles.empty, styles.emptyFirst, { color: c.faint }]}>
           {plan
             ? 'Finish that week’s training below.'
@@ -626,7 +626,7 @@ function DayTargetsCard({
       {/* The day picked above, in two cards: its training, then (under the
           Targets heading) its targets. */}
       <Text style={[styles.sectionTitle, styles.underNav, { color: c.text }]}>{cardHeading(offset, 'Training')}</Text>
-      <View style={[styles.card, styles.raisedCard, { backgroundColor: c.surface, borderColor: c.border }]}>
+      <View style={[styles.card, styles.raisedCard, inset(c, isDark)]}>
 
       {/* The day's training, side by side: the run, and cross-training. Each
           field keeps its unit beside it; on a screen too narrow for that, the
@@ -697,7 +697,7 @@ function DayTargetsCard({
                 accessibilityLabel="Cross-training minutes"
                 style={[
                   styles.minutesBox,
-                  { color: c.text, backgroundColor: c.surfaceAlt, borderColor: c.border },
+                  { color: c.text, backgroundColor: c.surface, borderColor: c.border },
                 ]}
               />
               <Text numberOfLines={1} style={[styles.unit, { color: c.faint }]}>min</Text>
@@ -742,11 +742,11 @@ function DayTargetsCard({
         onAction={onUseRunner}
       >
       <Text style={[styles.sectionTitle, { color: c.text }]}>{cardHeading(offset, 'Targets')}</Text>
-      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+      <View style={[styles.card, inset(c, isDark)]}>
       <TargetsNumbers target={targetOf} eaten={offset <= 0 ? eaten : null} />
 
       {t.blocks.length && profile.goal === 'lose' ? (
-        <View style={[styles.notice, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
+        <View style={[styles.notice, { borderColor: c.border }]}>
           <Text style={[styles.noticeTitle, { color: c.text }]}>
             Held at maintenance
           </Text>
@@ -812,7 +812,7 @@ function LastWeek({
   dayKm: DayKm;
   xtKcal: Record<DayKey, number>;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const logged = loggedEnergyAvailability(profile, log, weeks, today, dayKm, xtKcal);
 
   const status = !logged
@@ -824,7 +824,7 @@ function LastWeek({
         : 'Adequate';
 
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <Text style={[styles.eyebrow, { color: c.muted }]}>LAST 7 DAYS · ENERGY AVAILABILITY</Text>
       {logged ? (
         <>
@@ -878,7 +878,7 @@ function HealthCard({
   onRefresh: () => void;
   onStop: () => void;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const checked = connected && syncedAt !== undefined;
 
   // Just the state. "No runs found" covers a denied permission too: iOS
@@ -892,7 +892,7 @@ function HealthCard({
         : 'Connected · no runs found';
 
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <View style={styles.healthHeader}>
         <Ionicons name="heart" size={14} color={c.macro.c} />
         <Text style={[styles.eyebrow, { color: c.muted }]}>APPLE HEALTH</Text>
@@ -929,7 +929,8 @@ function HealthCard({
               accessibilityRole="button"
               style={({ pressed }) => [
                 styles.healthSecondary,
-                { borderColor: c.border, opacity: busy ? 0.4 : pressed ? 0.6 : 1 },
+                { backgroundColor: c.surface, borderColor: c.border, opacity: busy ? 0.4 : pressed ? 0.6 : 1 },
+                lift(isDark),
               ]}
             >
               <Text style={[styles.healthSecondaryLabel, { color: c.text }]}>
@@ -962,14 +963,14 @@ function ProfileSummary({
   units: Units;
   onEdit: () => void;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const weight =
     units === 'imperial'
       ? `${Math.round(profile.weightKg / 0.45359237)} lb`
       : `${Math.round(profile.weightKg * 10) / 10} kg`;
   const goal = { maintain: 'Maintain', lose: 'Lose', recomp: 'Recomp', gain: 'Gain' }[profile.goal];
   return (
-    <View style={[styles.card, styles.summary, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, styles.summary, inset(c, isDark)]}>
       <View style={styles.flex}>
         <Text style={[styles.eyebrow, { color: c.muted }]}>RUNNER PROFILE</Text>
         <Text style={[styles.summaryText, { color: c.text }]}>
@@ -989,9 +990,9 @@ function ProfileSummary({
 }
 
 function Signs() {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <Text style={[styles.eyebrow, { color: c.muted }]}>SIGNS OF UNDER-FUELLING</Text>
       <Text style={[styles.why, { color: c.muted }]}>
         Missed periods, stress fractures, getting sick often, constant fatigue, stalled
@@ -1025,11 +1026,11 @@ const styles = StyleSheet.create({
   useHealthLabel: { fontSize: 12, fontWeight: '600' },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 14, marginBottom: 6 },
   why: { fontSize: 12, fontWeight: '500', lineHeight: 17, marginTop: 6 },
+  // Plain inside the targets well, set off by a line above.
   notice: {
     marginTop: 14,
-    borderRadius: 14,
-    borderWidth: LINE,
-    padding: 12,
+    borderTopWidth: LINE,
+    paddingTop: 12,
     gap: 6,
   },
   noticeTitle: { fontSize: 13, fontWeight: '600' },

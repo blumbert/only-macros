@@ -7,7 +7,7 @@ import type { FoodsStore } from '../foods';
 import { aiSearch, type AiReport } from '../premium/aiSearch';
 import { EXAMPLE_QUERY, EXAMPLE_REPORT } from '../premium/example';
 import type { Totals } from '../storage';
-import { formatGrams, formatNumber, LINE, NUMBERS, primary, useTheme } from '../theme';
+import { formatGrams, formatNumber, inset, LINE, NUMBERS, primary, useTheme } from '../theme';
 import { entryStyles, FoodEntryForm, type Prefill } from './FoodEntryForm';
 import { PremiumOffer } from './PremiumOffer';
 import { Sheet } from './Sheet';
@@ -53,7 +53,7 @@ export function AiSearchSheet({
   locked,
   onChanged,
 }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const [opened, setOpened] = useState(0);
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
@@ -132,7 +132,7 @@ export function AiSearchSheet({
           setQuery('');
         }}
         top={
-          <View style={[entryStyles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <View style={[entryStyles.card, inset(c, isDark)]}>
             <Text style={[entryStyles.hint, entryStyles.hintTop, { color: c.muted }]}>
               Describe what you had, with the brand and amount if you know them, e.g. &ldquo;half
               a quart of Hornstra Farms Cow Tracks ice cream&rdquo;.
@@ -151,7 +151,7 @@ export function AiSearchSheet({
                 accessibilityLabel="Describe what you ate"
                 style={[
                   styles.input,
-                  { color: c.text, backgroundColor: c.surfaceAlt, borderColor: c.border },
+                  { color: c.text, backgroundColor: c.surface, borderColor: c.border },
                 ]}
               />
               <Pressable
@@ -222,7 +222,7 @@ export function AiSearchSheet({
  * but searching points to the plans underneath instead of calling the server.
  */
 function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () => void }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const [query, setQuery] = useState(EXAMPLE_QUERY);
   const [nudged, setNudged] = useState(false);
   const r = EXAMPLE_REPORT;
@@ -233,7 +233,7 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
       <Text style={[styles.lockedEyebrow, { color: c.muted }]}>PREMIUM</Text>
       <Text style={[styles.lockedHeadline, { color: c.text }]}>Type what you ate.{'\n'}Get the macros.</Text>
 
-      <View style={[entryStyles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+      <View style={[entryStyles.card, inset(c, isDark)]}>
         <View style={styles.searchRow}>
           <DoneTextInput
             value={query}
@@ -253,7 +253,7 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
             style={[
               styles.input,
               styles.exampleInput,
-              { color: c.text, backgroundColor: c.surfaceAlt, borderColor: c.border },
+              { color: c.text, backgroundColor: c.surface, borderColor: c.border },
             ]}
           />
           <Pressable
@@ -295,7 +295,7 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
         </View>
       </View>
 
-      <View style={[entryStyles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+      <View style={[entryStyles.card, inset(c, isDark)]}>
         <Text style={[entryStyles.eyebrow, { color: c.muted }]}>
           WHAT IT FILLS IN · {r.serving_size.toUpperCase()}
         </Text>

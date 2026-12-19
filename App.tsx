@@ -70,7 +70,7 @@ import {
   targetsHealthEnergy,
   useTargets,
 } from './src/targets/store';
-import { formatGrams, LINE, type MacroKey, MACROS, primary, RADIUS, useTheme } from './src/theme';
+import { formatGrams, LINE, lift, type MacroKey, MACROS, page as metalPage, primary, RADIUS, useTheme } from './src/theme';
 import { useOtaUpdates } from './src/updates';
 import { useWhatsNew } from './src/whatsNew';
 import { WhatsNew, whatsNewPages } from './src/components/WhatsNew';
@@ -480,7 +480,7 @@ function Screen() {
 
   // What's new in this version, once, for people who had the app before it.
   // It waits until nothing else is open. Its links close it and open the page.
-  const whatsNew = useWhatsNew(hydrated, log, page === null && menuAnchor === null && !pickerOpen);
+  const whatsNew = useWhatsNew(hydrated, page === null && menuAnchor === null && !pickerOpen);
   const newPages = whatsNewPages({
     mealsUnlocked,
     fromPrice,
@@ -530,7 +530,7 @@ function Screen() {
   return (
     // The menu is positioned from the menu button's place on screen, so it's
     // drawn over this full-screen view rather than inside the safe-area padding.
-    <View ref={screen} style={[styles.root, { backgroundColor: c.bg }]}>
+    <View ref={screen} style={[styles.root, metalPage(c, isDark)]}>
     <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
 
@@ -589,6 +589,7 @@ function Screen() {
               style={({ pressed }) => [
                 styles.menuButton,
                 styles.headerGap,
+                lift(isDark),
                 { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
               ]}
             >
@@ -605,6 +606,7 @@ function Screen() {
               style={({ pressed }) => [
                 styles.menuButton,
                 styles.headerGap,
+                lift(isDark),
                 { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
               ]}
             >
@@ -619,6 +621,7 @@ function Screen() {
               accessibilityLabel="Menu"
               style={({ pressed }) => [
                 styles.menuButton,
+                lift(isDark),
                 { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
               ]}
             >
@@ -633,7 +636,7 @@ function Screen() {
               <View key={m.key} style={[styles.field, i < MACROS.length - 1 && styles.fieldGap]}>
                 <MacroField
                   ref={refs[m.key]}
-                  letter={m.letter}
+                  letter={m.name}
                   name={m.name}
                   color={c.macro[m.key]}
                   value={draft[m.key]}
@@ -725,7 +728,7 @@ function Screen() {
           pointerEvents="box-none"
           style={[styles.toastWrap, { bottom: insets.bottom + 20, opacity: toastOpacity }]}
         >
-          <View style={[styles.toast, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
+          <View style={[styles.toast, lift(isDark), { backgroundColor: c.bg, borderColor: c.border }]}>
             <Text style={[styles.toastText, { color: c.muted }]}>
               Added{' '}
               <Text style={{ color: c.macro.c, fontWeight: '700' }}>{formatGrams(lastAdd.c)}C</Text>{' '}

@@ -42,7 +42,7 @@ export function TargetsNumbers({ target, eaten }: { target: Goal; eaten?: Totals
       <View style={styles.row}>
         {MACROS.map((m) => (
           <View key={m.key} style={styles.col}>
-            <Text style={[styles.letter, { color: c.macro[m.key] }]}>{m.letter}</Text>
+            <Text style={[styles.letter, { color: c.macro[m.key] }]}>{m.name}</Text>
           </View>
         ))}
       </View>
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   col: { flex: 1, alignItems: 'center' },
   valueRow: { flexDirection: 'row', alignItems: 'baseline' },
   vsRow: { marginTop: 6, alignItems: 'baseline' },
-  letter: { fontSize: 13, fontWeight: '700', letterSpacing: 0.6, marginBottom: 2 },
+  letter: { fontSize: 14, fontWeight: '700', letterSpacing: 0, marginBottom: 2 },
   value: { fontSize: 30, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   unit: { fontSize: 13, fontWeight: '600' },
   vs: { fontSize: 18, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },

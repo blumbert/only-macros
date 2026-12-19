@@ -16,7 +16,7 @@ import {
 import { TARGET_RULES, TARGET_SOURCES } from '../targets/rules';
 import { runnerGoalFor } from '../profiles';
 import { effectiveProfile, targetsForDay, type useTargets } from '../targets/store';
-import { formatGrams, formatNumber, LINE, useTheme } from '../theme';
+import { formatGrams, formatNumber, inset, lift, LINE, useTheme } from '../theme';
 import { DayNav } from './DayNav';
 import { HealthEnergyCard } from './HealthEnergyCard';
 import { ManualTargetsForm } from './ManualTargetsForm';
@@ -145,7 +145,7 @@ export function DailyTargetsPage({
   runnerSets,
   runnerInUse,
 }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const [editing, setEditing] = useState<'auto' | 'manual' | null>(null);
   const [offset, setOffset] = useState(0);
   const [showWhy, setShowWhy] = useState(false);
@@ -235,12 +235,12 @@ export function DailyTargetsPage({
           >
           {nav}
           <Text style={[styles.title, { color: c.text }]}>{cardHeading(offset)}</Text>
-          <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <View style={[styles.card, inset(c, isDark)]}>
             {goal ? <TargetsNumbers target={goal} eaten={offset <= 0 ? sumDay(log[day]) : null} /> : null}
 
             {auto && profile
               ? auto.notes.map((n) => (
-                  <View key={n} style={[styles.notice, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
+                  <View key={n} style={[styles.notice, { borderTopColor: c.border }]}>
                     <Text style={[styles.noticeText, { color: c.muted }]}>{noteCopy(n, profile, auto)}</Text>
                   </View>
                 ))
@@ -270,7 +270,7 @@ export function DailyTargetsPage({
           </View>
           </TargetsTakeover>
 
-          <View style={[styles.card, styles.switchCard, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <View style={[styles.card, styles.switchCard, inset(c, isDark)]}>
             <View style={styles.switchText}>
               <Text style={[styles.switchLabel, { color: c.text }]}>Show on the main screen</Text>
               <Text style={[styles.switchHint, { color: c.faint }]}>
@@ -314,7 +314,7 @@ export function DailyTargetsPage({
 
           {/* Once Runner fueling's targets are turned down, the way back. */}
           {runnerInUse && !targets.runnerFirst ? (
-            <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <View style={[styles.card, inset(c, isDark)]}>
               <Text style={[styles.sectionLabel, styles.runnerLabel, { color: c.muted }]}>RUNNER FUELING</Text>
               <Text style={[styles.runnerText, { color: c.muted }]}>
                 Let your training plan set targets on run days.
@@ -377,13 +377,14 @@ function Choice({
   body: string;
   onPress: () => void;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.choice,
+        lift(isDark),
         { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.7 : 1 },
       ]}
     >
@@ -399,7 +400,7 @@ function Choice({
 
 /** What the targets come from, with a way to change it. */
 function Summary({ targets, day, onEdit }: { targets: Targets; day: DayKey; onEdit: () => void }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const p = effectiveProfile(targets);
   const weightFromHealth = !!p && !!targets.profile && p.weightKg !== targets.profile.weightKg;
   const m = targets.manual;
@@ -421,7 +422,7 @@ function Summary({ targets, day, onEdit }: { targets: Targets; day: DayKey; onEd
       : [`Every day: ${formatGrams(t.c)}C ${formatGrams(t.p)}P ${formatGrams(t.f)}F`];
   }
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <View style={styles.summaryHead}>
         <Text style={[styles.eyebrow, { color: c.muted }]}>{heading}</Text>
         <Pressable onPress={onEdit} hitSlop={10} accessibilityRole="button">
@@ -479,7 +480,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   runnerButtonText: { fontSize: 16, fontWeight: '600' },
-  notice: { marginTop: 14, borderRadius: 14, borderWidth: hairline, padding: 12 },
+  // Plain inside the well: a line above, no card of its own.
+  notice: { marginTop: 14, borderTopWidth: hairline, paddingTop: 12 },
   noticeText: { fontSize: 12, fontWeight: '500', lineHeight: 17 },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 14, marginBottom: 6 },
   whyToggle: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },

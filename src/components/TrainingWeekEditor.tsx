@@ -16,7 +16,7 @@ import {
   type Weeks,
   type WeekXt,
 } from '../fueling/training';
-import { LINE, NUMBERS, useTheme } from '../theme';
+import { inset, LINE, NUMBERS, useTheme } from '../theme';
 import { Dropdown, range as optionRange } from './Dropdown';
 import { DoneTextInput } from './DoneTextInput';
 
@@ -49,7 +49,7 @@ export function TrainingWeekEditor({
   onSetDayKm,
   onSetDayXt,
 }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const thisWeek = weekKey(today);
   const [viewKey, setViewKey] = useState(thisWeek);
   // "How does this work?" starts folded away.
@@ -149,7 +149,7 @@ export function TrainingWeekEditor({
   ];
 
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <View style={styles.nav}>
         <Pressable
           onPress={() => setViewKey((k) => addDays(k, -7))}
@@ -279,7 +279,7 @@ export function TrainingWeekEditor({
                   {
                     color: on ? xtColor : c.text,
                     borderColor: on ? xtColor : c.border,
-                    backgroundColor: on ? xtColor + '2E' : 'transparent',
+                    backgroundColor: on ? xtColor + '2E' : c.surface,
                   },
                 ]}
               />
@@ -393,7 +393,7 @@ function Field({
         accessibilityLabel={label}
         style={[
           styles.fieldInput,
-          { color: c.text, backgroundColor: c.surfaceAlt, borderColor: c.border },
+          { color: c.text, backgroundColor: c.surface, borderColor: c.border },
         ]}
       />
     </View>

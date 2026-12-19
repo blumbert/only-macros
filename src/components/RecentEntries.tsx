@@ -8,7 +8,7 @@ import { parseServingsName, servingsName } from '../foods';
 import { parseMacroInput, sanitizeMacroInput } from '../macroInput';
 import { scale } from '../nutrition/parseLabel';
 import type { Entry, Totals } from '../storage';
-import { formatGrams, LINE, lift, type MacroKey, MACROS, NUMBERS, RADIUS, useTheme } from '../theme';
+import { formatGrams, inset, LINE, type MacroKey, MACROS, NUMBERS, RADIUS, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { ServingsInput } from './ServingsInput';
 
@@ -97,8 +97,8 @@ export function RecentEntries({ entries, onSave, onDelete }: Props) {
   };
 
   return (
-    <View style={[styles.card, lift(isDark), { backgroundColor: c.surface, borderColor: c.border }]}>
-      <Text style={[styles.eyebrow, { color: c.muted }]}>RECENT ENTRIES</Text>
+    <View style={[styles.card, inset(c, isDark)]}>
+      <Text style={[styles.eyebrow, { color: c.muted }]}>Recent Entries</Text>
 
       {sorted.length === 0 ? (
         <Text style={[styles.empty, { color: c.faint }]}>Nothing logged yet today</Text>
@@ -115,7 +115,7 @@ export function RecentEntries({ entries, onSave, onDelete }: Props) {
                     {MACROS.map((m) => (
                       <View
                         key={m.key}
-                        style={[styles.editField, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}
+                        style={[styles.editField, { backgroundColor: c.surface, borderColor: c.border }]}
                       >
                         <Text style={[styles.editLetter, { color: c.macro[m.key] }]}>{m.letter}</Text>
                         <DoneTextInput
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 6,
   },
-  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
+  eyebrow: { fontSize: 15, fontWeight: '600', letterSpacing: -0.2 },
   empty: {
     marginTop: 12,
     marginBottom: 14,

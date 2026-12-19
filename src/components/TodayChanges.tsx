@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Food } from '../foods';
 import { parseMacroInput } from '../macroInput';
 import { amountText, liveItem, type MealItem, type TodayRow } from '../meals';
-import { useTheme } from '../theme';
+import { inset, useTheme } from '../theme';
 import { MacroLine } from './MealEditor';
 import { ServingsInput } from './ServingsInput';
 
@@ -22,7 +22,7 @@ export function TodayItems({
   foods: Food[];
   recipeIds: Set<string>;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const servingOf = useMemo(() => {
     const map = new Map<string, string>();
     for (const f of foods) if (f.serving) map.set(f.id, f.serving);
@@ -31,7 +31,7 @@ export function TodayItems({
 
   if (rows.length === 0) return null;
   return (
-    <View style={[styles.items, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.items, inset(c, isDark)]}>
       {rows.map((row, i) => {
         const live = liveItem({ ...row, servings: parseMacroInput(row.amount) }, lookup);
         const amount = live.servings;

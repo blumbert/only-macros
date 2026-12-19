@@ -15,6 +15,11 @@ export type Palette = {
   surface: string;
   surfaceAlt: string;
   border: string;
+  /** A recessed section, set into the page: darker than the page around it. */
+  well: string;
+  wellLine: string;
+  /** An empty progress track inside a well. */
+  track: string;
   text: string;
   muted: string;
   faint: string;
@@ -24,27 +29,33 @@ export type Palette = {
 };
 
 const dark: Palette = {
-  bg: '#0A0B0E',
-  surface: '#14171F',
-  surfaceAlt: '#1C202B',
-  border: '#262B37',
-  text: '#F3F5F9',
-  muted: '#8C94A5',
-  faint: '#5A6172',
-  accent: '#F3F5F9',
-  onAccent: '#0A0B0E',
+  bg: '#000000',
+  surface: '#1C1C1F',
+  surfaceAlt: '#2A2A2E',
+  border: '#2C2C30',
+  well: '#131315',
+  wellLine: '#131315',
+  track: '#2A2A2E',
+  text: '#FFFFFF',
+  muted: '#8E8E95',
+  faint: '#5C5C63',
+  accent: '#FFFFFF',
+  onAccent: '#000000',
   macro: { c: '#FFB020', p: '#5B9BFF', f: '#B98BFF' },
 };
 
 const light: Palette = {
-  bg: '#F3F4F7',
-  surface: '#FFFFFF',
-  surfaceAlt: '#EDEFF4',
-  border: '#E1E5EC',
-  text: '#0D1117',
-  muted: '#666E7D',
-  faint: '#9AA1AF',
-  accent: '#0D1117',
+  bg: '#F2F2F6',
+  surface: '#E6E6EB',
+  surfaceAlt: '#E6E6EB',
+  border: '#DCDCE2',
+  well: '#FFFFFF',
+  wellLine: '#FFFFFF',
+  track: 'rgba(0,0,0,0.07)',
+  text: '#000000',
+  muted: '#6C6C73',
+  faint: '#A1A1A8',
+  accent: '#000000',
   onAccent: '#FFFFFF',
   macro: { c: '#B7791F', p: '#2563EB', f: '#7C3AED' },
 };
@@ -65,19 +76,25 @@ export const NUMBERS = Platform.select({
 /** Corner sizes: page cards, buttons and fields, and small things inside them. */
 export const RADIUS = { card: 22, button: 16, field: 14, small: 10 };
 
+/** The page itself: one flat colour, no effects. */
+export function page(c: Palette, _isDark?: boolean): ViewStyle {
+  return { backgroundColor: c.bg };
+}
+
 /**
- * A soft lift for the main cards. Light mode only: on dark the cards stand
- * out by their colour alone.
+ * Buttons and other tappable things: a flat fill a step lighter than the
+ * sections in dark mode, a soft grey against the white sections in light.
  */
 export function lift(isDark: boolean): ViewStyle {
-  if (isDark) return {};
-  return {
-    shadowColor: '#0D1117',
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  };
+  return { backgroundColor: isDark ? dark.surface : light.surface };
+}
+
+/**
+ * Sections (the macro fields, totals, recent entries): flat cards, no border
+ * or shadow, set apart from the page by colour alone.
+ */
+export function inset(c: Palette, _isDark?: boolean): ViewStyle {
+  return { backgroundColor: c.well, borderWidth: 0, borderColor: c.wellLine, boxShadow: 'none' };
 }
 
 /**

@@ -36,7 +36,7 @@ export function MacroInputs({ draft, onChange, labelPrefix, missing = [] }: Prop
             style={[
               styles.field,
               {
-                backgroundColor: c.surfaceAlt,
+                backgroundColor: c.surface,
                 borderColor: flagged ? c.macro[m.key] : c.border,
                 borderWidth: flagged ? 1.5 : LINE,
               },

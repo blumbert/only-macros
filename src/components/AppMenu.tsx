@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Fragment, useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { LINE, useTheme } from '../theme';
+import { inset, LINE, page, RADIUS, useTheme } from '../theme';
 
 export type MenuItem = {
   key: string;
@@ -47,6 +47,13 @@ export function AppMenu({
 
   if (!anchor) return null;
 
+  // Items run in groups: a new one starts at each item with a heading.
+  const groups: { title?: string; items: MenuItem[] }[] = [];
+  for (const item of items) {
+    if (item.group || groups.length === 0) groups.push({ title: item.group, items: [item] });
+    else groups[groups.length - 1].items.push(item);
+  }
+
   return (
     <View style={StyleSheet.absoluteFill}>
       {/* The page dims a little behind the menu, and a tap there closes it. */}
@@ -80,39 +87,48 @@ export function AppMenu({
           },
         ]}
       >
-        <View style={[styles.inner, { backgroundColor: c.surface, borderColor: c.border }]}>
-        {items.map((item, i) => (
-          <Fragment key={item.key}>
-            {item.group ? (
-              <View
+        <View style={[styles.inner, page(c, isDark)]}>
+        {groups.map((group, g) => (
+          <Fragment key={group.items[0].key}>
+            {group.title ? (
+              <Text
                 accessibilityRole="header"
-                style={[
-                  styles.groupHead,
-                  i > 0 && styles.groupHeadBorder,
-                  { backgroundColor: c.bg, borderColor: c.border },
-                ]}
+                style={[styles.groupTitle, { color: c.muted }]}
               >
-                <Text style={[styles.groupTitle, { color: c.muted }]}>{item.group}</Text>
-              </View>
+                {group.title}
+              </Text>
             ) : null}
-            <Pressable
-              onPress={() => {
-                onClose();
-                item.onPress();
-              }}
-              accessibilityRole="menuitem"
-              style={({ pressed }) => [styles.item, pressed && { backgroundColor: c.surfaceAlt }]}
+            {/* Each group's rows sit sunk into one well, like the pages' sections. */}
+            <View
+              style={[
+                inset(c, isDark),
+                styles.well,
+                g === groups.length - 1 && styles.wellLast,
+                !group.title && styles.wellUntitled,
+              ]}
             >
-              {/* Lines between items start at the labels, past the icons. */}
-              {i > 0 && !item.group ? (
-                <View style={[styles.separator, { backgroundColor: c.border }]} />
-              ) : null}
-              <Ionicons name={item.icon} size={19} color={c.muted} />
-              <Text style={[styles.label, { color: c.text }]}>{item.label}</Text>
-              {item.detail ? (
-                <Text style={[styles.detail, { color: c.muted }]}>{item.detail}</Text>
-              ) : null}
-            </Pressable>
+              {group.items.map((item, i) => (
+                <Pressable
+                  key={item.key}
+                  onPress={() => {
+                    onClose();
+                    item.onPress();
+                  }}
+                  accessibilityRole="menuitem"
+                  style={({ pressed }) => [styles.item, pressed && { backgroundColor: c.track }]}
+                >
+                  {/* Lines between items start at the labels, past the icons. */}
+                  {i > 0 ? (
+                    <View style={[styles.separator, { backgroundColor: c.border }]} />
+                  ) : null}
+                  <Ionicons name={item.icon} size={19} color={c.muted} />
+                  <Text style={[styles.label, { color: c.text }]}>{item.label}</Text>
+                  {item.detail ? (
+                    <Text style={[styles.detail, { color: c.muted }]}>{item.detail}</Text>
+                  ) : null}
+                </Pressable>
+              ))}
+            </View>
           </Fragment>
         ))}
         </View>
@@ -133,7 +149,6 @@ const styles = StyleSheet.create({
   },
   inner: {
     borderRadius: 16,
-    borderWidth: LINE,
     overflow: 'hidden',
   },
   item: {
@@ -146,7 +161,15 @@ const styles = StyleSheet.create({
   separator: { position: 'absolute', top: 0, left: 49, right: 0, height: LINE },
   label: { fontSize: 16, fontWeight: '500' },
   detail: { marginLeft: 'auto', paddingLeft: 12, fontSize: 13, fontWeight: '500' },
-  groupHead: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6, borderBottomWidth: LINE },
-  groupHeadBorder: { borderTopWidth: LINE },
-  groupTitle: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
+  well: { marginHorizontal: 8, borderRadius: RADIUS.field, overflow: 'hidden' },
+  wellUntitled: { marginTop: 8 },
+  wellLast: { marginBottom: 8 },
+  groupTitle: {
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 6,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+  },
 });

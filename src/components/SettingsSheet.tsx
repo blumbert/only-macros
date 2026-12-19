@@ -6,7 +6,7 @@ import { setAppearance, useAppearance, type AppearanceChoice } from '../appearan
 import type { Profile } from '../fueling/model';
 import type { Units, useRunner } from '../fueling/profile';
 import type { useTargets } from '../targets/store';
-import { LINE, useTheme } from '../theme';
+import { inset, LINE, lift, useTheme } from '../theme';
 import { heightText, weightText } from './DailyTargetsSheet';
 import { LIFESTYLE_OPTIONS, RunnerProfileForm, type RunnerPrefill } from './RunnerProfileForm';
 import { Segmented } from './Segmented';
@@ -66,7 +66,7 @@ export function SettingsSheet({
   runnerPrefill,
   onWhatsNew,
 }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const appearance = useAppearance();
   const [editing, setEditing] = useState<'details' | 'runner' | null>(null);
 
@@ -171,7 +171,7 @@ export function SettingsSheet({
           ) : null}
 
           <Text style={[styles.section, { color: c.muted }]}>RUNNER FUELING</Text>
-          <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <View style={[styles.card, inset(c, isDark)]}>
             <View style={styles.switchRow}>
               <View style={styles.flex}>
                 <Text style={[styles.switchLabel, { color: c.text }]}>Runner fueling</Text>
@@ -203,6 +203,7 @@ export function SettingsSheet({
             style={({ pressed }) => [
               styles.card,
               styles.linkRow,
+              lift(isDark),
               { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
             ]}
           >
@@ -228,10 +229,10 @@ function Card({
   note?: string;
   onEdit: () => void;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const empty = lines.length === 0;
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <View style={styles.cardHead}>
         <View style={styles.flex}>
           {heading ? <Text style={[styles.eyebrow, { color: c.muted }]}>{heading}</Text> : null}

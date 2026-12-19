@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { LINE, useTheme } from '../theme';
+import { inset, LINE, useTheme } from '../theme';
 import { useTestChannel, versionLabel } from '../updates';
 import { FeatureDetail, FeatureRow, type FeatureKey } from './PremiumFeature';
 import { PremiumOffer } from './PremiumOffer';
@@ -24,7 +24,7 @@ type Props = {
  * subscribed.
  */
 export function PaywallSheet({ visible, onClose, premium, managementUrl, onChanged }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const [detail, setDetail] = useState<FeatureKey | null>(null);
 
   // Opens on the list each time.
@@ -61,7 +61,7 @@ export function PaywallSheet({ visible, onClose, premium, managementUrl, onChang
             {premium ? 'You’re on Premium' : 'Only Macros Premium'}
           </Text>
 
-          <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <View style={[styles.card, inset(c, isDark)]}>
             <FeatureRow feature="search" first onPress={() => setDetail('search')} />
             <FeatureRow feature="meals" first={false} onPress={() => setDetail('meals')} />
             <FeatureRow feature="targets" first={false} onPress={() => setDetail('targets')} />

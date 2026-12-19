@@ -19,7 +19,7 @@ import {
   type Pickable,
 } from '../meals';
 import { calories, MAX_NAME, type Totals } from '../storage';
-import { formatGrams, formatNumber, LINE, MACROS, NUMBERS, primary, useTheme } from '../theme';
+import { formatGrams, formatNumber, inset, LINE, lift, MACROS, NUMBERS, primary, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { FoodPickerSheet } from './FoodPicker';
 import { ServingsInput } from './ServingsInput';
@@ -69,7 +69,7 @@ export function MealEditor({
   /** Saved, deleted or cancelled. */
   onDone: () => void;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const words = WORDS[kind];
   const [name, setName] = useState(meal?.name ?? '');
   const [makes, setMakes] = useState(meal ? typedAmount(meal.makes) : '1');
@@ -136,7 +136,7 @@ export function MealEditor({
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>
         {meal ? `EDIT ${words.noun.toUpperCase()}` : `NEW ${words.noun.toUpperCase()}`}
       </Text>
@@ -149,7 +149,7 @@ export function MealEditor({
         maxLength={MAX_NAME}
         returnKeyType="done"
         accessibilityLabel={`${words.noun === 'meal' ? 'Meal' : 'Recipe'} name`}
-        style={[styles.input, { color: c.text, backgroundColor: c.surfaceAlt, borderColor: c.border }]}
+        style={[styles.input, { color: c.text, backgroundColor: c.surface, borderColor: c.border }]}
       />
 
       {kind === 'recipe' ? (
@@ -224,7 +224,8 @@ export function MealEditor({
         style={({ pressed }) => [
           styles.addItem,
           rows.length === 0 && { marginTop: 0 },
-          { borderColor: c.border, opacity: rows.length >= MAX_ITEMS ? 0.35 : pressed ? 0.6 : 1 },
+          { backgroundColor: c.surface, borderColor: c.border, opacity: rows.length >= MAX_ITEMS ? 0.35 : pressed ? 0.6 : 1 },
+          lift(isDark),
         ]}
       >
         <Ionicons name="add" size={18} color={c.text} />
@@ -232,7 +233,7 @@ export function MealEditor({
       </Pressable>
 
       {counted.length > 0 ? (
-        <View style={[styles.totals, { backgroundColor: c.surfaceAlt }]}>
+        <View style={[styles.totals, { borderTopColor: c.border }]}>
           <View style={styles.totalRow}>
             <Text style={[styles.eyebrow, { color: c.muted }]}>
               {kind === 'recipe' ? 'WHOLE RECIPE' : 'WHOLE MEAL'}
@@ -265,7 +266,11 @@ export function MealEditor({
             onPress={onDone}
             hitSlop={8}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.secondary, { borderColor: c.border, opacity: pressed ? 0.6 : 1 }]}
+            style={({ pressed }) => [
+              styles.secondary,
+              { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
+              lift(isDark),
+            ]}
           >
             <Text style={[styles.secondaryLabel, { color: c.text }]}>Cancel</Text>
           </Pressable>
@@ -358,7 +363,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   addItemLabel: { fontSize: 15, fontWeight: '600' },
-  totals: { marginTop: 14, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
+  // Inside the card's well: set off by a line, not a box of its own.
+  totals: { marginTop: 14, paddingTop: 12, borderTopWidth: LINE },
   totalRow: { gap: 4 },
   totalGap: { marginTop: 10 },
   lineRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10 },

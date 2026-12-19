@@ -8,7 +8,7 @@ import type { Pickable } from '../meals';
 import type { LabelReading } from '../nutrition/parseLabel';
 import { canScanLabels, useLabelScan, type ScanSource } from '../nutrition/useLabelScan';
 import { calories, MAX_NAME } from '../storage';
-import { formatGrams, formatNumber, LINE, type MacroKey, MACROS, NUMBERS, primary, useTheme } from '../theme';
+import { formatGrams, formatNumber, inset, LINE, lift, type MacroKey, MACROS, NUMBERS, primary, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { LabelCamera } from './LabelCamera';
 import { EMPTY_MACRO_DRAFT, MacroInputs, toMacroDraft, type MacroDraft } from './MacroInputs';
@@ -62,7 +62,7 @@ export function FoodForm({
   /** A line under the heading, e.g. that it's saved to your foods too. */
   hint?: string;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const { state, requestCamera, read, scanLibrary } = useLabelScan();
   const [cameraOpen, setCameraOpen] = useState(false);
   const [name, setName] = useState(food?.name ?? '');
@@ -97,7 +97,7 @@ export function FoodForm({
   const canSave = !!name.trim() && values.c + values.p + values.f > 0;
 
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>
         {food ? 'EDIT FOOD' : 'NEW FOOD'}
       </Text>
@@ -112,7 +112,7 @@ export function FoodForm({
         autoFocus={!food && !canScanLabels}
         returnKeyType="done"
         accessibilityLabel="Food name"
-        style={[styles.input, { color: c.text, backgroundColor: c.surfaceAlt, borderColor: c.border }]}
+        style={[styles.input, { color: c.text, backgroundColor: c.surface, borderColor: c.border }]}
       />
 
       <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>
@@ -131,7 +131,7 @@ export function FoodForm({
         style={[
           styles.input,
           styles.servingInput,
-          { color: c.text, backgroundColor: c.surfaceAlt, borderColor: c.border },
+          { color: c.text, backgroundColor: c.surface, borderColor: c.border },
         ]}
       />
 
@@ -166,7 +166,11 @@ export function FoodForm({
             onPress={onCancel}
             hitSlop={8}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.secondary, { borderColor: c.border, opacity: pressed ? 0.6 : 1 }]}
+            style={({ pressed }) => [
+              styles.secondary,
+              { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
+              lift(isDark),
+            ]}
           >
             <Text style={[styles.secondaryLabel, { color: c.text }]}>Cancel</Text>
           </Pressable>

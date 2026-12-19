@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } 
 
 import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_URL, TERMS_URL } from '../links';
 import { getPlans, purchase, restore, type Plan, type PurchaseResult } from '../premium/purchases';
-import { LINE, NUMBERS, primary, RADIUS, useTheme } from '../theme';
+import { LINE, lift, NUMBERS, primary, RADIUS, useTheme } from '../theme';
 
 type Props = {
   /** Plans are fetched again each time the page holding this opens. */
@@ -26,7 +26,7 @@ type Props = {
  * is ever written here.
  */
 export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEntitled }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -81,7 +81,11 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
         <Pressable
           onPress={() => void Linking.openURL(managementUrl ?? MANAGE_SUBSCRIPTIONS_URL)}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.secondary, { borderColor: c.border, opacity: pressed ? 0.6 : 1 }]}
+          style={({ pressed }) => [
+            styles.secondary,
+            lift(isDark),
+            { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
+          ]}
         >
           <Text style={[styles.secondaryLabel, { color: c.text }]}>Manage subscription</Text>
         </Pressable>
@@ -97,7 +101,7 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
                     onPress={() => setSelected(p.id)}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: active }}
-                    style={[styles.plan, { backgroundColor: c.surface, borderColor: c.border }]}
+                    style={[styles.plan, lift(isDark), { backgroundColor: c.surface, borderColor: c.border }]}
                   >
                     {/* The ring sits over the edge, so picking a plan moves nothing. */}
                     {active ? (

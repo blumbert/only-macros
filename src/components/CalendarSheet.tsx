@@ -21,7 +21,7 @@ import {
 } from '../date';
 import type { Pantry } from '../meals';
 import { calories, sumDay, type Log, type Totals } from '../storage';
-import { formatNumber, LINE, NUMBERS, useTheme } from '../theme';
+import { formatNumber, lift, LINE, NUMBERS, useTheme } from '../theme';
 import { DayCard } from './DayCard';
 import { KeyboardScrollView } from './KeyboardDone';
 
@@ -267,6 +267,7 @@ function NavButton({
   surface: string;
   border: string;
 }) {
+  const { isDark } = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -278,6 +279,7 @@ function NavButton({
       style={({ pressed }) => [
         styles.navButton,
         { backgroundColor: surface, borderColor: border, opacity: pressed ? 0.6 : 1 },
+        lift(isDark),
       ]}
     >
       <Ionicons name={icon} size={18} color={color} />

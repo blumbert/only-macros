@@ -5,7 +5,7 @@ import type { Sex } from '../fueling/model';
 import type { Units } from '../fueling/profile';
 import type { BodyProfile } from '../targets/model';
 import { TARGET_RULES, type ActivityLevel, type TargetGoal } from '../targets/rules';
-import { LINE, NUMBERS, useTheme } from '../theme';
+import { inset, LINE, NUMBERS, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { Segmented } from './Segmented';
 
@@ -65,7 +65,7 @@ export function weeklyText(goal: TargetGoal, weightKg: number | null, units: Uni
 }
 
 export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSave, onCancel }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const from = initial ?? prefill;
   const imperialStart = initialUnits === 'imperial';
 
@@ -158,7 +158,7 @@ export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSa
   ) => (
     <View style={styles.fieldWrap}>
       <Text style={[styles.fieldLabel, { color: c.muted }]}>{label}</Text>
-      <View style={[styles.field, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
+      <View style={[styles.field, { backgroundColor: c.surface, borderColor: c.border }]}>
         <DoneTextInput
           value={value}
           onChangeText={(v) => {
@@ -179,7 +179,7 @@ export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSa
   );
 
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <Section label="UNITS" color={c.muted} />
       <Segmented
         accessibilityLabel="Units"

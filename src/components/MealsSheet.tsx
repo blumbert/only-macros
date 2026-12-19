@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { FoodsStore } from '../foods';
 import type { MealKind, MealsStore, Pickable } from '../meals';
-import { LINE, useTheme } from '../theme';
+import { inset, LINE, useTheme } from '../theme';
 import { MealShot, RecipeShot } from './FeatureShots';
 import { MealEditor } from './MealEditor';
 import { PremiumOffer } from './PremiumOffer';
@@ -38,7 +38,7 @@ const TABS: { value: MealKind; label: string }[] = [
  * changed first.
  */
 export function MealsSheet({ visible, onClose, locked, foods, meals, onChanged, startNew }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const [tab, setTab] = useState<MealKind>('meal');
   const [editing, setEditing] = useState<{ id: string | null } | null>(null);
 
@@ -95,7 +95,7 @@ export function MealsSheet({ visible, onClose, locked, foods, meals, onChanged, 
           </Pressable>
 
           {list.length === 0 ? null : (
-            <View style={[styles.list, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <View style={[styles.list, inset(c, isDark)]}>
               {list.map((item, i) => (
                 <View
                   key={item.id}

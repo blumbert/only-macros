@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { confirmDestructive } from '../confirm';
 import type { FoodsStore } from '../foods';
 import type { MealsStore } from '../meals';
-import { LINE, useTheme } from '../theme';
+import { inset, LINE, useTheme } from '../theme';
 import { KeyboardScrollView } from './KeyboardDone';
 import { MealEditor } from './MealEditor';
 import { FoodForm, FoodRow } from './SavedFoodForm';
@@ -35,7 +35,7 @@ type Editing = { kind: 'food' | 'recipe'; id: string | null } | null;
  * picked like foods. A recipe opens the same editor as in Meals & Recipes.
  */
 export function FoodsSheet({ visible, onClose, foods, meals, recipesUnlocked }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [editing, setEditing] = useState<Editing>(null);
 
@@ -140,7 +140,7 @@ export function FoodsSheet({ visible, onClose, foods, meals, recipesUnlocked }: 
                   </Text>
                 )
               ) : (
-                <View style={[styles.list, { backgroundColor: c.surface, borderColor: c.border }]}>
+                <View style={[styles.list, inset(c, isDark)]}>
                   {foods.foods.map((food, i) => (
                     <Pressable
                       key={food.id}
@@ -182,7 +182,7 @@ export function FoodsSheet({ visible, onClose, foods, meals, recipesUnlocked }: 
                   </View>
 
                   {recipes.length === 0 ? null : (
-                    <View style={[styles.list, styles.recipesList, { backgroundColor: c.surface, borderColor: c.border }]}>
+                    <View style={[styles.list, styles.recipesList, inset(c, isDark)]}>
                       {recipes.map((recipe, i) => (
                         <Pressable
                           key={recipe.id}

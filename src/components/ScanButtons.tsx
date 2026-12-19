@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ScanSource, ScanState } from '../nutrition/useLabelScan';
-import { LINE, useTheme } from '../theme';
+import { LINE, lift, useTheme } from '../theme';
 
 type Props = {
   state: ScanState;
@@ -72,7 +72,7 @@ function Button({
   disabled: boolean;
   onPress: () => void;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -82,7 +82,7 @@ function Button({
         styles.button,
         primary
           ? { backgroundColor: c.accent, borderColor: c.accent }
-          : { backgroundColor: c.surfaceAlt, borderColor: c.border },
+          : [{ backgroundColor: c.surface, borderColor: c.border }, lift(isDark)],
         { opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
       ]}
     >

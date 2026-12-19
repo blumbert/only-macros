@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { NUMBERS } from '../theme';
 
 // The app icon's three bars (scripts/make-icons.js), in its 0–100 design
 // square: 16 wide, 5 apart, flat on a baseline at 72 with round tops. The
@@ -14,10 +15,11 @@ const BARS = [
 ];
 
 /**
- * The logo standing in for the M of "Only Macros": a capital's height, a word
+ * The logo standing in for the M of "Only Macros": as tall as the O of Only (its
+ * first bar at the capital height, the tallest a little over), a word
  * space before it and a letter's spacing after it, as shares of the size.
  */
-const LOGO_HEIGHT = 0.72;
+const LOGO_HEIGHT = 0.8;
 const WORD_GAP = 0.26;
 const LETTER_GAP = 0.05;
 
@@ -41,7 +43,8 @@ export function BrandTitle({ size, color }: { size: number; color: string }) {
 
 const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'baseline' },
-  title: { fontWeight: '800', letterSpacing: -0.6 },
+  // SF Pro Rounded, the face of the numbers, so the name matches them.
+  title: { fontFamily: NUMBERS, fontWeight: '800', letterSpacing: -0.6 },
 });
 
 /** Width of the logo at a given height. */

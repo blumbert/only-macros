@@ -1,7 +1,7 @@
 import { forwardRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { LINE, lift, NUMBERS, RADIUS, useTheme } from '../theme';
+import { inset, LINE, NUMBERS, RADIUS, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 
 type Props = {
@@ -24,8 +24,7 @@ export const MacroField = forwardRef<TextInput, Props>(function MacroField(
       <View
         style={[
           styles.card,
-          lift(isDark),
-          { backgroundColor: c.surface, borderColor: c.border },
+          inset(c, isDark),
         ]}
       >
         {/* The focus ring sits over the edge, so nothing inside moves. */}
@@ -72,9 +71,9 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   letter: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
-    letterSpacing: 0.6,
+    letterSpacing: 0,
   },
   input: {
     width: '100%',

@@ -16,7 +16,7 @@ import {
 } from '../premium/mealsExample';
 import { calories } from '../storage';
 import { asDayGoal, autoTargets, type BodyProfile } from '../targets/model';
-import { formatGrams, formatNumber, LINE, MACROS, NUMBERS, useTheme } from '../theme';
+import { formatGrams, formatNumber, inset, LINE, MACROS, NUMBERS, useTheme } from '../theme';
 import { BASIS } from './AiSearchSheet';
 import { weeklyText } from './TargetsProfileForm';
 
@@ -42,13 +42,19 @@ export function Shot({ children, style }: { children: ReactNode; style?: StylePr
   );
 }
 
-/** How a picture's cards look where they're shown; the What's New popup fills them in. */
+/** How a picture's cards are sized where they're shown; the What's New popup fills it in. */
 export const CardLook = createContext<StyleProp<ViewStyle>>(null);
 
+/** A section, pressed into the page like the real home screen's. */
 function Card({ children }: { children: ReactNode }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const look = useContext(CardLook);
-  return <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }, look]}>{children}</View>;
+  return <View style={[styles.card, inset(c, isDark), look]}>{children}</View>;
+}
+
+/** Buttons are flat now: nothing extra for the pictures. */
+function raised(_isDark: boolean): ViewStyle {
+  return {};
 }
 
 // ---- Smart Search ----------------------------------------------------------
@@ -59,7 +65,7 @@ export function SearchDescribeShot() {
     <Shot>
       <Card>
         <View style={styles.searchRow}>
-          <View style={[styles.input, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
+          <View style={[styles.input, { backgroundColor: c.surface, borderColor: c.border }]}>
             <Text style={[styles.inputText, { color: c.text }]}>{EXAMPLE_QUERY}</Text>
           </View>
           <View style={[styles.go, { backgroundColor: c.accent }]}>
@@ -92,7 +98,7 @@ export function SearchFindShot() {
 }
 
 export function SearchAddShot() {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const r = EXAMPLE_REPORT;
   const per = { c: r.per_serving.carbs_g, p: r.per_serving.protein_g, f: r.per_serving.fat_g };
   return (
@@ -103,19 +109,19 @@ export function SearchAddShot() {
             {r.food_name}
           </Text>
           <View style={styles.stepper}>
-            <View style={[styles.stepButton, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
+            <View style={[styles.stepButton, raised(isDark), { backgroundColor: c.surface, borderColor: c.border }]}>
               <Ionicons name="remove" size={11} color={c.text} />
             </View>
             <Text style={[styles.stepValue, { color: c.text }]}>1</Text>
-            <View style={[styles.stepButton, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
+            <View style={[styles.stepButton, raised(isDark), { backgroundColor: c.surface, borderColor: c.border }]}>
               <Ionicons name="add" size={11} color={c.text} />
             </View>
           </View>
         </View>
         <View style={styles.boxes}>
           {MACROS.map((m) => (
-            <View key={m.key} style={[styles.box, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
-              <Text style={[styles.boxLetter, { color: c.macro[m.key] }]}>{m.letter}</Text>
+            <View key={m.key} style={[styles.box, { backgroundColor: c.surface, borderColor: c.border }]}>
+              <Text style={[styles.boxLetter, { color: c.macro[m.key] }]}>{m.name}</Text>
               <Text style={[styles.boxValue, { color: c.text }]}>{formatGrams(per[m.key])}</Text>
             </View>
           ))}
@@ -154,7 +160,7 @@ const KM_PER_MI = 1.609344;
 const targets = (type: DayType, miles: number) => dayTargets(RUNNER, { type, km: miles * KM_PER_MI });
 
 export function RunnerProfileShot() {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   return (
     <Shot>
       <Card>
@@ -165,7 +171,7 @@ export function RunnerProfileShot() {
           ].map(([label, value, unit]) => (
             <View key={label} style={styles.field}>
               <Text style={[styles.fieldLabel, { color: c.muted }]}>{label}</Text>
-              <View style={[styles.fieldBox, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
+              <View style={[styles.fieldBox, { backgroundColor: c.surface, borderColor: c.border }]}>
                 <Text style={[styles.fieldValue, { color: c.text }]}>
                   {value}
                   {unit ? <Text style={{ color: c.faint }}> {unit}</Text> : null}
@@ -181,8 +187,9 @@ export function RunnerProfileShot() {
               key={g}
               style={[
                 styles.segment,
+                i !== 0 && raised(isDark),
                 {
-                  backgroundColor: i === 0 ? c.accent : c.surfaceAlt,
+                  backgroundColor: i === 0 ? c.accent : c.surface,
                   borderColor: i === 0 ? c.accent : c.border,
                 },
               ]}
@@ -323,7 +330,7 @@ function MiniTargets({ heading, target, got }: { heading: string; target: Goal; 
       <View style={styles.cols}>
         {MACROS.map((m) => (
           <View key={m.key} style={styles.col}>
-            <Text style={[styles.colHead, { color: c.macro[m.key] }]}>{m.letter}</Text>
+            <Text style={[styles.colHead, { color: c.macro[m.key] }]}>{m.name}</Text>
             <Text numberOfLines={1} style={[styles.bigValue, { color: c.text }]}>
               {formatNumber(target[m.key])}
               <Text style={[styles.tiny, { color: c.faint }]}>g</Text>
@@ -377,7 +384,7 @@ const personGoal = (): Goal => {
 };
 
 export function TargetsGoalShot() {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const options = [
     ['Lose, steady', weeklyText('loseSteady', PERSON.weightKg, 'imperial')],
     ['Maintain', weeklyText('maintain', PERSON.weightKg, 'imperial')],
@@ -392,7 +399,8 @@ export function TargetsGoalShot() {
             key={label}
             style={[
               styles.option,
-              { backgroundColor: i === 0 ? c.accent : c.surfaceAlt, borderColor: i === 0 ? c.accent : c.border },
+              i !== 0 && raised(isDark),
+              { backgroundColor: i === 0 ? c.accent : c.surface, borderColor: i === 0 ? c.accent : c.border },
             ]}
           >
             <Text style={[styles.optionLabel, { color: i === 0 ? c.onAccent : c.text }]}>{label}</Text>
@@ -427,7 +435,7 @@ export function TargetsManualShot() {
           <View key={day} style={styles.weekRow}>
             <Text style={[styles.manualDay, styles.tiny, styles.bold, { color: c.text }]}>{day}</Text>
             {grams.map((g, i) => (
-              <View key={i} style={[styles.manualBox, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
+              <View key={i} style={[styles.manualBox, { backgroundColor: c.surface, borderColor: c.border }]}>
                 <Text style={[styles.fieldValue, { color: c.text }]}>{g}</Text>
               </View>
             ))}
@@ -440,7 +448,7 @@ export function TargetsManualShot() {
 
 /** The totals with the day's targets. `goal` adds the goal picked above them. */
 export function TargetsLeftShot({ style, goal = false }: { style?: StyleProp<ViewStyle>; goal?: boolean }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const target = personGoal();
   const got = partWay(target);
   return (
@@ -452,6 +460,7 @@ export function TargetsLeftShot({ style, goal = false }: { style?: StyleProp<Vie
               key={g}
               style={[
                 styles.segment,
+                i !== 0 && raised(isDark),
                 { backgroundColor: i === 0 ? c.accent : c.surface, borderColor: i === 0 ? c.accent : c.border },
               ]}
             >
@@ -468,7 +477,7 @@ export function TargetsLeftShot({ style, goal = false }: { style?: StyleProp<Vie
         <View style={styles.cols}>
           {MACROS.map((m) => (
             <View key={m.key} style={styles.col}>
-              <Text style={[styles.colHead, { color: c.macro[m.key] }]}>{m.letter}</Text>
+              <Text style={[styles.colHead, { color: c.macro[m.key] }]}>{m.name}</Text>
               <Text numberOfLines={1} style={[styles.bigValue, { color: c.text }]}>
                 {formatNumber(got[m.key])}
                 <Text style={[styles.tiny, { color: c.faint }]}>g</Text>
@@ -480,7 +489,7 @@ export function TargetsLeftShot({ style, goal = false }: { style?: StyleProp<Vie
           ))}
         </View>
         {/* Each macro's share of the calories so far, like the real panel's bar. */}
-        <View style={[styles.splitBar, { backgroundColor: c.surfaceAlt }]}>
+        <View style={[styles.splitBar, { backgroundColor: c.track }]}>
           {MACROS.map((m) => (
             <View
               key={m.key}
@@ -504,7 +513,7 @@ export function TargetsLeftShot({ style, goal = false }: { style?: StyleProp<Vie
 
 /** Daily Targets' Apple Health card, switched on, with a week of calories and a weight. */
 export function HealthShot({ style }: { style?: StyleProp<ViewStyle> }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   return (
     <Shot style={style}>
       <Card>
@@ -524,7 +533,7 @@ export function HealthShot({ style }: { style?: StyleProp<ViewStyle> }) {
           2,640 kcal a day, from the last 7 days.
         </Text>
       </Card>
-      <View style={[styles.card, styles.gapTop, styles.between, { backgroundColor: c.surface, borderColor: c.border }]}>
+      <View style={[styles.card, styles.gapTop, styles.between, inset(c, isDark)]}>
         <Text style={[styles.eyebrow, { color: c.muted }]}>WEIGHT</Text>
         <Text style={[styles.fieldValue, { color: c.text }]}>
           170 lb<Text style={[styles.tiny, { color: c.faint }]}>  from Apple Health</Text>
@@ -551,6 +560,7 @@ export function SettingsShot({ about, style }: { about: boolean; style?: StylePr
             key={a}
             style={[
               styles.segment,
+              a !== picked && raised(isDark),
               { backgroundColor: a === picked ? c.accent : c.surface, borderColor: a === picked ? c.accent : c.border },
             ]}
           >
@@ -571,7 +581,7 @@ export function SettingsShot({ about, style }: { about: boolean; style?: StylePr
         </>
       ) : null}
       <View
-        style={[styles.card, styles.gapTop, styles.between, { backgroundColor: c.surface, borderColor: c.border }]}
+        style={[styles.card, styles.gapTop, styles.between, inset(c, isDark)]}
       >
         <Text style={[styles.optionLabel, { color: c.text }]}>Runner fueling</Text>
         <View style={[styles.switch, { backgroundColor: SWITCH_ON }]}>
@@ -584,10 +594,11 @@ export function SettingsShot({ about, style }: { about: boolean; style?: StylePr
 
 /** Runner fueling's activity outside training, and its goals with the new Gain picked. */
 export function RunnerOutsideShot({ style }: { style?: StyleProp<ViewStyle> }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const levels = ['Mostly sitting', 'Lightly active', 'On your feet a lot', 'Very active'];
-  const pick = (on: boolean) => ({
-    backgroundColor: on ? c.accent : c.surfaceAlt,
+  const pick = (on: boolean): ViewStyle => ({
+    ...(on ? {} : raised(isDark)),
+    backgroundColor: on ? c.accent : c.surface,
     borderColor: on ? c.accent : c.border,
   });
   return (
@@ -640,25 +651,33 @@ function Macros({ totals }: { totals: { c: number; p: number; f: number } }) {
 }
 
 /** One line of a meal or recipe: the name, how much, and the macros for that much. */
-function ItemLine({ name, amount, totals }: { name: string; amount: string; totals: { c: number; p: number; f: number } }) {
+function ItemLine({
+  name,
+  amount,
+  totals,
+  first,
+}: {
+  name: string;
+  amount: string;
+  totals?: { c: number; p: number; f: number };
+  first?: boolean;
+}) {
   const { c } = useTheme();
+  // Like a menu: the food on the left, how much lined up on the right, a hairline between rows.
   return (
-    <View style={styles.itemLine}>
-      <Text numberOfLines={1} style={[styles.itemTitle, { color: c.text }]}>
-        {name}
-        <Text style={{ color: c.faint, fontWeight: '600' }}>  {amount}</Text>
-      </Text>
-      <Macros totals={totals} />
+    <View style={[styles.itemLine, !first && { borderTopWidth: LINE, borderTopColor: c.border }]}>
+      <View style={styles.between}>
+        <Text numberOfLines={1} style={[styles.itemTitle, styles.flex, { color: c.text }]}>
+          {name}
+        </Text>
+        <Text numberOfLines={1} style={[styles.itemAmount, { color: c.muted }]}>
+          {amount}
+        </Text>
+      </View>
+      {totals ? <Macros totals={totals} /> : null}
     </View>
   );
 }
-
-/** An item's macros for the amount of it there is. */
-const itemTotals = (item: { c: number; p: number; f: number; servings: number }) => ({
-  c: item.c * item.servings,
-  p: item.p * item.servings,
-  f: item.f * item.servings,
-});
 
 /** Macros in their colours and the calories, for a total line. */
 function TotalLine({ label, totals }: { label: string; totals: { c: number; p: number; f: number } }) {
@@ -689,16 +708,16 @@ export function MealShot({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <Shot style={style}>
       <Card>
-        <Text style={[styles.name, { color: c.text }]}>{meal.name}</Text>
+        <Text style={[styles.dishTitle, { color: c.text }]}>{meal.name}</Text>
         <View style={styles.gapTop}>
-          {meal.items.map((raw) => {
+          {meal.items.map((raw, i) => {
             const item = liveItem(raw, EXAMPLE_LOOKUP);
             return (
               <ItemLine
                 key={item.ref}
+                first={i === 0}
                 name={item.name}
                 amount={amountText(item.servings, servingOf(item.ref))}
-                totals={itemTotals(item)}
               />
             );
           })}
@@ -717,19 +736,19 @@ export function RecipeShot({ style }: { style?: StyleProp<ViewStyle> }) {
     <Shot style={style}>
       <Card>
         <View style={styles.between}>
-          <Text style={[styles.name, { color: c.text }]}>{recipe.name}</Text>
+          <Text style={[styles.dishTitle, styles.flex, { color: c.text }]}>{recipe.name}</Text>
           <Text style={[styles.tiny, { color: c.muted }]}>{makesText(recipe.makes)}</Text>
         </View>
         <Text style={[styles.eyebrow, styles.gapTop, { color: c.muted }]}>INGREDIENTS</Text>
         <View style={styles.itemsTop}>
-          {recipe.items.map((raw) => {
+          {recipe.items.map((raw, i) => {
             const item = liveItem(raw, EXAMPLE_LOOKUP);
             return (
               <ItemLine
                 key={item.ref}
+                first={i === 0}
                 name={item.name}
                 amount={amountText(item.servings, servingOf(item.ref))}
-                totals={itemTotals(item)}
               />
             );
           })}
@@ -744,6 +763,9 @@ export function RecipeShot({ style }: { style?: StyleProp<ViewStyle> }) {
 export function SavedFoodsShot({ style }: { style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme();
   const foods = [...EXAMPLE_FOODS].sort(byName).slice(0, 3);
+  // In What's New the cards lose their frames, so the heading lines up with their text instead.
+  const look = StyleSheet.flatten(useContext(CardLook));
+  const indent = typeof look?.padding === 'number' ? { paddingHorizontal: look.padding } : null;
   return (
     <Shot style={style}>
       <Card>
@@ -759,7 +781,7 @@ export function SavedFoodsShot({ style }: { style?: StyleProp<ViewStyle> }) {
           </View>
         ))}
       </Card>
-      <View style={[styles.healthHead, styles.gapTop, styles.shotSection]}>
+      <View style={[styles.healthHead, styles.gapTop, styles.shotSection, indent]}>
         <Text style={[styles.eyebrow, { color: c.muted }]}>RECIPES</Text>
         <Ionicons name="star" size={8} color={c.macro.p} />
       </View>
@@ -904,11 +926,14 @@ const styles = StyleSheet.create({
   colHead: { fontSize: 9, fontWeight: '700' },
   bigValue: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, marginVertical: 1 },
 
-  itemLine: { paddingVertical: 2.5 },
+  itemLine: { paddingVertical: 6 },
+  itemAmount: { fontSize: 11, fontWeight: '500' },
   itemsTop: { marginTop: 3 },
   itemName: { flex: 1, fontSize: 12, fontWeight: '700' },
   // Stacked over its macros, so no flex: in a column it would collapse to nothing.
-  itemTitle: { fontSize: 12, fontWeight: '700', marginBottom: 1 },
+  itemTitle: { fontSize: 12, fontWeight: '500', marginBottom: 1 },
+  // A meal's or recipe's own name: a size up from what's in it, so it reads as the heading.
+  dishTitle: { fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
   listLine: { paddingVertical: 5 },
   totalLine: { marginTop: 7, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth },
 });

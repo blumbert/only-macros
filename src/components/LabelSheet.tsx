@@ -6,7 +6,7 @@ import type { FoodsStore } from '../foods';
 import type { LabelReading } from '../nutrition/parseLabel';
 import { canScanLabels, useLabelScan, type ScanSource } from '../nutrition/useLabelScan';
 import type { Totals } from '../storage';
-import { useTheme } from '../theme';
+import { inset, useTheme } from '../theme';
 import { entryStyles, FoodEntryForm, type Prefill } from './FoodEntryForm';
 import { LabelCamera } from './LabelCamera';
 import { ScanButtons } from './ScanButtons';
@@ -30,7 +30,7 @@ type Props = {
  * or any earlier day.
  */
 export function LabelSheet({ visible, onClose, today, onAdd, foods, openCamera = false }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const { state, requestCamera, read, scanLibrary, reset } = useLabelScan();
   const [cameraOpen, setCameraOpen] = useState(false);
   const [opened, setOpened] = useState(0);
@@ -96,7 +96,7 @@ export function LabelSheet({ visible, onClose, today, onAdd, foods, openCamera =
         sourceNoun="label"
         onAdded={reset}
         top={
-          <View style={[entryStyles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <View style={[entryStyles.card, inset(c, isDark)]}>
             {canScanLabels ? (
               <>
                 <Text style={[entryStyles.hint, entryStyles.hintTop, { color: c.muted }]}>

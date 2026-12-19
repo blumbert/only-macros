@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme } from '../theme';
+import { page, useTheme } from '../theme';
 import { KeyboardScrollView } from './KeyboardDone';
 
 type Props = {
@@ -61,7 +61,7 @@ export function SheetFrame({
   tabs?: boolean;
   children: ReactNode;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
@@ -75,7 +75,7 @@ export function SheetFrame({
       <View
         style={[
           styles.sheet,
-          { backgroundColor: c.bg, paddingTop: Platform.OS === 'android' ? insets.top : 0 },
+          { ...page(c, isDark), paddingTop: Platform.OS === 'android' ? insets.top : 0 },
         ]}
       >
         <View

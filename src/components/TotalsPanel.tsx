@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { calories, type Totals } from '../storage';
-import { formatGrams, formatNumber, LINE, lift, MACROS, NUMBERS, RADIUS, useTheme } from '../theme';
+import { MacroRing } from './MacroRing';
+import { formatGrams, formatNumber, inset, LINE, MACROS, NUMBERS, RADIUS, useTheme } from '../theme';
 
 type Props = {
   totals: Totals;
@@ -27,45 +28,56 @@ export function TotalsPanel({ totals, dayLabel, goal }: Props) {
   }));
 
   return (
-    <View style={[styles.card, lift(isDark), { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <View style={styles.header}>
-        <Text style={[styles.eyebrow, { color: c.muted }]}>DAILY TOTALS</Text>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>Daily Totals</Text>
         <Text style={[styles.day, { color: c.faint }]}>{dayLabel}</Text>
       </View>
 
       <View style={styles.row}>
-        {MACROS.map((m) => (
+        {MACROS.map((m) => {
+          const grams = formatGrams(totals[m.key]);
+          // With targets on: a ring for each, the letter, total and target inside.
+          if (goal) {
+            return (
+              <View key={m.key} style={styles.col}>
+                <MacroRing
+                  progress={progress(totals[m.key], goal[m.key])}
+                  size={RING}
+                  thickness={7}
+                  color={c.macro[m.key]}
+                  track={c.track}
+                >
+                  <Text style={[styles.ringLetter, { color: c.macro[m.key] }]}>{m.letter}</Text>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    style={[styles.ringValue, { color: c.text }]}
+                  >
+                    {grams}
+                  </Text>
+                  <Text style={[styles.ringTarget, { color: c.muted }]}>/ {formatNumber(goal[m.key])} g</Text>
+                </MacroRing>
+              </View>
+            );
+          }
+          return (
           <View key={m.key} style={styles.col}>
             <Text style={[styles.macroLetter, { color: c.macro[m.key] }]}>{m.letter}</Text>
-            <Text style={[styles.macroValue, { color: c.text }]}>
-              {formatGrams(totals[m.key])}
-              <Text style={[styles.macroUnit, { color: c.faint }]}>g</Text>
+            {/* A decimal makes the number longer, so it sits a size down. */}
+            <Text style={[styles.macroValue, grams.includes('.') && styles.macroValueLong, { color: c.text }]}>
+              {grams}
+              <Text style={[styles.macroUnit, { color: c.faint }]}> g</Text>
             </Text>
-            {/* With targets on: how far along, the target at the bar's end. */}
-            {goal ? (
-              <View style={styles.progress}>
-                <View style={[styles.track, { backgroundColor: c.surfaceAlt }]}>
-                  <View
-                    style={[
-                      styles.fill,
-                      {
-                        width: `${progress(totals[m.key], goal[m.key]) * 100}%`,
-                        backgroundColor: c.macro[m.key],
-                      },
-                    ]}
-                  />
-                </View>
-                <Text style={[styles.target, { color: c.muted }]}>{formatNumber(goal[m.key])}g</Text>
-              </View>
-            ) : null}
           </View>
-        ))}
+          );
+        })}
       </View>
 
       {/* Each macro's share of the calories, with a sliver of space between.
           With targets on, each macro's own bar takes its place. */}
       {goal ? null : (
-        <View style={[styles.bar, { backgroundColor: c.surfaceAlt }]}>
+        <View style={[styles.bar, { backgroundColor: c.track }]}>
           {shares.map((s) =>
             s.portion > 0 ? (
               <View key={s.key} style={[styles.share, { flex: s.portion, backgroundColor: s.color }]} />
@@ -87,6 +99,9 @@ export function TotalsPanel({ totals, dayLabel, goal }: Props) {
   );
 }
 
+/** The rings' width: three fit across the card on the smallest phones. */
+const RING = 92;
+
 const styles = StyleSheet.create({
   card: {
     borderRadius: RADIUS.card,
@@ -100,7 +115,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
+  eyebrow: { fontSize: 15, fontWeight: '600', letterSpacing: -0.2 },
   day: { fontSize: 13, fontWeight: '500' },
   row: {
     flexDirection: 'row',
@@ -115,25 +130,37 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.6,
-    marginBottom: 2,
+    marginBottom: 8,
   },
   macroValue: {
     fontSize: 30,
+    // One height for both sizes, so the bars under them line up.
+    lineHeight: 36,
     fontWeight: '600',
     letterSpacing: -0.4,
     fontVariant: ['tabular-nums'],
     fontFamily: NUMBERS,
   },
+  macroValueLong: { fontSize: 24 },
+  ringLetter: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
+  ringValue: {
+    fontSize: 21,
+    fontWeight: '600',
+    letterSpacing: -0.3,
+    fontVariant: ['tabular-nums'],
+    fontFamily: NUMBERS,
+    maxWidth: RING - 22,
+  },
+  ringTarget: { fontSize: 11, fontWeight: '500', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   macroUnit: { fontSize: 15, fontWeight: '500', letterSpacing: 0 },
   progress: {
     alignSelf: 'stretch',
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 10,
+    gap: 6,
+    marginTop: 4,
     paddingHorizontal: 6,
   },
-  track: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
+  track: { alignSelf: 'stretch', height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3 },
   target: { fontSize: 12, fontWeight: '500', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   bar: {

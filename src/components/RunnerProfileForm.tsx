@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import type { BoneHistory, Cycle, Goal, Lifestyle, Profile, Sex } from '../fueling/model';
 import type { Units } from '../fueling/profile';
-import { LINE, NUMBERS, useTheme } from '../theme';
+import { inset, LINE, NUMBERS, useTheme } from '../theme';
 import { Segmented } from './Segmented';
 import { DoneTextInput } from './DoneTextInput';
 
@@ -32,7 +32,7 @@ type Props = {
 const trimNumber = (n: number) => String(Math.round(n * 10) / 10);
 
 export function RunnerProfileForm({ initial, prefill = null, units: initialUnits, onSave, onCancel }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const from = initial ?? prefill;
 
   const [units, setUnits] = useState<Units>(initialUnits);
@@ -103,7 +103,7 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
   ) => (
     <View style={styles.fieldWrap}>
       <Text style={[styles.fieldLabel, { color: c.muted }]}>{label}</Text>
-      <View style={[styles.field, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
+      <View style={[styles.field, { backgroundColor: c.surface, borderColor: c.border }]}>
         <DoneTextInput
           value={value}
           onChangeText={(v) => {
@@ -124,7 +124,7 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
   );
 
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <Section label="UNITS" color={c.muted} />
       <Segmented
         accessibilityLabel="Units"

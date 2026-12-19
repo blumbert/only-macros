@@ -3,7 +3,7 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import type { HealthEnergy } from '../targets/model';
 import { TARGET_RULES } from '../targets/rules';
-import { formatNumber, LINE, useTheme } from '../theme';
+import { formatNumber, inset, LINE, useTheme } from '../theme';
 
 /**
  * The switch for using Apple Health's calories burned, with what it's found:
@@ -31,7 +31,7 @@ export function HealthEnergyCard({
   fallback: string;
   onChange: (on: boolean) => void;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const status = !on
     ? null
     : busy
@@ -43,7 +43,7 @@ export function HealthEnergyCard({
         : `Needs ${TARGET_RULES.health.minDays} days of data. Using ${fallback} for now.`;
 
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <View style={[styles.card, inset(c, isDark)]}>
       <View style={styles.head}>
         <Ionicons name="heart" size={14} color={c.macro.c} />
         <Text style={[styles.eyebrow, { color: c.muted }]}>APPLE HEALTH</Text>

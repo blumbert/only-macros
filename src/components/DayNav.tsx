@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fromDayKey, type DayKey } from '../date';
-import { LINE, useTheme } from '../theme';
+import { lift, LINE, useTheme } from '../theme';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -39,7 +39,7 @@ export function DayNav({
   onOffset: (offset: number) => void;
   tag?: { label: string; color: string; tint: boolean } | null;
 }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const { name, date } = dayName(day, offset);
 
   const arrow = (dir: -1 | 1) => {
@@ -58,6 +58,7 @@ export function DayNav({
             borderColor: c.border,
             opacity: disabled ? 0.35 : pressed ? 0.6 : 1,
           },
+          lift(isDark),
         ]}
       >
         <Ionicons name={dir < 0 ? 'chevron-back' : 'chevron-forward'} size={18} color={c.text} />
