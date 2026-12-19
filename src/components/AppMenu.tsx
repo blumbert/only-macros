@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Fragment, useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { inset, LINE, page, RADIUS, useTheme } from '../theme';
+import { inset, LINE, useTheme } from '../theme';
 
 export type MenuItem = {
   key: string;
@@ -87,7 +87,8 @@ export function AppMenu({
           },
         ]}
       >
-        <View style={[styles.inner, page(c, isDark)]}>
+        {/* One flat card, like the pages' sections: no frame around the groups. */}
+        <View style={[styles.inner, inset(c, isDark)]}>
         {groups.map((group, g) => (
           <Fragment key={group.items[0].key}>
             {group.title ? (
@@ -98,15 +99,7 @@ export function AppMenu({
                 {group.title}
               </Text>
             ) : null}
-            {/* Each group's rows sit sunk into one well, like the pages' sections. */}
-            <View
-              style={[
-                inset(c, isDark),
-                styles.well,
-                g === groups.length - 1 && styles.wellLast,
-                !group.title && styles.wellUntitled,
-              ]}
-            >
+            <View style={[styles.well, g === groups.length - 1 && styles.wellLast, !group.title && styles.wellUntitled]}>
               {group.items.map((item, i) => (
                 <Pressable
                   key={item.key}
@@ -161,9 +154,9 @@ const styles = StyleSheet.create({
   separator: { position: 'absolute', top: 0, left: 49, right: 0, height: LINE },
   label: { fontSize: 16, fontWeight: '500' },
   detail: { marginLeft: 'auto', paddingLeft: 12, fontSize: 13, fontWeight: '500' },
-  well: { marginHorizontal: 8, borderRadius: RADIUS.field, overflow: 'hidden' },
-  wellUntitled: { marginTop: 8 },
-  wellLast: { marginBottom: 8 },
+  well: {},
+  wellUntitled: { marginTop: 4 },
+  wellLast: { marginBottom: 4 },
   groupTitle: {
     paddingHorizontal: 18,
     paddingTop: 12,
