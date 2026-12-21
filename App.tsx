@@ -36,7 +36,7 @@ import { TargetsIcon, TargetsSheet, type TargetsTab } from './src/components/Tar
 import { TotalsPanel } from './src/components/TotalsPanel';
 import { BrandTitle } from './src/components/AppLogo';
 import { describeDay, longDate, type DayKey } from './src/date';
-import { runnerGoalForToday } from './src/fueling/dayGoal';
+import { runnerGoalForToday, runningWeek } from './src/fueling/dayGoal';
 import {
   energyReadable,
   healthAvailable,
@@ -376,18 +376,25 @@ function Screen() {
     () => runnerGoalForToday(runner, canUseHealth, log, today, runnerEnergy?.kcal),
     [runner, canUseHealth, log, today, runnerEnergy],
   );
+  // Over Daily Targets, Runner fueling only counts in a running week: at
+  // least 3 runs in the last 7 days, or this week entered in the Weekly Plan.
+  const runnerActive = useMemo(
+    () => runningWeek(runner, canUseHealth, today),
+    [runner, canUseHealth, today],
+  );
   // Runner fueling sets today's targets when it has a plan for today, unless
   // the person chose Daily Targets instead (which needs Daily Targets set up).
   const runnerSets =
     runnerUnlocked &&
     runnerOn &&
     runnerGoal !== null &&
-    (!targetsUnlocked || targets.mode === null || targets.runnerFirst);
+    (!targetsUnlocked || targets.mode === null || (targets.runnerFirst && runnerActive));
+  // Runner fueling's show there for anyone who has it, grandfathered too.
   const mainGoal = useMemo(() => {
-    if (!targetsUnlocked || !targets.onMain) return null;
-    return runnerSets
-      ? runnerGoal
-      : targetsForDay(targets, today, targetsEnergy ? { kcal: targetsEnergy.kcal, source: 'health' } : undefined);
+    if (!targets.onMain) return null;
+    if (runnerSets) return runnerGoal;
+    if (!targetsUnlocked) return null;
+    return targetsForDay(targets, today, targetsEnergy ? { kcal: targetsEnergy.kcal, source: 'health' } : undefined);
   }, [targetsUnlocked, targets, runnerSets, runnerGoal, today, targetsEnergy]);
 
   // The targets button opens Runner fueling while it's setting today's targets
@@ -435,7 +442,7 @@ function Screen() {
       label: 'Smart Search',
       icon: 'sparkles-outline',
       // Everything Premium together under its own heading, below the free pages.
-      group: 'PREMIUM',
+      group: 'Premium',
       onPress: () => setPage('search'),
     },
     {
@@ -478,7 +485,7 @@ function Screen() {
     setMealsStart(null);
   };
 
-  // What's new in this version, once, for people who had the app before it.
+  // What's new in this version, once, for people who had the app before it (not new downloads).
   // It waits until nothing else is open. Its links close it and open the page.
   const whatsNew = useWhatsNew(hydrated, page === null && menuAnchor === null && !pickerOpen);
   const newPages = whatsNewPages({
@@ -775,6 +782,9 @@ function Screen() {
               energyError={energyError}
               onUseHealthDailyLife={(on) => void toggleHealthFor('forRunner', on)}
               dailySets={targetsUnlocked && targets.mode !== null && !targets.runnerFirst}
+              idle={targetsUnlocked && targets.mode !== null && targets.runnerFirst && !runnerSets}
+              onMain={mainGoal !== null}
+              mainSwitch={targetsUnlocked ? null : { on: targets.onMain, set: targets.setOnMain }}
               onUseRunner={() => targets.setRunnerFirst(true)}
               prefill={runnerPrefill}
             />

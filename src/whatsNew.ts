@@ -2,17 +2,29 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { TEST_KEY } from './updates';
+import { hasEarlierData } from './premium/grandfather';
 
 /**
- * The What's new popup: shown once, a moment after the app opens, to everyone,
- * new downloads too, so they see what Premium has. For the next one, change the version,
+ * The What's new popup: shown once, a moment after the app opens, to people
+ * who already used the app. A new download skips it: that version counts seen. For the next one, change the version,
  * the release day and the pages (src/components/WhatsNew.tsx).
  */
 export const WHATS_NEW_VERSION = '1.0.12';
 
 /** The version last seen, or "all" (the screenshot script) for never. */
 const SEEN_KEY = 'macrotracker.whatsNew.seen';
+
+/** The data that only exists once someone has used the app. */
+const USE_KEYS = ['macrotracker.log.v1', 'macrotracker.runner.v1', 'macrotracker.foods.v1', 'macrotracker.meals.v1'];
+
+/**
+ * Whether to show it. Never seen any version and no data from before: a new
+ * download, which skips it.
+ */
+export function whatsNewDue(seen: string | null, used: (string | null)[]): boolean {
+  if (seen === WHATS_NEW_VERSION || seen === 'all') return false;
+  return seen !== null || hasEarlierData(used);
+}
 
 /** How long after the main screen is up, and nothing else is open, it waits. */
 const DELAY_MS = 900;
@@ -32,11 +44,13 @@ export function useWhatsNew(hydrated: boolean, quiet: boolean) {
   const [due, setDue] = useState<boolean | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    void AsyncStorage.multiGet([SEEN_KEY, TEST_KEY]).then(
-      ([[, seen], [, test]]) => {
-        // A phone on the test channel sees it every time the app opens, for checking it.
-        const every = forced || test === '1';
-        setDue(every || (seen !== WHATS_NEW_VERSION && seen !== 'all'));
+    void AsyncStorage.multiGet([SEEN_KEY, ...USE_KEYS]).then(
+      ([[, seen], ...used]) => {
+        if (forced) return setDue(true);
+        const show = whatsNewDue(seen, used.map(([, v]) => v));
+        // A new download: this version counts seen, so only the next one shows.
+        if (!show && seen === null) void AsyncStorage.setItem(SEEN_KEY, WHATS_NEW_VERSION).catch(() => {});
+        setDue(show);
       },
       () => setDue(false),
     );

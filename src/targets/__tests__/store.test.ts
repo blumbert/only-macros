@@ -23,6 +23,12 @@ describe('targets store', () => {
     expect(s.profile).toBeNull();
   });
 
+  it('shows targets on the main screen unless switched off', () => {
+    expect(EMPTY_TARGETS.onMain).toBe(true);
+    expect(sanitizeTargets({ mode: 'auto', profile }).onMain).toBe(true);
+    expect(sanitizeTargets({ mode: 'auto', profile, onMain: false }).onMain).toBe(false);
+  });
+
   it('keeps a valid auto setup and its Health settings', () => {
     const s = sanitizeTargets({
       mode: 'auto',

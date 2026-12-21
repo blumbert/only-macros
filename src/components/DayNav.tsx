@@ -118,5 +118,5 @@ const styles = StyleSheet.create({
   sub: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   date: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
   tag: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
-  tagText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
+  tagText: { fontSize: 10, fontWeight: '600', letterSpacing: 0 },
 });

@@ -142,7 +142,7 @@ export function SettingsSheet({
         />
       ) : (
         <>
-          <Text style={[styles.section, { color: c.muted }]}>APPEARANCE</Text>
+          <Text style={[styles.section, { color: c.muted }]}>Appearance</Text>
           <Segmented
             options={APPEARANCE}
             value={appearance}
@@ -157,7 +157,7 @@ export function SettingsSheet({
 
           {showAbout && targets.hydrated && runner.hydrated ? (
             <>
-              <Text style={[styles.section, { color: c.muted }]}>ABOUT YOU</Text>
+              <Text style={[styles.section, { color: c.muted }]}>About You</Text>
               <Card
                 lines={aboutLines}
                 note={
@@ -170,7 +170,7 @@ export function SettingsSheet({
             </>
           ) : null}
 
-          <Text style={[styles.section, { color: c.muted }]}>RUNNER FUELING</Text>
+          <Text style={[styles.section, { color: c.muted }]}>Runner Fueling</Text>
           <View style={[styles.card, inset(c, isDark)]}>
             <View style={styles.switchRow}>
               <View style={styles.flex}>
@@ -190,13 +190,13 @@ export function SettingsSheet({
           </View>
           {runnerOn && runnerUnlocked && targetsUnlocked && runner.hydrated ? (
             <Card
-              heading="RUNNER PROFILE"
+              heading="Runner Profile"
               lines={runnerLines}
               onEdit={() => setEditing('runner')}
             />
           ) : null}
 
-          <Text style={[styles.section, { color: c.muted }]}>ONLY MACROS</Text>
+          <Text style={[styles.section, { color: c.muted }]}>Only Macros</Text>
           <Pressable
             onPress={onWhatsNew}
             accessibilityRole="button"
@@ -260,9 +260,9 @@ const hairline = LINE;
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   section: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 0,
     marginTop: 18,
     marginBottom: 8,
     paddingHorizontal: 4,
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginBottom: 6 },
+  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginBottom: 6 },
   edit: { fontSize: 14, fontWeight: '600' },
   line: { fontSize: 14, fontWeight: '600', lineHeight: 20 },
   note: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 10 },

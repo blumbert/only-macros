@@ -106,7 +106,7 @@ export function ManualTargetsForm({ initial, suggestion, onSave, onCancel }: Pro
 
       {!byWeekday ? (
         <>
-          <Text style={[styles.section, { color: c.muted }]}>EVERY DAY</Text>
+          <Text style={[styles.section, { color: c.muted }]}>Every Day</Text>
           <View style={styles.boxes}>
             {MACROS.map((m) =>
               box(every[m.key], (v) => {
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 20, borderWidth: hairline, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   switchLabel: { flex: 1, fontSize: 14, fontWeight: '500' },
-  section: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 18, marginBottom: 8 },
+  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 18, marginBottom: 8 },
   boxes: { flexDirection: 'row', gap: 8 },
   box: {
     flex: 1,

@@ -51,6 +51,7 @@ export function TargetsNumbers({ target, eaten }: { target: Goal; eaten?: Totals
           <View key={m.key} style={styles.col}>
             <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.value, { color: c.text }]}>
               {formatNumber(target[m.key])}
+              <Text style={styles.gap}> </Text>
               <Text style={[styles.unit, { color: c.faint }]}>g</Text>
             </Text>
           </View>
@@ -71,7 +72,8 @@ export function TargetsNumbers({ target, eaten }: { target: Goal; eaten?: Totals
       <View style={styles.kcalRow}>
         <Text numberOfLines={1} style={[styles.kcal, { color: c.text }]}>
           {formatNumber(target.kcal)}
-          <Text style={[styles.unit, { color: c.faint }]}> kcal</Text>
+          <Text style={styles.gap}> </Text>
+          <Text style={[styles.unit, { color: c.faint }]}>kcal</Text>
         </Text>
         {got ? (
           <Text numberOfLines={1} style={[styles.vs, styles.kcalVs, { color: c.muted }]}>
@@ -91,6 +93,9 @@ const styles = StyleSheet.create({
   letter: { fontSize: 14, fontWeight: '700', letterSpacing: 0, marginBottom: 2 },
   value: { fontSize: 30, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   unit: { fontSize: 13, fontWeight: '600' },
+  // A space between a number and its unit that reads as one: the unit's own
+  // would be a hairline beside 30pt digits.
+  gap: { fontSize: 17 },
   vs: { fontSize: 18, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   diff: { fontSize: 11, fontWeight: '600' },
   line: { height: 1, marginTop: 14 },

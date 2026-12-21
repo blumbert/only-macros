@@ -230,7 +230,7 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
 
   return (
     <>
-      <Text style={[styles.lockedEyebrow, { color: c.muted }]}>PREMIUM</Text>
+      <Text style={[styles.lockedEyebrow, { color: c.muted }]}>Premium</Text>
       <Text style={[styles.lockedHeadline, { color: c.text }]}>Type what you ate.{'\n'}Get the macros.</Text>
 
       <View style={[entryStyles.card, inset(c, isDark)]}>
@@ -277,7 +277,7 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
 
         <View style={styles.result}>
           <View style={[styles.exampleTag, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
-            <Text style={[styles.exampleTagText, { color: c.muted }]}>EXAMPLE SEARCH</Text>
+            <Text style={[styles.exampleTagText, { color: c.muted }]}>Example Search</Text>
           </View>
           <Text style={[styles.basis, { color: c.text }]}>{BASIS[r.basis]}</Text>
           <Text style={[styles.statusText, { color: c.muted }]}>{r.explanation}</Text>
@@ -297,7 +297,7 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
 
       <View style={[entryStyles.card, inset(c, isDark)]}>
         <Text style={[entryStyles.eyebrow, { color: c.muted }]}>
-          WHAT IT FILLS IN · {r.serving_size.toUpperCase()}
+          What It Fills In · {r.serving_size}
         </Text>
         <Text style={[styles.foodName, { color: c.text }]}>{r.food_name}</Text>
         <View style={styles.totalRow}>
@@ -329,7 +329,7 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
 }
 
 const styles = StyleSheet.create({
-  lockedEyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 4, paddingHorizontal: 4 },
+  lockedEyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 4, paddingHorizontal: 4 },
   lockedHeadline: { fontSize: 24, fontWeight: '700', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
   lockedIntro: { fontSize: 14, fontWeight: '500', lineHeight: 20, marginTop: 8, paddingHorizontal: 4 },
   exampleTag: {
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     marginBottom: 4,
   },
-  exampleTagText: { fontSize: 9, fontWeight: '700', letterSpacing: 0.6 },
+  exampleTagText: { fontSize: 11, fontWeight: '600', letterSpacing: 0 },
   exampleInput: { minHeight: 88 },
   foodName: { fontSize: 16, fontWeight: '600', marginTop: 8 },
   totalRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 6 },

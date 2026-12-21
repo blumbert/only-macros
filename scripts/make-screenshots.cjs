@@ -40,10 +40,10 @@ const PHONE = { width: 393, height: 852, statusBar: 54 };
 // Accent colours are the app's own macro colours (dark theme).
 const ACCENT = { c: '#FFB020', p: '#5B9BFF', f: '#B98BFF' };
 
-// Daily Targets, Smart Search and Runner fueling need Premium, and their
-// captions say so: Guideline 2.3.2 wants anything shown that costs extra to be
-// marked as such. For the same reason the first shot's main screen has no
-// targets under the totals.
+// Daily Targets, Smart Search, Runner fueling and Meals & Recipes need Premium.
+// The captions leave that out, by choice; the App Store description says
+// which features are Premium (Guideline 2.3.2). The main screen is a Premium
+// user's, with its targets on.
 const SHOTS = [
   {
     file: '1-log',
@@ -52,52 +52,52 @@ const SHOTS = [
     sub: 'Type carbs, protein and fat, or pick a saved food. No ads, no account.',
   },
   {
-    file: '2-meals',
-    accent: ACCENT.p,
-    title: 'Whole meals <em>in one go</em>',
-    sub: 'With Premium: save your usual meals. Had 2 eggs, not 3? Change it before you add it.',
-  },
-  {
-    file: '3-recipes',
-    accent: ACCENT.f,
-    title: 'Recipes, <em>per serving</em>',
-    sub: 'With Premium: build a dish from your foods, and get its macros per serving.',
-  },
-  {
-    file: '4-targets',
-    accent: ACCENT.c,
-    title: 'Know your <em>numbers</em>',
-    sub: 'With Premium: daily calorie and macro targets from your goal, or set your own.',
-  },
-  {
-    file: '5-search',
+    file: '2-search',
     accent: ACCENT.p,
     title: 'Describe it. <em>Get the macros.</em>',
-    sub: 'With Premium, type any meal and get its macros, from the real label when there is one.',
+    sub: 'Type any meal and get its macros, from the real label when there is one.',
   },
   {
-    file: '6-scan',
+    file: '3-runner',
     accent: ACCENT.f,
+    title: 'Fuel the <em>miles</em> you run',
+    sub: 'Daily targets that move with your training, from sports-nutrition research.',
+  },
+  {
+    file: '4-meals',
+    accent: ACCENT.c,
+    title: 'Whole meals <em>in one go</em>',
+    sub: 'Save your usual meals. Had 2 eggs, not 3? Change it before you add it.',
+  },
+  {
+    file: '5-recipes',
+    accent: ACCENT.p,
+    title: 'Recipes, <em>per serving</em>',
+    sub: 'Build a dish from your foods, and get its macros per serving.',
+  },
+  {
+    file: '6-targets',
+    accent: ACCENT.f,
+    title: 'Know your <em>numbers</em>',
+    sub: 'Daily calorie and macro targets from your goal, or set your own.',
+  },
+  {
+    file: '7-scan',
+    accent: ACCENT.c,
     title: 'Snap a label. <em>Done.</em>',
     sub: 'Servings are multiplied for you, and the label is read right on your phone.',
   },
   {
-    file: '7-foods',
-    accent: ACCENT.c,
+    file: '8-foods',
+    accent: ACCENT.p,
     title: 'Your usual foods, <em>two taps</em> away',
     sub: 'Save them once. Then pick one, set the servings, add.',
   },
   {
-    file: '8-calendar',
-    accent: ACCENT.p,
+    file: '9-calendar',
+    accent: ACCENT.f,
     title: 'Every day <em>at a glance</em>',
     sub: 'Macros and calories for the whole month. Missed a day? Fix it later.',
-  },
-  {
-    file: '9-runner',
-    accent: ACCENT.f,
-    title: 'Fuel the <em>miles</em> you run',
-    sub: 'With Premium: daily targets that move with your training, from sports-nutrition research.',
   },
 ];
 
@@ -258,11 +258,21 @@ function seed() {
   const todayIndex = (today.getDay() + 6) % 7;
   if (days[todayIndex] !== 'workout') {
     const swap = days.indexOf('workout');
-    [days[swap], days[todayIndex]] = [days[todayIndex], 'workout'];
+    const moved = days[todayIndex];
+    days[todayIndex] = 'workout';
+    // A long run stays on the weekend: the other weekend day takes it, and
+    // that day's own type goes to the workout's old place.
+    const weekend = todayIndex === 6 ? 5 : 6;
+    if (moved === 'long' && todayIndex !== weekend) {
+      days[swap] = days[weekend];
+      days[weekend] = 'long';
+    } else {
+      days[swap] = moved;
+    }
   }
   const week = {
-    km: 32 * 1.609344,
-    longRunKm: 12 * 1.609344,
+    km: 70 * 1.609344,
+    longRunKm: 18 * 1.609344,
     days,
     // Cross-training planned on two days, so This week shows it filled in.
     xt: { min: [45, 0, 0, 30, 0, 0, 0], effort: [5, 5, 5, 6, 5, 5, 5] },
@@ -274,22 +284,22 @@ function seed() {
     units: 'imperial',
     weeks: { [key(lastMonday)]: week, [key(monday)]: week },
     // Today's run and cross-training set by hand, so they show as picked (white).
-    dayKm: { [key(today)]: 5 * 1.609344 },
+    dayKm: { [key(today)]: 10 * 1.609344 },
     dayXt: { [key(today)]: { min: 45, effort: 5 } },
   };
 
   localStorage.setItem('macrotracker.log.v1', JSON.stringify(log));
   localStorage.setItem('macrotracker.foods.v1', JSON.stringify(foods));
   localStorage.setItem('macrotracker.meals.v1', JSON.stringify(meals));
-  // Daily Targets from the questionnaire, the same person as the runner. Off
-  // the main screen until its own shot switches it on (see SHOTS), and setting
-  // the targets on running days too until the Runner shot hands them back.
+  // Daily Targets from the questionnaire, the same person as the runner,
+  // shown on the main screen as a Premium user has them, and setting the
+  // targets on running days too until the Runner shot hands them back.
   const targets = {
     mode: 'auto',
     profile: { sex: 'male', age: 32, heightCm: 178, weightKg: 72, activity: 'moderate', goal: 'maintain', pregnant: false },
     manual: null,
     units: 'imperial',
-    onMain: false,
+    onMain: true,
     runnerFirst: false,
     health: { forTargets: false, forRunner: false, days: {} },
   };
@@ -351,6 +361,188 @@ const STATUS_ICONS = `
     <circle cx="8" cy="10.2" r="1.6" fill="#fff"/></svg>
   <svg width="27" height="13" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="#fff" stroke-opacity="0.45"/>
     <rect x="2.5" y="2.5" width="19" height="8" rx="2" fill="#fff"/><path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="#fff" fill-opacity="0.45"/></svg>`;
+
+/**
+ * The camera's old hint line, "Pinch to zoom · Tap to focus", is gone from the
+ * app, so it comes out of the photo too: the line's letters are filled in from
+ * the picture around them, and the title moves down to where the app now
+ * centers it on its own.
+ */
+function withoutHint(data, W) {
+  const out = Buffer.from(data);
+  const lift = 28; // Half the hint line's height, in pixels: the title's new place.
+  const title = { x0: 320, x1: 860, y0: 460, y1: 510 };
+  const hint = { x0: 300, x1: 880, y0: 526, y1: 574 };
+  const area = { x0: 280, x1: 900, y0: 450, y1: 584 };
+  const lum = (i) => Math.min(data[i], data[i + 1], data[i + 2]);
+  // Letters: light gray or white on the dimmed picture, grown a little for their soft edges.
+  const hole = new Uint8Array(W * 600);
+  for (const r of [title, hint]) {
+    for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) {
+      if (lum((y * W + x) * 3) <= 70) continue;
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) hole[(y + dy) * W + x + dx] = 1;
+    }
+  }
+  // Fill the holes by spreading in the colors around them.
+  const f = new Float32Array(W * 600 * 3);
+  for (let y = area.y0; y < area.y1; y++) for (let x = area.x0; x < area.x1; x++) {
+    const i = (y * W + x) * 3;
+    for (let c = 0; c < 3; c++) f[i + c] = hole[y * W + x] ? 0 : data[i + c];
+  }
+  for (let pass = 0; pass < 300; pass++) {
+    for (let y = area.y0 + 1; y < area.y1 - 1; y++) for (let x = area.x0 + 1; x < area.x1 - 1; x++) {
+      if (!hole[y * W + x]) continue;
+      const i = (y * W + x) * 3;
+      for (let c = 0; c < 3; c++) {
+        f[i + c] = (f[i - 3 + c] + f[i + 3 + c] + f[i - W * 3 + c] + f[i + W * 3 + c]) / 4;
+      }
+    }
+  }
+  for (let y = area.y0; y < area.y1; y++) for (let x = area.x0; x < area.x1; x++) {
+    if (!hole[y * W + x]) continue;
+    const i = (y * W + x) * 3;
+    for (let c = 0; c < 3; c++) out[i + c] = Math.round(f[i + c]);
+  }
+  // The title, white, set back down lower over the filled picture.
+  const filled = Buffer.from(out);
+  for (let y = title.y0; y < title.y1; y++) for (let x = title.x0 - 4; x < title.x1 + 4; x++) {
+    const i = (y * W + x) * 3;
+    const bg = Math.min(filled[i], filled[i + 1], filled[i + 2]);
+    const a = Math.min(1, Math.max(0, (lum(i) - bg) / (255 - bg)));
+    if (!a) continue;
+    const j = ((y + lift) * W + x) * 3;
+    for (let c = 0; c < 3; c++) out[j + c] = Math.round(out[j + c] * (1 - a) + 255 * a);
+  }
+  return out;
+}
+
+/**
+ * The glare streak down the label, over "servings", "Serving" and "Calories".
+ * The label is only black ink on white paper, and the glare is blue-green and
+ * barely touches red, so each pixel is rebuilt from its red channel, less what
+ * the glare added (measured by how blue-green it is), as ink or paper. The
+ * green strip above the label is filled across from either side.
+ */
+function labelWithoutGlare(data, W) {
+  const out = Buffer.from(data);
+  const ink = [45, 43, 45];
+  const paper = [214, 209, 204];
+  const area = { x0: 455, x1: 550, y0: 905, y1: 1260 };
+  for (let y = area.y0; y < area.y1; y++) {
+    for (let x = area.x0; x < area.x1; x++) {
+      const i = (y * W + x) * 3;
+      const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+      const veil = Math.max(0, b - r + 6, (g - r + 4) * 1.2);
+      const w = Math.min(1, Math.max(0, (veil - 10) / 30));
+      if (!w) continue;
+      let v = r - 0.38 * veil;
+      v = 45 + (v - 45) * (1 + 0.25 * Math.min(1, veil / 60));
+      const t = Math.min(1, Math.max(0, (v - ink[0]) / (paper[0] - ink[0])));
+      for (let c = 0; c < 3; c++) {
+        out[i + c] = Math.round(data[i + c] * (1 - w) + (ink[c] + t * (paper[c] - ink[c])) * w);
+      }
+    }
+  }
+  for (let y = 882; y < 905; y++) {
+    const a = (y * W + 478) * 3;
+    const b = (y * W + 515) * 3;
+    for (let x = 479; x < 515; x++) {
+      const t = (x - 478) / (515 - 478);
+      const i = (y * W + x) * 3;
+      for (let c = 0; c < 3; c++) out[i + c] = Math.round(data[a + c] * (1 - t) + data[b + c] * t);
+    }
+  }
+  return out;
+}
+
+/**
+ * Takes the glass's glare off the jar in scan-camera.png: first the streak
+ * across the label, then the highlights on the sauce, where pixels far
+ * brighter than the sauce around them are filled from their surroundings.
+ * Returns the whole screenshot as raw 8-bit RGB.
+ */
+async function withoutGlare(src) {
+  const read = await sharp(src).removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
+  const { info } = read;
+  const { width: W, height: H } = info;
+  const data = withoutHint(labelWithoutGlare(read.data, W), W);
+  const one = { raw: { width: W, height: H, channels: 1 } };
+  const luma = (b, i) => 0.299 * b[i] + 0.587 * b[i + 1] + 0.114 * b[i + 2];
+  const local = await sharp(data, { raw: info }).blur(18).raw().toBuffer();
+  // The sauce, inside the jar's edges, and the label with a margin round it.
+  const jar = { x0: 380, x1: 720, y0: 640, y1: 1800 };
+  const label = { x0: 392, x1: 745, y0: 884, y1: 1618 };
+  const mask = Buffer.alloc(W * H);
+  for (let y = jar.y0; y < jar.y1; y++) {
+    for (let x = jar.x0; x < jar.x1; x++) {
+      if (x >= label.x0 && x < label.x1 && y >= label.y0 && y < label.y1) continue;
+      const i = (y * W + x) * 3;
+      const l = luma(data, i);
+      const red = local[i] > local[i + 1] * 1.35;
+      if (red && l > luma(local, i) + 30 && l > 120) mask[y * W + x] = 255;
+    }
+  }
+  // Grown a little to take the glow round each highlight, then feathered.
+  // (A one-channel blur comes back as three channels: keep the first.)
+  const grown = await sharp(mask, one).blur(3).extractChannel(0).raw().toBuffer();
+  for (let k = 0; k < grown.length; k++) grown[k] = grown[k] > 12 ? 255 : 0;
+  const soft = await sharp(grown, one).blur(2).extractChannel(0).raw().toBuffer();
+  // Each masked pixel takes the average of the unmasked ones near it.
+  const kept = Buffer.alloc(W * H * 3);
+  const weight = Buffer.alloc(W * H);
+  for (let k = 0; k < W * H; k++) {
+    if (grown[k]) continue;
+    weight[k] = 255;
+    for (let c = 0; c < 3; c++) kept[k * 3 + c] = data[k * 3 + c];
+  }
+  const sum = await sharp(kept, { raw: info }).blur(10).raw().toBuffer();
+  const count = await sharp(weight, one).blur(10).extractChannel(0).raw().toBuffer();
+  const out = Buffer.from(data);
+  for (let k = 0; k < W * H; k++) {
+    const m = soft[k] / 255;
+    if (!m || !count[k]) continue;
+    for (let c = 0; c < 3; c++) {
+      const fill = Math.min(255, (sum[k * 3 + c] * 255) / count[k]);
+      out[k * 3 + c] = Math.round(data[k * 3 + c] * (1 - m) + fill * m);
+    }
+  }
+  return { data: out, info };
+}
+
+/**
+ * The label camera, from a screenshot taken on an iPhone (the web build has no
+ * camera): store-source/scan-camera.png, 1170x2532 with its status bar, which
+ * the frame draws itself. Only the box, where the label is, is cleaned up:
+ * shadows lifted, then sharpened. Null when there's no such file.
+ */
+async function realScanScreen() {
+  const src = path.join(__dirname, 'store-source', 'scan-camera.png');
+  if (!fs.existsSync(src)) return null;
+  const full = await withoutGlare(src);
+  const raw = await sharp(full.data, { raw: full.info })
+    .extract({ left: 0, top: 141, width: 1170, height: 2391 })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const open = () => sharp(raw.data, { raw: { ...raw.info } });
+  // The box in the screenshot, inside its corner brackets.
+  const box = { left: 131, top: 484, width: 908, height: 1272 };
+  const inside = await sharp(await open().extract(box).png().toBuffer())
+    .clahe({ width: 96, height: 96, maxSlope: 2 })
+    .modulate({ brightness: 1.08, saturation: 1.08 })
+    .linear(1.08, -6)
+    .sharpen({ sigma: 1.3, m1: 1.2, m2: 3 })
+    .png()
+    .toBuffer();
+  const base = await open().linear(1.1, -8).modulate({ saturation: 1.05 }).png().toBuffer();
+  // Sized to the screen the web shots fill, below the drawn status bar.
+  return sharp(base)
+    .composite([{ input: inside, left: box.left, top: box.top }])
+    .png()
+    .toBuffer()
+    .then((png) =>
+      sharp(png).resize(PHONE.width * 3, (PHONE.height - PHONE.statusBar) * 3, { fit: 'cover' }).png().toBuffer(),
+    );
+}
 
 function frameHtml(shot, screenPng, size) {
   const w = size.width / 3;
@@ -435,7 +627,7 @@ async function main() {
 
     // The usual breakfast picked from Saved food: its totals in the fields and
     // everything in it listed underneath, with one egg fewer than usual.
-    screens['2-meals'] = await captureApp(page, async () => {
+    screens['4-meals'] = await captureApp(page, async () => {
       __press('[aria-label="Pick a saved food"]');
       await __wait(900);
       __press('[aria-label="Pick Usual breakfast"]');
@@ -449,7 +641,7 @@ async function main() {
     await page.evaluate(async () => { __press('[aria-label="Clear saved food"]'); await __wait(500); });
 
     // A recipe's own page: Meals & Recipes, the Recipes tab, scrambled eggs.
-    screens['3-recipes'] = await captureApp(page, async () => {
+    screens['5-recipes'] = await captureApp(page, async () => {
       await __menu('Meals & Recipes');
       const tab = [...document.querySelectorAll('[role=radio]')].find((e) => e.textContent.includes('Recipes'));
       __press(tab);
@@ -466,18 +658,16 @@ async function main() {
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
 
     // The targets button beside the menu opens on Daily Targets here, since it
-    // sets today's targets. Its main-screen switch goes on for the shot.
-    screens['4-targets'] = await captureApp(page, async () => {
+    // sets today's targets. Its main-screen switch is already on.
+    screens['6-targets'] = await captureApp(page, async () => {
       __press('[aria-label="Targets"]');
       await __wait(1200);
-      document.querySelector('input[role=switch][aria-label="Show targets on the main screen"]').click();
-      await __wait(400);
     });
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
 
     // Smart Search from the menu. The preview answers with the app's built-in
     // example.
-    screens['5-search'] = await captureApp(page, async () => {
+    screens['2-search'] = await captureApp(page, async () => {
       await __menu('Smart Search');
       __set('Describe what you ate', 'Chipotle chicken bowl with white rice, black beans, mild salsa and cheese');
       await __wait(200);
@@ -511,7 +701,7 @@ async function main() {
       () => document.querySelector('[aria-label="Per serving Carbs in grams"]')?.value === '37',
     );
     await page.evaluate(() => __wait(300));
-    screens['6-scan'] = await captureApp(page, async () => {
+    screens['7-scan'] = await captureApp(page, async () => {
       __press('[aria-label="One more serving"]');
       await __wait(200);
       __press('[aria-label="One more serving"]');
@@ -521,13 +711,17 @@ async function main() {
       await __wait(400);
     });
 
+    // A real photo of the camera at work, when there is one, in place of the form.
+    const scanPhoto = await realScanScreen();
+    if (scanPhoto) screens['7-scan'] = scanPhoto;
+
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
-    screens['7-foods'] = await captureApp(page, () => __menu('Saved foods'));
+    screens['8-foods'] = await captureApp(page, () => __menu('Saved foods'));
 
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
     // Early in a month the calendar's own month is nearly empty, so the shot
     // shows the month before, with its last logged day picked.
-    screens['8-calendar'] = await captureApp(page, async () => {
+    screens['9-calendar'] = await captureApp(page, async () => {
       await __menu('Calendar');
       if (new Date().getDate() < 15) {
         __press('[aria-label="Previous month"]');
@@ -542,7 +736,7 @@ async function main() {
     // Runner fueling is the second tab behind the targets button. Daily Targets
     // set the seed's targets, so its page first hands them back to Runner
     // fueling, the usual state for someone with a training plan.
-    screens['9-runner'] = await captureApp(page, async () => {
+    screens['3-runner'] = await captureApp(page, async () => {
       __press('[aria-label="Targets"]');
       await __wait(1200);
       __press('[aria-label="Runner fueling"]');
@@ -557,6 +751,19 @@ async function main() {
           (el.closest('[role="button"]') || el).style.visibility = 'hidden';
         }
       }
+      // Down past Today's Training, so Today's Targets and the whole Weekly
+      // Plan fit on one screen.
+      const heading = [...document.querySelectorAll('div, span')].find(
+        (el) => /^Today.s Targets$/.test(el.textContent || '') && !el.querySelector('div, span'),
+      );
+      let scroller = heading && heading.parentElement;
+      while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 4 && getComputedStyle(scroller).overflowY !== 'visible')) {
+        scroller = scroller.parentElement;
+      }
+      if (heading && scroller) {
+        scroller.scrollTop += heading.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16;
+      }
+      await __wait(300);
     });
 
     fs.rmSync(photo);

@@ -6,7 +6,6 @@ import { addDays, shortDate, type DayKey } from '../date';
 import type { Units } from '../fueling/profile';
 import { RULES, type DayType } from '../fueling/rules';
 import {
-  checkWeek,
   EMPTY_WEEK,
   KM_PER_MI,
   setDayType,
@@ -52,15 +51,12 @@ export function TrainingWeekEditor({
   const { c, isDark } = useTheme();
   const thisWeek = weekKey(today);
   const [viewKey, setViewKey] = useState(thisWeek);
-  // "How does this work?" starts folded away.
-  const [showHow, setShowHow] = useState(false);
 
   const found = weekFor(weeks, viewKey);
   const entered = weeks[viewKey];
   // A week with no entry shows the one it's carrying forward; the first edit
   // turns that copy into this week's own entry.
   const week: Week = entered ?? found?.week ?? EMPTY_WEEK;
-  const carried = !entered && !!found;
 
   const perKm = units === 'imperial' ? 1 / KM_PER_MI : 1;
   const unit = units === 'imperial' ? 'mi' : 'km';
@@ -140,11 +136,10 @@ export function TrainingWeekEditor({
         effort: logged.map((d) => d.xtEffort ?? defaultEffort),
       }
     : xt;
-  const problem = logged ? null : checkWeek(week);
 
   const rows: { type: Exclude<DayType, 'easy'>; label: string; color: string }[] = [
     { type: 'workout', label: 'Workouts', color: c.macro.p },
-    { type: 'long', label: 'Long run', color: c.macro.f },
+    { type: 'long', label: 'Long Run', color: c.macro.f },
     { type: 'rest', label: 'Rest', color: c.muted },
   ];
 
@@ -160,7 +155,7 @@ export function TrainingWeekEditor({
           <Ionicons name="chevron-back" size={20} color={c.text} />
         </Pressable>
         <Text style={[styles.title, { color: c.text }]}>
-          {viewKey === thisWeek ? 'This week' : `Week of ${shortDate(viewKey)}`}
+          {viewKey === thisWeek ? 'This Week' : `Week of ${shortDate(viewKey)}`}
         </Text>
         <Pressable
           onPress={() => setViewKey((k) => addDays(k, 7))}
@@ -173,19 +168,9 @@ export function TrainingWeekEditor({
         </Pressable>
       </View>
 
-      {logged ? null : carried ? (
-        <Text style={[styles.note, { color: c.muted }]}>
-          Same as the week of {shortDate(found!.key)} — change anything to make it this week&apos;s own.
-        </Text>
-      ) : !found ? (
-        <Text style={[styles.note, { color: c.muted }]}>
-          Enter this week&apos;s mileage and tap the days to set it up.
-        </Text>
-      ) : null}
-
       <View style={styles.fields}>
         <Field
-          label={`Total ${units === 'imperial' ? 'miles' : 'km'}`}
+          label={`Total ${units === 'imperial' ? 'Miles' : 'km'}`}
           width={72}
           value={mileage}
           onChange={(v) => {
@@ -195,7 +180,7 @@ export function TrainingWeekEditor({
         />
         {hasLong ? (
           <Field
-            label={`Long run ${unit}`}
+            label={`Long Run ${unit}`}
             value={longRun}
             onChange={(v) => {
               setLongRun(v);
@@ -252,7 +237,7 @@ export function TrainingWeekEditor({
       {/* Cross-training, under the running: any day can have it, each with
           its own minutes and effort. Typing minutes plans that day. */}
       <View style={[styles.divider, { backgroundColor: c.border }]} />
-      <Text style={[styles.sectionHead, { color: c.text }]}>Cross-training</Text>
+      <Text style={[styles.sectionHead, { color: c.text }]}>Cross-Training</Text>
       <View style={styles.chipRow}>
         <Text style={[styles.rowLabel, { color: c.muted }]}>Minutes</Text>
         <View style={styles.chips}>
@@ -313,27 +298,6 @@ export function TrainingWeekEditor({
           )}
         </View>
       </View>
-
-      {problem ? (
-        <Text style={[styles.error, { color: c.macro.c }]}>
-          {problem === 'longRunMissing'
-            ? 'Enter how far the long run is.'
-            : 'The long run is longer than the whole week.'}
-        </Text>
-      ) : null}
-
-      <View style={[styles.divider, { backgroundColor: c.border }]} />
-      <Pressable
-        onPress={() => setShowHow((v) => !v)}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: showHow }}
-        style={styles.howToggle}
-      >
-        <Text style={[styles.howToggleText, { color: c.muted }]}>How does this work?</Text>
-        <Ionicons name={showHow ? 'chevron-up' : 'chevron-down'} size={14} color={c.muted} />
-      </Pressable>
-      {showHow ? <HowItWorks units={units} /> : null}
     </View>
   );
 }
@@ -341,20 +305,23 @@ export function TrainingWeekEditor({
 /**
  * The plan in plain words: what marking a day does to the targets, and where
  * each day's distance in Daily Targets comes from. Kept simple enough for a
- * sixth grader.
+ * sixth grader. Shown from the info button beside the Weekly Plan heading.
  */
-function HowItWorks({ units }: { units: Units }) {
+export function HowItWorks({ units }: { units: Units }) {
   const { c } = useTheme();
-  const dist = units === 'imperial' ? 'miles' : 'kilometers';
+  const dist = units === 'imperial' ? 'Miles' : 'Kilometers';
   const head = [styles.howHead, { color: c.text }];
   const body = [styles.howText, { color: c.muted }];
   return (
     <View style={styles.how}>
-      <Text style={head}>Your days</Text>
+      <Text style={head}>Your Days</Text>
       <Text style={body}>Harder days get more carbs. Unmarked days are easy.</Text>
 
       <Text style={head}>Your {dist}</Text>
       <Text style={body}>The rest is split across your other run days.</Text>
+
+      <Text style={head}>New Weeks</Text>
+      <Text style={body}>A new week copies your last one. Change anything to make it its own.</Text>
     </View>
   );
 }
@@ -412,7 +379,6 @@ const styles = StyleSheet.create({
   },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 15, fontWeight: '600' },
-  note: { fontSize: 12, fontWeight: '500', marginTop: 10, lineHeight: 16 },
   fields: { flexDirection: 'row', gap: 10, marginTop: 14, marginBottom: 6 },
   flex: { flex: 1 },
   fieldLabel: { fontSize: 11, fontWeight: '600', marginBottom: 4 },
@@ -454,10 +420,7 @@ const styles = StyleSheet.create({
   dayHead: { width: 34, textAlign: 'center', fontSize: 12, fontWeight: '600' },
   sectionHead: { fontSize: 13, fontWeight: '600', marginTop: 10 },
   divider: { height: LINE, marginTop: 14, marginBottom: 2 },
-  howToggle: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 2 },
-  howToggleText: { fontSize: 13, fontWeight: '600' },
   how: { marginTop: 4 },
   howHead: { fontSize: 13, fontWeight: '600', marginTop: 10 },
   howText: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 4 },
-  error: { fontSize: 13, fontWeight: '600', marginTop: 8 },
 });

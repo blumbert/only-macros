@@ -140,11 +140,11 @@ export function FoodPickerSheet({
     const q = query.trim().toLowerCase();
     const match = (list: Pickable[]) => (q ? list.filter((f) => f.name.toLowerCase().includes(q)) : list);
     const all: Section[] = [
-      { key: 'meals', heading: 'MEALS', items: match(meals), newLabel: 'New meal', onNew: onNewMeal },
-      { key: 'recipes', heading: 'RECIPES', items: match(recipes), newLabel: 'New recipe', onNew: onNewRecipe },
+      { key: 'meals', heading: 'Meals', items: match(meals), newLabel: 'New meal', onNew: onNewMeal },
+      { key: 'recipes', heading: 'Recipes', items: match(recipes), newLabel: 'New recipe', onNew: onNewRecipe },
       {
         key: 'foods',
-        heading: 'FOODS',
+        heading: 'Foods',
         items: match(foods),
         newLabel: 'New food',
         onNew: onNewFood ? () => setCreating(true) : undefined,
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 16, fontWeight: '500', padding: 0 },
   empty: { marginTop: 8, fontSize: 14, fontWeight: '500', lineHeight: 20, paddingHorizontal: 4 },
   section: { marginBottom: 14 },
-  heading: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginBottom: 8, paddingHorizontal: 4 },
+  heading: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginBottom: 8, paddingHorizontal: 4 },
   list: { borderRadius: 20, borderWidth: LINE, paddingHorizontal: 16 },
   newLink: { flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 4 },
   newLinkLabel: { fontSize: 14, fontWeight: '600' },

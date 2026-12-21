@@ -5,10 +5,12 @@ import {
   dayCrossTraining,
   distanceSource,
   healthWindow,
+  lastWeekAsRun,
   mergeDayKm,
   runKmByDay,
   weekFromHealth,
   withHealthWeeks,
+  withLastWeek,
 } from '../healthDays';
 import { crossTrainingKcal, dayTargets, type Profile } from '../model';
 import { planFor, plannedCrossTraining, type Week } from '../training';
@@ -283,5 +285,42 @@ describe('planned cross-training', () => {
   it('lets Health speak for a finished day, so a skipped session counts as none', () => {
     const planned = plannedCrossTraining(weeks, '2026-11-18');
     expect(dayCrossTraining('2026-11-18', {}, {}, 60, planned, true).source).toBe('none');
+  });
+});
+
+describe('lastWeekAsRun', () => {
+  // A Wednesday; last week ran Monday 2026-11-30 to Sunday 2026-12-06.
+  const today = '2026-12-09';
+  const noXt = () => ({ min: 0, effort: null });
+  const plan: Week = { km: 40, longRunKm: 16, days: ['rest', 'easy', 'workout', 'easy', 'rest', 'long', 'easy'] };
+
+  it('starts from the distances run, with the marked workout and long run', () => {
+    const ran = { '2026-11-30': 0, '2026-12-01': 6, '2026-12-02': 8, '2026-12-03': 0, '2026-12-04': 5, '2026-12-05': 20, '2026-12-06': 4 };
+    const week = lastWeekAsRun({ '2026-11-30': plan }, today, ran, noXt)!;
+    expect(week.days).toEqual(['rest', 'easy', 'workout', 'rest', 'easy', 'long', 'easy']);
+    expect(week.km).toBe(43);
+    expect(week.longRunKm).toBe(20);
+  });
+
+  it('takes the plan for days nothing was recorded', () => {
+    const week = lastWeekAsRun({ '2026-11-30': plan }, today, {}, noXt)!;
+    expect(week.km).toBeCloseTo(40);
+    expect(week.longRunKm).toBe(16);
+  });
+
+  it('keeps the cross-training done', () => {
+    const xt = (day: string) => (day === '2026-12-01' ? { min: 40, effort: 7 } : { min: 0, effort: null });
+    expect(lastWeekAsRun({ '2026-11-30': plan }, today, {}, xt)!.xt?.min).toEqual([0, 40, 0, 0, 0, 0, 0]);
+  });
+
+  it('is nothing with no last week and nothing done', () => {
+    expect(lastWeekAsRun({}, today, {}, noXt)).toBeNull();
+  });
+
+  it('leaves a week the runner entered alone', () => {
+    const own: Week = { ...plan, km: 30 };
+    const out = withLastWeek({ weeks: { '2026-11-30': plan, '2026-12-07': own }, fromHealth: [] }, { '2026-12-07': own }, today, {}, noXt);
+    expect(out.carried).toBeNull();
+    expect(out.weeks['2026-12-07']).toBe(own);
   });
 });

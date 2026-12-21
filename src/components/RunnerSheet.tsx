@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { addDays, formatTime, type DayKey } from '../date';
 import { healthAvailable, readRecentRuns, requestHealthAccess } from '../fueling/health';
@@ -10,6 +10,7 @@ import {
   healthWindow,
   mergeDayKm,
   withHealthWeeks,
+  withLastWeek,
   type DayXt,
   type HealthXt,
 } from '../fueling/healthDays';
@@ -27,8 +28,11 @@ import {
   KM_PER_MI,
   planFor,
   plannedCrossTraining,
+  steadyWeeks,
   weekFor,
+  weekKey,
   type DayKm,
+  type Weeks,
 } from '../fueling/training';
 import { calories, sumDay, type Log } from '../storage';
 import type { HealthEnergy } from '../targets/model';
@@ -38,8 +42,9 @@ import { DoneTextInput } from './DoneTextInput';
 import { Dropdown, range as optionRange } from './Dropdown';
 import { RunnerProfileForm, type RunnerPrefill } from './RunnerProfileForm';
 import { HealthEnergyCard } from './HealthEnergyCard';
+import { HeadingWithInfo, InfoButton } from './InfoButton';
 import { TargetsNumbers } from './TargetsNumbers';
-import { TrainingWeekEditor } from './TrainingWeekEditor';
+import { HowItWorks, TrainingWeekEditor } from './TrainingWeekEditor';
 import { SheetScroll } from './Sheet';
 import { TargetsTakeover } from './TargetsTakeover';
 
@@ -62,6 +67,12 @@ type Props = {
   onUseHealthDailyLife: (on: boolean) => void;
   /** Daily Targets is setting the day's targets, as the person chose, instead of these. */
   dailySets: boolean;
+  /** Daily Targets is setting today's: fewer than 3 runs in the last 7 days. */
+  idle: boolean;
+  /** Targets show on the main screen, with today's totals: no need to repeat them here. */
+  onMain: boolean;
+  /** Show on the main screen, here for anyone without Daily Targets, where it otherwise lives. */
+  mainSwitch: { on: boolean; set: (on: boolean) => void } | null;
   onUseRunner: () => void;
   /** Daily Targets' answers, to start a new runner profile from. */
   prefill: RunnerPrefill;
@@ -91,12 +102,12 @@ function cardHeading(offset: number, noun: 'Training' | 'Targets'): string {
 /** Narrowest half of the training row that still fits cross-training on one line. */
 const NARROW_COL = 120;
 
-/** The day's type, for the card's heading: "TODAY – REST DAY". */
+/** The day's type, for the card's heading: "Today – Rest Day". */
 const DAY_HEADING: Record<DayType, string> = {
-  rest: 'REST DAY',
-  easy: 'EASY DAY',
-  workout: 'WORKOUT DAY',
-  long: 'LONG RUN DAY',
+  rest: 'Rest Day',
+  easy: 'Easy Day',
+  workout: 'Workout Day',
+  long: 'Long Run Day',
 };
 
 const DAY_NOUN: Record<DayType, string> = {
@@ -153,10 +164,13 @@ export function RunnerPage({
   energyError,
   onUseHealthDailyLife,
   dailySets,
+  idle,
+  onMain,
+  mainSwitch,
   onUseRunner,
   prefill,
 }: Props) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   const [editingProfile, setEditingProfile] = useState(false);
   const [showSources, setShowSources] = useState(false);
 
@@ -205,25 +219,33 @@ export function RunnerPage({
     () => mergeDayKm(runner.dayKm, healthDays, today),
     [runner.dayKm, healthDays, today],
   );
-  // With no training entered, Apple Health's last 7 days stand in for it.
-  const planned = useMemo(
-    () => withHealthWeeks(runner.weeks, healthDays, today),
-    [runner.weeks, healthDays, today],
-  );
   // Cross-training: set by hand, else Apple Health's workouts, else the week's
   // plan. Health speaks for finished days in full once it's connected.
   const healthXt = healthConnected ? (runner.health.xt ?? {}) : null;
-  const xtFor = useCallback(
-    (day: DayKey): DayXt =>
-      dayCrossTraining(
-        day,
-        runner.dayXt,
-        healthXt,
-        profile?.weightKg ?? 0,
-        plannedCrossTraining(planned.weeks, day),
-        healthConnected && day < today,
-      ),
-    [runner.dayXt, healthXt, profile, planned.weeks, healthConnected, today],
+  const xtFrom = useCallback(
+    (weeks: Weeks) =>
+      (day: DayKey): DayXt =>
+        dayCrossTraining(
+          day,
+          runner.dayXt,
+          healthXt,
+          profile?.weightKg ?? 0,
+          plannedCrossTraining(weeks, day),
+          healthConnected && day < today,
+        ),
+    [runner.dayXt, healthXt, profile, healthConnected, today],
+  );
+  // With no training entered, Apple Health's last 7 days stand in for it, and
+  // this week, until it's entered, starts from last week as it was run.
+  const planned = useMemo(() => {
+    const fromHealth = withHealthWeeks(runner.weeks, healthDays, today);
+    return withLastWeek(fromHealth, runner.weeks, today, dayKm, xtFrom(fromHealth.weeks));
+  }, [runner.weeks, healthDays, today, dayKm, xtFrom]);
+  const xtFor = useMemo(() => xtFrom(planned.weeks), [xtFrom, planned.weeks]);
+  // The Weekly Plan shows that start for this week; the first edit makes it this week's own.
+  const planWeeks = useMemo(
+    () => (planned.carried ? { ...runner.weeks, [weekKey(today)]: planned.carried } : runner.weeks),
+    [planned.carried, runner.weeks, today],
   );
   // What a past day came to, for the Weekly Plan card's past weeks: the same
   // distance and cross-training the targets card used for it, which is what was
@@ -333,11 +355,34 @@ export function RunnerPage({
                     onSetXt={runner.setDayXt}
                     dailyLife={dailyLife}
                     dailySets={dailySets}
+                    idle={idle}
+                    onMain={onMain}
                     onUseRunner={onUseRunner}
                   />
-                  <Text style={[styles.sectionTitle, { color: c.text }]}>Weekly Plan</Text>
+                  {mainSwitch ? (
+                    <View style={[styles.card, styles.switchCard, inset(c, isDark)]}>
+                      <View style={styles.switchText}>
+                        <Text style={[styles.switchLabel, { color: c.text }]}>Show on the main screen</Text>
+                        <Text style={[styles.switchHint, { color: c.faint }]}>Under the day’s totals.</Text>
+                      </View>
+                      <Switch
+                        value={mainSwitch.on}
+                        onValueChange={mainSwitch.set}
+                        accessibilityLabel="Show targets on the main screen"
+                      />
+                    </View>
+                  ) : null}
+                  <HeadingWithInfo
+                    heading="Weekly Plan"
+                    headingStyle={[styles.sectionTitle, { color: c.text }]}
+                    info={
+                      <InfoButton title="How the Weekly Plan Works">
+                        <HowItWorks units={runner.units} />
+                      </InfoButton>
+                    }
+                  />
                   <TrainingWeekEditor
-                    weeks={runner.weeks}
+                    weeks={planWeeks}
                     today={today}
                     units={runner.units}
                     onChange={runner.setWeek}
@@ -436,6 +481,8 @@ function DayTargetsCard({
   onSetXt,
   dailyLife,
   dailySets,
+  idle,
+  onMain,
   onUseRunner,
 }: {
   profile: Profile;
@@ -460,6 +507,8 @@ function DayTargetsCard({
   /** Everything but training from Apple Health, in place of the activity-level estimate. */
   dailyLife: HealthEnergy | null;
   dailySets: boolean;
+  idle: boolean;
+  onMain: boolean;
   onUseRunner: () => void;
 }) {
   const { c, isDark } = useTheme();
@@ -468,18 +517,21 @@ function DayTargetsCard({
   const [offset, setOffset] = useState(0);
   const past = offset < 0;
   useEffect(() => setOffset(0), [today]);
-  // The reasoning behind the numbers, folded away until asked for.
-  const [showWhy, setShowWhy] = useState(false);
   const [narrow, setNarrow] = useState(false);
 
   const day = addDays(today, offset);
-  // "How it's worked out" starts closed, and closes again on another day.
-  useEffect(() => setShowWhy(false), [day]);
   // A past day with no plan behind it still has targets: whatever was logged
   // for it (a hand-set distance or Apple Health's), and a rest day if nothing was.
   const loggedKm = dayKm[day];
+  const found = weekFor(weeks, day);
+  const problem = found ? checkWeek(found.week) : null;
+  // While a week is half entered, the targets stay put, grayed, so the page
+  // doesn't jump as the week is filled in.
+  const steady = steadyWeeks(weeks, day);
+  // Not a running week, so Daily Targets sets this week's targets.
+  const thisWeekIdle = idle && !dailySets && weekKey(day) === weekKey(today);
   const plan =
-    planFor(weeks, day, dayKm, today) ??
+    planFor(steady, day, dayKm, today) ??
     (day < today
       ? {
           type: (loggedKm ?? 0) > 0 ? ('easy' as const) : ('rest' as const),
@@ -487,9 +539,6 @@ function DayTargetsCard({
           set: manualKm[day] !== undefined,
         }
       : null);
-  const found = weekFor(weeks, day);
-  const problem = found ? checkWeek(found.week) : null;
-  // A later week that hasn't been entered borrows the most recent one.
 
   // The day's training beside its date, in the Weekly Plan's colours:
   // workouts blue, long runs purple, easy and rest days plain.
@@ -510,18 +559,14 @@ function DayTargetsCard({
     />
   );
 
-  if (!plan || problem) {
+  if (!plan) {
     return (
       <>
         {header}
         <Text style={[styles.sectionTitle, { color: c.text }]}>{cardHeading(offset, 'Targets')}</Text>
         <View style={[styles.card, inset(c, isDark)]}>
         <Text style={[styles.empty, styles.emptyFirst, { color: c.faint }]}>
-          {plan
-            ? 'Finish that week’s training below.'
-            : past
-              ? 'No training that week.'
-              : 'Add this week’s training below.'}
+          {past ? 'No training that week.' : 'Add this week’s training below.'}
         </Text>
         </View>
       </>
@@ -531,7 +576,7 @@ function DayTargetsCard({
   // Energy availability from the log is where the runner is now, so it
   // guards every day shown — tomorrow's targets can't be based on meals that
   // haven't been eaten.
-  const logged = loggedEnergyAvailability(profile, log, weeks, today, dayKm, xtKcal);
+  const logged = loggedEnergyAvailability(profile, log, steady, today, dayKm, xtKcal);
   const imperial = units === 'imperial';
   const unit = imperial ? 'mi' : 'km';
   const toUnit = (km: number) => Math.round((imperial ? km / KM_PER_MI : km) * 10) / 10;
@@ -636,7 +681,7 @@ function DayTargetsCard({
         onLayout={(e) => setNarrow((e.nativeEvent.layout.width - 18) / 2 < NARROW_COL)}
       >
         <View style={styles.trainingCol}>
-          <Text style={[styles.trainingLabel, { color: c.muted }]}>RUNNING</Text>
+          <Text style={[styles.trainingLabel, { color: c.muted }]}>Running</Text>
           <View style={narrow ? styles.fieldStacked : styles.fieldInline}>
             <View style={styles.fieldInline}>
               <Dropdown
@@ -674,7 +719,7 @@ function DayTargetsCard({
         </View>
         <View style={[styles.trainingDivider, { backgroundColor: c.border }]} />
         <View style={styles.trainingCol}>
-          <Text style={[styles.trainingLabel, { color: c.muted }]}>CROSS-TRAINING</Text>
+          <Text style={[styles.trainingLabel, { color: c.muted }]}>Cross-Training</Text>
           <View style={styles.crossRow}>
             <View style={narrow ? styles.fieldStacked : styles.fieldInline}>
               <DoneTextInput
@@ -734,21 +779,60 @@ function DayTargetsCard({
           these are grayed out under a card saying so. The training above
           stays in reach. */}
       <TargetsTakeover
-        active={dailySets}
-        icon="locate-outline"
-        title="Daily Targets is setting your targets"
-        body="These aren’t on your main screen."
-        action="Use Runner fueling instead"
-        onAction={onUseRunner}
+        active={dailySets || problem !== null || thisWeekIdle}
+        {...(problem
+          ? {
+              icon: 'create-outline' as const,
+              title: 'Finish the Week Below',
+              body:
+                problem === 'longRunMissing'
+                  ? 'Add the long run’s distance.'
+                  : 'The long run is longer than the week.',
+            }
+          : dailySets
+            ? {
+                icon: 'locate-outline' as const,
+                title: 'Daily Targets is setting your targets',
+                body: 'These aren’t on your main screen.',
+                action: 'Use Runner fueling instead',
+                onAction: onUseRunner,
+              }
+            : {
+                icon: 'locate-outline' as const,
+                title: 'Daily Targets is setting your targets',
+                body: 'Fewer than 3 runs in the last 7 days.',
+              })}
       >
-      <Text style={[styles.sectionTitle, { color: c.text }]}>{cardHeading(offset, 'Targets')}</Text>
+      <HeadingWithInfo
+        heading={cardHeading(offset, 'Targets')}
+        headingStyle={[styles.sectionTitle, { color: c.text }]}
+        info={
+          <InfoButton title="How It’s Worked Out">
+            {why.map((line) => (
+              <Text key={line} style={[styles.why, { color: c.muted }]}>
+                {line}
+              </Text>
+            ))}
+            {warnings.length ? (
+              <View style={styles.warnings}>
+                {warnings.map((w) => (
+                  <View key={w} style={styles.warningRow}>
+                    <Ionicons name="information-circle-outline" size={16} color={c.macro.c} />
+                    <Text style={[styles.warningText, { color: c.muted }]}>{w}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </InfoButton>
+        }
+      />
       <View style={[styles.card, inset(c, isDark)]}>
-      <TargetsNumbers target={targetOf} eaten={offset <= 0 ? eaten : null} />
+      <TargetsNumbers target={targetOf} eaten={offset < 0 || (offset === 0 && !onMain) ? eaten : null} />
 
       {t.blocks.length && profile.goal === 'lose' ? (
         <View style={[styles.notice, { borderColor: c.border }]}>
           <Text style={[styles.noticeTitle, { color: c.text }]}>
-            Held at maintenance
+            Held at Maintenance
           </Text>
           {t.blocks.map((b) => (
             <Text key={b} style={[styles.noticeText, { color: c.muted }]}>
@@ -758,36 +842,6 @@ function DayTargetsCard({
         </View>
       ) : null}
 
-      <View style={[styles.divider, { backgroundColor: c.border }]} />
-      <Pressable
-        onPress={() => setShowWhy((s) => !s)}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: showWhy }}
-        style={styles.whyToggle}
-      >
-        <Text style={[styles.sourcesToggleText, { color: c.muted }]}>How it&apos;s worked out</Text>
-        <Ionicons name={showWhy ? 'chevron-up' : 'chevron-down'} size={14} color={c.muted} />
-      </Pressable>
-      {showWhy ? (
-        <>
-          {why.map((line) => (
-            <Text key={line} style={[styles.why, { color: c.muted }]}>
-              {line}
-            </Text>
-          ))}
-          {warnings.length ? (
-            <View style={styles.warnings}>
-              {warnings.map((w) => (
-                <View key={w} style={styles.warningRow}>
-                  <Ionicons name="information-circle-outline" size={16} color={c.macro.c} />
-                  <Text style={[styles.warningText, { color: c.muted }]}>{w}</Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
-        </>
-      ) : null}
       </View>
       </TargetsTakeover>
     </>
@@ -825,7 +879,7 @@ function LastWeek({
 
   return (
     <View style={[styles.card, inset(c, isDark)]}>
-      <Text style={[styles.eyebrow, { color: c.muted }]}>LAST 7 DAYS · ENERGY AVAILABILITY</Text>
+      <Text style={[styles.eyebrow, { color: c.muted }]}>Last 7 Days · Energy Availability</Text>
       {logged ? (
         <>
           <View style={styles.eaRow}>
@@ -895,7 +949,7 @@ function HealthCard({
     <View style={[styles.card, inset(c, isDark)]}>
       <View style={styles.healthHeader}>
         <Ionicons name="heart" size={14} color={c.macro.c} />
-        <Text style={[styles.eyebrow, { color: c.muted }]}>APPLE HEALTH</Text>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>Apple Health</Text>
         {checked && !busy ? (
           <Text style={[styles.healthSynced, { color: c.faint }]}>
             Updated {formatTime(syncedAt!)}
@@ -972,7 +1026,7 @@ function ProfileSummary({
   return (
     <View style={[styles.card, styles.summary, inset(c, isDark)]}>
       <View style={styles.flex}>
-        <Text style={[styles.eyebrow, { color: c.muted }]}>RUNNER PROFILE</Text>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>Runner Profile</Text>
         <Text style={[styles.summaryText, { color: c.text }]}>
           {profile.sex === 'female' ? 'Female' : 'Male'} · {profile.age} · {weight} · Goal: {goal}
         </Text>
@@ -993,7 +1047,7 @@ function Signs() {
   const { c, isDark } = useTheme();
   return (
     <View style={[styles.card, inset(c, isDark)]}>
-      <Text style={[styles.eyebrow, { color: c.muted }]}>SIGNS OF UNDER-FUELLING</Text>
+      <Text style={[styles.eyebrow, { color: c.muted }]}>Signs of Under-Fuelling</Text>
       <Text style={[styles.why, { color: c.muted }]}>
         Missed periods, stress fractures, getting sick often, constant fatigue, stalled
         training. Sound familiar? See a sports doctor.
@@ -1005,6 +1059,10 @@ function Signs() {
 const styles = StyleSheet.create({
   // The first heading sits right under the sheet's header bar.
   underNav: { marginTop: 20 },
+  switchCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  switchText: { flex: 1 },
+  switchLabel: { fontSize: 15, fontWeight: '600' },
+  switchHint: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 3 },
   sectionTitle: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3, marginTop: 18, marginBottom: 2, textAlign: 'center' },
   flex: { flex: 1 },
   intro: { fontSize: 14, fontWeight: '500', lineHeight: 20, marginBottom: 14, paddingHorizontal: 4 },
@@ -1016,7 +1074,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   // The day selector, over the training and targets cards.
-  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
+  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
   emptyFirst: { marginTop: 0 },
   empty: { marginTop: 10, fontSize: 14, fontWeight: '500', lineHeight: 19 },
   kcal: { fontSize: 30, fontWeight: '600', marginTop: 8, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
@@ -1024,7 +1082,6 @@ const styles = StyleSheet.create({
   // Sits in the gap under the run's boxes, so it doesn't push the card down.
   useHealth: { position: 'absolute', top: '100%', marginTop: 4, alignSelf: 'center' },
   useHealthLabel: { fontSize: 12, fontWeight: '600' },
-  divider: { height: StyleSheet.hairlineWidth, marginTop: 14, marginBottom: 6 },
   why: { fontSize: 12, fontWeight: '500', lineHeight: 17, marginTop: 6 },
   // Plain inside the targets well, set off by a line above.
   notice: {
@@ -1056,7 +1113,7 @@ const styles = StyleSheet.create({
     fontFamily: NUMBERS,
   },
   // The run needs less room than cross-training's two wider boxes.
-  trainingLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
+  trainingLabel: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
   trainingDivider: { width: LINE, marginHorizontal: 8 },
   warnings: { marginTop: 10, gap: 8 },
   warningRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
@@ -1090,7 +1147,6 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   sourcesToggleText: { fontSize: 13, fontWeight: '600' },
-  whyToggle: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 2 },
   sources: { marginTop: 6, gap: 8 },
   source: { fontSize: 11, fontWeight: '500', lineHeight: 15 },
   disclaimer: { fontSize: 11, fontWeight: '500', textAlign: 'center', marginTop: 18 },

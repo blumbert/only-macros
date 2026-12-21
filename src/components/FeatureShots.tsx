@@ -180,7 +180,7 @@ export function RunnerProfileShot() {
             </View>
           ))}
         </View>
-        <Text style={[styles.eyebrow, styles.gapTop, { color: c.muted }]}>GOAL</Text>
+        <Text style={[styles.eyebrow, styles.gapTop, { color: c.muted }]}>Goal</Text>
         <View style={styles.segments}>
           {['Maintain', 'Lose', 'Recomp', 'Gain'].map((g, i) => (
             <View
@@ -260,7 +260,7 @@ export function RunnerTrainingShot() {
 /** Apple Health's heart. */
 const HEALTH_RED = '#FF2D55';
 
-const COLUMNS = [...MACROS.map((m) => ({ key: m.key, letter: m.letter })), { key: 'kcal' as const, letter: 'CAL' }];
+const COLUMNS = [...MACROS.map((m) => ({ key: m.key, letter: m.letter })), { key: 'kcal' as const, letter: 'Cal' }];
 
 function targetValues(t: ReturnType<typeof dayTargets>) {
   return { c: t.carbsG, p: t.proteinG, f: t.fatG, kcal: t.carbsG * 4 + t.proteinG * 4 + t.fatG * 9 };
@@ -393,7 +393,7 @@ export function TargetsGoalShot() {
   return (
     <Shot>
       <Card>
-        <Text style={[styles.eyebrow, { color: c.muted }]}>GOAL</Text>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>Goal</Text>
         {options.map(([label, detail], i) => (
           <View
             key={label}
@@ -471,7 +471,7 @@ export function TargetsLeftShot({ style, goal = false }: { style?: StyleProp<Vie
       ) : null}
       <Card>
         <View style={styles.between}>
-          <Text style={[styles.eyebrow, { color: c.muted }]}>DAILY TOTALS</Text>
+          <Text style={[styles.eyebrow, { color: c.muted }]}>Daily Totals</Text>
           <Text style={[styles.tiny, { color: c.faint }]}>Today</Text>
         </View>
         <View style={styles.cols}>
@@ -498,7 +498,7 @@ export function TargetsLeftShot({ style, goal = false }: { style?: StyleProp<Vie
           ))}
         </View>
         <View style={[styles.between, styles.gapTop]}>
-          <Text style={[styles.eyebrow, { color: c.muted }]}>DAILY CALORIES</Text>
+          <Text style={[styles.eyebrow, { color: c.muted }]}>Daily Calories</Text>
           <Text style={[styles.bigValue, { color: c.text }]}>
             {formatNumber(got.kcal)}
             <Text style={[styles.tiny, { color: c.faint }]}> / {formatNumber(target.kcal)}</Text>
@@ -519,7 +519,7 @@ export function HealthShot({ style }: { style?: StyleProp<ViewStyle> }) {
       <Card>
         <View style={styles.healthHead}>
           <Ionicons name="heart" size={10} color={c.macro.c} />
-          <Text style={[styles.eyebrow, { color: c.muted }]}>APPLE HEALTH</Text>
+          <Text style={[styles.eyebrow, { color: c.muted }]}>Apple Health</Text>
         </View>
         <View style={[styles.between, styles.gapTop]}>
           <Text style={[styles.optionLabel, styles.flex, { color: c.text }]}>
@@ -534,7 +534,7 @@ export function HealthShot({ style }: { style?: StyleProp<ViewStyle> }) {
         </Text>
       </Card>
       <View style={[styles.card, styles.gapTop, styles.between, inset(c, isDark)]}>
-        <Text style={[styles.eyebrow, { color: c.muted }]}>WEIGHT</Text>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>Weight</Text>
         <Text style={[styles.fieldValue, { color: c.text }]}>
           170 lb<Text style={[styles.tiny, { color: c.faint }]}>  from Apple Health</Text>
         </Text>
@@ -553,7 +553,7 @@ export function SettingsShot({ about, style }: { about: boolean; style?: StylePr
   const picked = isDark ? 'Dark' : 'Light';
   return (
     <Shot style={style}>
-      <Text style={[styles.eyebrow, styles.shotSection, { color: c.muted }]}>APPEARANCE</Text>
+      <Text style={[styles.eyebrow, styles.shotSection, { color: c.muted }]}>Appearance</Text>
       <View style={[styles.segments, styles.noTop]}>
         {['System', 'Light', 'Dark'].map((a) => (
           <View
@@ -570,7 +570,7 @@ export function SettingsShot({ about, style }: { about: boolean; style?: StylePr
       </View>
       {about ? (
         <>
-          <Text style={[styles.eyebrow, styles.shotSection, styles.gapTop, { color: c.muted }]}>ABOUT YOU</Text>
+          <Text style={[styles.eyebrow, styles.shotSection, styles.gapTop, { color: c.muted }]}>About You</Text>
           <Card>
             <View style={styles.between}>
               <Text style={[styles.fieldValue, { color: c.text }]}>Male · 35 · 5′10″ · 170 lb</Text>
@@ -604,7 +604,7 @@ export function RunnerOutsideShot({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <Shot style={style}>
       <Card>
-        <Text style={[styles.eyebrow, { color: c.muted }]}>OUTSIDE YOUR TRAINING</Text>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>Outside Your Training</Text>
         <View style={styles.grid}>
           {levels.map((l) => (
             <View key={l} style={[styles.gridCell, pick(l === 'On your feet a lot')]}>
@@ -619,7 +619,7 @@ export function RunnerOutsideShot({ style }: { style?: StyleProp<ViewStyle> }) {
             </View>
           ))}
         </View>
-        <Text style={[styles.eyebrow, styles.gapTop, { color: c.muted }]}>GOAL</Text>
+        <Text style={[styles.eyebrow, styles.gapTop, { color: c.muted }]}>Goal</Text>
         <View style={styles.segments}>
           {['Maintain', 'Lose', 'Recomp', 'Gain'].map((g) => (
             <View key={g} style={[styles.segment, pick(g === 'Gain')]}>
@@ -722,7 +722,7 @@ export function MealShot({ style }: { style?: StyleProp<ViewStyle> }) {
             );
           })}
         </View>
-        <TotalLine label="WHOLE MEAL" totals={mealTotals(meal, EXAMPLE_LOOKUP)} />
+        <TotalLine label="Whole Meal" totals={mealTotals(meal, EXAMPLE_LOOKUP)} />
       </Card>
     </Shot>
   );
@@ -739,7 +739,7 @@ export function RecipeShot({ style }: { style?: StyleProp<ViewStyle> }) {
           <Text style={[styles.dishTitle, styles.flex, { color: c.text }]}>{recipe.name}</Text>
           <Text style={[styles.tiny, { color: c.muted }]}>{makesText(recipe.makes)}</Text>
         </View>
-        <Text style={[styles.eyebrow, styles.gapTop, { color: c.muted }]}>INGREDIENTS</Text>
+        <Text style={[styles.eyebrow, styles.gapTop, { color: c.muted }]}>Ingredients</Text>
         <View style={styles.itemsTop}>
           {recipe.items.map((raw, i) => {
             const item = liveItem(raw, EXAMPLE_LOOKUP);
@@ -753,7 +753,7 @@ export function RecipeShot({ style }: { style?: StyleProp<ViewStyle> }) {
             );
           })}
         </View>
-        <TotalLine label="PER SERVING" totals={perServing(recipe, EXAMPLE_LOOKUP)} />
+        <TotalLine label="Per Serving" totals={perServing(recipe, EXAMPLE_LOOKUP)} />
       </Card>
     </Shot>
   );
@@ -782,7 +782,7 @@ export function SavedFoodsShot({ style }: { style?: StyleProp<ViewStyle> }) {
         ))}
       </Card>
       <View style={[styles.healthHead, styles.gapTop, styles.shotSection, indent]}>
-        <Text style={[styles.eyebrow, { color: c.muted }]}>RECIPES</Text>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>Recipes</Text>
         <Ionicons name="star" size={8} color={c.macro.p} />
       </View>
       <Card>
@@ -804,7 +804,7 @@ export function MealPickShot() {
   const meal = EXAMPLE_MEAL_PICKABLE;
   return (
     <Shot>
-      <Text style={[styles.eyebrow, styles.shotSection, { color: c.muted }]}>MEALS</Text>
+      <Text style={[styles.eyebrow, styles.shotSection, { color: c.muted }]}>Meals</Text>
       <Card>
         <View style={styles.between}>
           <Text style={[styles.itemName, { color: c.text }]}>{meal.name}</Text>
@@ -850,7 +850,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 12, borderWidth: hairline, padding: 10 },
   small: { fontSize: 11, fontWeight: '500', lineHeight: 15 },
   tiny: { fontSize: 10, fontWeight: '500' },
-  eyebrow: { fontSize: 9, fontWeight: '700', letterSpacing: 0.6 },
+  eyebrow: { fontSize: 10, fontWeight: '600', letterSpacing: 0 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   gapTop: { marginTop: 8 },
 

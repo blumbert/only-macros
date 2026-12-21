@@ -36,14 +36,14 @@ const WORDS: Record<MealKind, { noun: string; placeholder: string; items: string
   meal: {
     noun: 'meal',
     placeholder: 'Name',
-    items: 'IN THIS MEAL',
+    items: 'In This Meal',
     add: 'Add a food or recipe',
     picker: 'Add to meal',
   },
   recipe: {
     noun: 'recipe',
     placeholder: 'Name',
-    items: 'INGREDIENTS',
+    items: 'Ingredients',
     add: 'Add an ingredient',
     picker: 'Add an ingredient',
   },
@@ -138,7 +138,7 @@ export function MealEditor({
   return (
     <View style={[styles.card, inset(c, isDark)]}>
       <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>
-        {meal ? `EDIT ${words.noun.toUpperCase()}` : `NEW ${words.noun.toUpperCase()}`}
+        {meal ? `Edit ${words.noun === 'meal' ? 'Meal' : 'Recipe'}` : `New ${words.noun === 'meal' ? 'Meal' : 'Recipe'}`}
       </Text>
       <DoneTextInput
         value={name}
@@ -154,7 +154,7 @@ export function MealEditor({
 
       {kind === 'recipe' ? (
         <>
-          <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>SERVINGS</Text>
+          <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>Servings</Text>
           <ServingsInput value={makes} onChange={setMakes} noUnit />
         </>
       ) : null}
@@ -236,7 +236,7 @@ export function MealEditor({
         <View style={[styles.totals, { borderTopColor: c.border }]}>
           <View style={styles.totalRow}>
             <Text style={[styles.eyebrow, { color: c.muted }]}>
-              {kind === 'recipe' ? 'WHOLE RECIPE' : 'WHOLE MEAL'}
+              {kind === 'recipe' ? 'Whole Recipe' : 'Whole Meal'}
             </Text>
             <MacroLine totals={total} />
           </View>
@@ -244,7 +244,7 @@ export function MealEditor({
           {kind === 'recipe' && makesNumber > 0 && makesNumber !== 1 ? (
             <View style={[styles.totalRow, styles.totalGap]}>
               <Text style={[styles.eyebrow, { color: c.muted }]}>
-                PER SERVING · {makesText(makesNumber).toUpperCase()}
+                Per Serving · {makesText(makesNumber)}
               </Text>
               <MacroLine totals={each} />
             </View>
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
+  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
   sectionLabel: { marginBottom: 8 },
   spaced: { marginTop: 16 },
   input: {

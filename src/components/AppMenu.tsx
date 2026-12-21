@@ -8,7 +8,7 @@ export type MenuItem = {
   key: string;
   label: string;
   icon: React.ComponentProps<typeof Ionicons>['name'];
-  /** Starts a new group under this heading, e.g. "PREMIUM". */
+  /** Starts a new group under this heading, e.g. "Premium". */
   group?: string;
   /** Quieter text at the end of the row, e.g. a starting price. */
   detail?: string;
@@ -94,7 +94,8 @@ export function AppMenu({
             {group.title ? (
               <Text
                 accessibilityRole="header"
-                style={[styles.groupTitle, { color: c.muted }]}
+                // A darker strip, the page's own color, sets the heading apart.
+                style={[styles.groupTitle, { color: c.muted, backgroundColor: c.bg }]}
               >
                 {group.title}
               </Text>
@@ -159,10 +160,10 @@ const styles = StyleSheet.create({
   wellLast: { marginBottom: 4 },
   groupTitle: {
     paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 6,
-    fontSize: 12,
+    paddingTop: 8,
+    paddingBottom: 8,
+    fontSize: 13,
     fontWeight: '600',
-    letterSpacing: 0.6,
+    letterSpacing: 0,
   },
 });

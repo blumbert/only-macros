@@ -1,7 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView } from 'expo-camera';
-import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Modal,
+  PanResponder,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { pickPhoto } from '../nutrition/useLabelScan';
@@ -24,11 +32,53 @@ export function LabelCamera({ visible, onPhoto, onClose }: Props) {
   const camera = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { width, height } = useWindowDimensions();
+  const box = guideBox(width, height, insets.top + 64, insets.bottom + BAR_HEIGHT);
+
+  // Pinch to zoom, so the phone can be held back far enough to focus.
+  const [zoom, setZoom] = useState(0);
+  const zoomRef = useRef(0);
+  const touch = useRef({ startZoom: 0, startDist: 0 });
+  const gestures = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: () => {
+          touch.current = { startZoom: zoomRef.current, startDist: 0 };
+        },
+        onPanResponderMove: (e) => {
+          const t = e.nativeEvent.touches;
+          if (t.length < 2) {
+            // A finger lifted: the next pinch starts from where this one left off.
+            touch.current.startDist = 0;
+            return;
+          }
+          const dist = Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY);
+          if (!touch.current.startDist) {
+            touch.current.startDist = dist;
+            touch.current.startZoom = zoomRef.current;
+            return;
+          }
+          // The camera's zoom grows exponentially, so the pinch works in logs.
+          const next = Math.min(
+            MAX_ZOOM,
+            Math.max(0, touch.current.startZoom + Math.log(dist / touch.current.startDist) * ZOOM_PER_LOG),
+          );
+          zoomRef.current = next;
+          setZoom(next);
+        },
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!visible) {
       setReady(false);
       setBusy(false);
+      setZoom(0);
+      zoomRef.current = 0;
     }
   }, [visible]);
 
@@ -74,11 +124,18 @@ export function LabelCamera({ visible, onPhoto, onClose }: Props) {
             style={StyleSheet.absoluteFill}
             facing="back"
             mode="picture"
+            // The iPhone's full photo mode (12 MP, its own sharpening). The
+            // default is video quality, 1920x1080, too soft for small print.
+            pictureSize="Photo"
+            zoom={zoom}
             onCameraReady={() => setReady(true)}
           />
         ) : null}
 
-        <LabelGuide top={insets.top + 64} bottom={insets.bottom + BAR_HEIGHT} />
+        {/* Takes pinches over the picture; the buttons sit above it. */}
+        <View style={StyleSheet.absoluteFill} {...gestures.panHandlers} />
+
+        <LabelGuide box={box} />
 
         <Pressable
           onPress={onClose}
@@ -131,22 +188,34 @@ export function LabelCamera({ visible, onPhoto, onClose }: Props) {
 const BAR_HEIGHT = 20 + 76 + 24;
 const DIM = 'rgba(0,0,0,0.55)';
 const CORNER = 26;
+const CAPTION = 64;
+/** Zoom is 0 to 1 of the camera's range, which runs far past useful: stop at half. */
+const MAX_ZOOM = 0.5;
+/** How far the zoom moves for a pinch that doubles the fingers' distance, per log unit. */
+const ZOOM_PER_LOG = 0.3;
+
+type Box = { x: number; y: number; w: number; h: number };
 
 /**
- * Grays out everything but a label-shaped box, with a line above it, so it's
- * plain the camera is for a Nutrition Facts label and not a plate of food.
- * Only a guide: the whole photo is still read. `top` and `bottom` are the
- * space the close button and the shutter bar take.
+ * The label-shaped box, tall like a Nutrition Facts panel and as wide as
+ * fits. `top` and `bottom` are the space the close button and the shutter
+ * bar take.
  */
-function LabelGuide({ top, bottom }: { top: number; bottom: number }) {
-  const { width, height } = useWindowDimensions();
-  const caption = 64;
-  const room = height - top - bottom - caption - 24;
-  // Tall like a Nutrition Facts panel, as wide as fits.
+function guideBox(width: number, height: number, top: number, bottom: number): Box {
+  const room = height - top - bottom - CAPTION - 24;
   const w = Math.min(width * 0.78, 360, room / 1.4);
   const h = w * 1.4;
-  const x = (width - w) / 2;
-  const y = top + caption + (room - h) / 2;
+  return { x: (width - w) / 2, y: top + CAPTION + (room - h) / 2, w, h };
+}
+
+/**
+ * Grays out everything but the box, with a line above it, so it's plain the
+ * camera is for a Nutrition Facts label and not a plate of food. Only a
+ * guide: the whole photo is still read.
+ */
+function LabelGuide({ box }: { box: Box }) {
+  const { x, y, w, h } = box;
+  const caption = CAPTION;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -157,9 +226,6 @@ function LabelGuide({ top, bottom }: { top: number; bottom: number }) {
 
       <View style={[styles.caption, { top: y - caption, height: caption }]}>
         <Text style={styles.captionTitle}>Nutrition Facts label</Text>
-        <Text style={styles.captionText}>
-          Fit the label in the box.
-        </Text>
       </View>
 
       {/* Corner brackets marking the box. */}
@@ -183,13 +249,6 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   captionTitle: { color: '#fff', fontSize: 17, fontWeight: '700' },
-  captionText: {
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: 13,
-    fontWeight: '500',
-    textAlign: 'center',
-    marginTop: 3,
-  },
   corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: '#fff' },
   cornerTL: { borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 6 },
   cornerTR: { borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 6 },

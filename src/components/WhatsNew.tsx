@@ -301,7 +301,7 @@ function Page({ page, width }: { page: WhatsNewPage; width: number }) {
         importantForAccessibility={page.premium ? 'auto' : 'no-hide-descendants'}
       >
         <Ionicons name="star" size={11} color={c.macro.p} />
-        <Text style={[styles.premiumText, { color: c.macro.p }]}>PREMIUM</Text>
+        <Text style={[styles.premiumText, { color: c.macro.p }]}>Premium</Text>
       </View>
       <Text style={[styles.title, { color: c.text }]} maxFontSizeMultiplier={1.4}>
         {page.title}
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   stage: { borderRadius: RADIUS.card, padding: STAGE_PADDING, overflow: 'hidden' },
   // The picture's cards take the display's own look: no frame of their own.
   shotCard: { borderRadius: 0, borderWidth: 0, padding: 16, backgroundColor: 'transparent', boxShadow: 'none' },
-  premiumText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
+  premiumText: { fontSize: 12, fontWeight: '700', letterSpacing: 0 },
   title: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4, marginTop: 4 },
   body: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 4, minHeight: 21 },
   list: { marginTop: 10, borderRadius: 18, borderWidth: LINE, overflow: 'hidden' },

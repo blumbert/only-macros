@@ -125,7 +125,7 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
 
   return (
     <View style={[styles.card, inset(c, isDark)]}>
-      <Section label="UNITS" color={c.muted} />
+      <Section label="Units" color={c.muted} />
       <Segmented
         accessibilityLabel="Units"
         value={units}
@@ -136,7 +136,7 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
         ]}
       />
 
-      <Section label="ABOUT YOU" color={c.muted} />
+      <Section label="About You" color={c.muted} />
       <Segmented
         accessibilityLabel="Sex"
         value={sex}
@@ -158,7 +158,7 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
         Leave body fat blank if you don&apos;t know it — a lean runner&apos;s estimate is used.
       </Text>
 
-      <Section label="OUTSIDE YOUR TRAINING" color={c.muted} />
+      <Section label="Outside Your Training" color={c.muted} />
       <Segmented
         accessibilityLabel="How active you are outside your training"
         value={lifestyle}
@@ -170,7 +170,7 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
         Leave your runs and workouts out of this: they&apos;re added from your training.
       </Text>
 
-      <Section label="GOAL" color={c.muted} />
+      <Section label="Goal" color={c.muted} />
       <Segmented
         accessibilityLabel="Goal"
         value={goal}
@@ -188,7 +188,7 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
         </Text>
       ) : null}
 
-      <Section label="BONE STRESS INJURIES, LAST 2 YEARS" color={c.muted} />
+      <Section label="Bone Stress Injuries, Last 2 Years" color={c.muted} />
       <Text style={[styles.hint, styles.hintAbove, { color: c.faint }]}>
         Stress fractures and stress reactions.
       </Text>
@@ -219,7 +219,7 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
 
       {sex === 'female' ? (
         <>
-          <Section label="YOUR CYCLE" color={c.muted} />
+          <Section label="Your Cycle" color={c.muted} />
           <Segmented
             vertical
             accessibilityLabel="Menstrual cycle"
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     paddingTop: 4,
     paddingBottom: 16,
   },
-  section: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 18, marginBottom: 8 },
+  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 18, marginBottom: 8 },
   fieldRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   fieldWrap: { flex: 1 },
   fieldLabel: { fontSize: 11, fontWeight: '600', marginBottom: 4 },

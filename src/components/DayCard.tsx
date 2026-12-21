@@ -196,7 +196,7 @@ export function DayCard({
 
       {editing ? (
         <>
-          <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>DAILY TOTAL</Text>
+          <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>Daily Total</Text>
           <MacroRow
             draft={totalDraft}
             onChange={setTotalDraft}
@@ -218,7 +218,7 @@ export function DayCard({
           <View style={[styles.divider, { backgroundColor: c.border }]} />
 
           <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>
-            ADD TO THIS DAY
+            Add to This Day
           </Text>
           <MacroRow
             draft={addDraft}
@@ -261,7 +261,7 @@ export function DayCard({
 
           <View style={[styles.divider, { backgroundColor: c.border }]} />
 
-          <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>ENTRIES</Text>
+          <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>Entries</Text>
           {sorted.length === 0 ? (
             <Text style={[styles.empty, { color: c.faint }]}>Nothing logged</Text>
           ) : (
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
   headerButton: { paddingLeft: 12 },
   date: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
   done: { fontSize: 15, fontWeight: '600' },
-  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
+  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
   sectionLabel: { marginTop: 14, marginBottom: 8 },
   readRow: { flexDirection: 'row', marginTop: 12, marginBottom: 12 },
   readCol: { flex: 1, alignItems: 'center' },

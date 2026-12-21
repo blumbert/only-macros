@@ -198,7 +198,7 @@ export function FeatureDetail({ feature, onBack }: { feature: FeatureKey; onBack
       </View>
       <Text style={[styles.lede, { color: c.muted }]}>{f.lede}</Text>
 
-      <Text style={[styles.section, { color: c.muted }]}>HOW IT WORKS</Text>
+      <Text style={[styles.section, { color: c.muted }]}>How It Works</Text>
       <View style={[styles.card, inset(c, isDark)]}>
         {f.steps.map((s, i) => (
           <View key={s.title} style={[styles.step, i > 0 && styles.stepGap]}>
@@ -216,7 +216,7 @@ export function FeatureDetail({ feature, onBack }: { feature: FeatureKey; onBack
 
       {f.notes.length > 0 ? (
         <>
-          <Text style={[styles.section, { color: c.muted }]}>GOOD TO KNOW</Text>
+          <Text style={[styles.section, { color: c.muted }]}>Good to Know</Text>
           <View style={[styles.card, inset(c, isDark)]}>
             {f.notes.map((n, i) => (
               <View key={n} style={[styles.note, i > 0 && styles.noteGap]}>
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, paddingHorizontal: 4 },
   title: { fontSize: 24, fontWeight: '700', letterSpacing: -0.4 },
   lede: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 8, paddingHorizontal: 4 },
-  section: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 22, paddingHorizontal: 4 },
+  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 22, paddingHorizontal: 4 },
   card: {
     marginTop: 8,
     borderRadius: 20,

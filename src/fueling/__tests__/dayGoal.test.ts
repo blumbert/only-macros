@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { runnerGoalForToday } from '../dayGoal';
+import { recentRuns, runnerGoalForToday, runningWeek } from '../dayGoal';
 import type { Profile } from '../model';
 import type { RunnerState } from '../profile';
 import type { Week } from '../training';
@@ -59,13 +59,44 @@ describe('runnerGoalForToday', () => {
     expect(runnerGoalForToday(runner(), true, {}, today)).toBeNull();
   });
 
-  it('says nothing for a week left at 0', () => {
+  it('says nothing for a week at 0, so Daily Targets speaks', () => {
     expect(runnerGoalForToday(runner({ weeks: { [monday]: zeroWeek } }), true, {}, today)).toBeNull();
+    expect(runnerGoalForToday(runner({ weeks: { '2026-11-30': zeroWeek } }), true, {}, today)).toBeNull();
   });
 
-  it("doesn't count a week guessed from Apple Health as a plan", () => {
+  it('counts a week guessed from Apple Health, as the page does', () => {
     const health = { connected: true, days: healthRuns };
-    expect(runnerGoalForToday(runner({ health }), true, {}, today)).toBeNull();
-    expect(runnerGoalForToday(runner({ health, weeks: { [monday]: zeroWeek } }), true, {}, today)).toBeNull();
+    expect(runnerGoalForToday(runner({ health }), true, {}, today)).not.toBeNull();
+    expect(runnerGoalForToday(runner({ health, weeks: { [monday]: zeroWeek } }), true, {}, today)).not.toBeNull();
+  });
+
+  it('says nothing with Apple Health off and no week entered', () => {
+    expect(runnerGoalForToday(runner({ health: { connected: true, days: healthRuns } }), false, {}, today)).toBeNull();
+  });
+});
+
+describe('runningWeek', () => {
+  it('is a running week with this week entered', () => {
+    expect(runningWeek(runner({ weeks: { [monday]: trainingWeek } }), true, today)).toBe(true);
+  });
+
+  it('is not with this week entered at 0 and no runs', () => {
+    expect(runningWeek(runner({ weeks: { [monday]: zeroWeek } }), true, today)).toBe(false);
+  });
+
+  it('counts 3 runs in the last 7 days from Apple Health', () => {
+    const health = { connected: true, days: healthRuns };
+    // Dec 4, 6 and 8 fall in the last 7 days; Dec 2 doesn't.
+    expect(recentRuns(runner({ health }), true, today)).toBe(3);
+    expect(runningWeek(runner({ health }), true, today)).toBe(true);
+  });
+
+  it('is not with only 2 runs and no week entered', () => {
+    const health = { connected: true, days: { '2026-12-06': 16, '2026-12-08': 6 } };
+    expect(runningWeek(runner({ health }), true, today)).toBe(false);
+  });
+
+  it('counts a plan carried from an earlier week as run', () => {
+    expect(recentRuns(runner({ weeks: { '2026-11-23': trainingWeek } }), true, today)).toBeGreaterThanOrEqual(3);
   });
 });

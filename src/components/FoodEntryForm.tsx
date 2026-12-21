@@ -139,7 +139,7 @@ export function FoodEntryForm({
           <Ionicons name="chevron-back" size={20} color={c.text} />
         </Pressable>
         <View style={styles.dayLabelWrap}>
-          <Text style={[styles.eyebrow, { color: c.muted }]}>ADDING TO</Text>
+          <Text style={[styles.eyebrow, { color: c.muted }]}>Adding to</Text>
           <Text style={[styles.dayLabel, { color: c.text }]}>{dayName}</Text>
         </View>
         <Pressable
@@ -164,7 +164,7 @@ export function FoodEntryForm({
 
       <View style={[styles.card, inset(c, isDark)]}>
         <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>
-          PER SERVING{servingSize ? ` · ${servingSize.toUpperCase()}` : ''}
+          Per Serving{servingSize ? ` · ${servingSize}` : ''}
         </Text>
         <MacroInputs
           draft={draft}
@@ -189,7 +189,7 @@ export function FoodEntryForm({
         ) : null}
 
         <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>
-          HOW MUCH
+          How Much
         </Text>
         <ServingsInput value={servings} onChange={setServings} />
 
@@ -276,7 +276,7 @@ export const entryStyles = StyleSheet.create({
   },
   hint: { fontSize: 12, fontWeight: '500', lineHeight: 17, marginTop: 8 },
   hintTop: { marginTop: 0, marginBottom: 12 },
-  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
+  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
 });
 
 const styles = StyleSheet.create({

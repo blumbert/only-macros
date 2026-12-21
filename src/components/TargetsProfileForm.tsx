@@ -180,7 +180,7 @@ export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSa
 
   return (
     <View style={[styles.card, inset(c, isDark)]}>
-      <Section label="UNITS" color={c.muted} />
+      <Section label="Units" color={c.muted} />
       <Segmented
         accessibilityLabel="Units"
         value={units}
@@ -191,7 +191,7 @@ export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSa
         ]}
       />
 
-      <Section label="ABOUT YOU" color={c.muted} />
+      <Section label="About You" color={c.muted} />
       <Segmented
         accessibilityLabel="Sex"
         value={sex}
@@ -223,7 +223,7 @@ export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSa
         Body fat is optional.
       </Text>
 
-      <Section label="A TYPICAL DAY" color={c.muted} />
+      <Section label="A Typical Day" color={c.muted} />
       <Segmented
         vertical
         accessibilityLabel="How active a typical day is"
@@ -235,7 +235,7 @@ export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSa
         options={ACTIVITY_OPTIONS}
       />
 
-      <Section label="GOAL" color={c.muted} />
+      <Section label="Goal" color={c.muted} />
       <Segmented
         vertical
         accessibilityLabel="Goal"
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
     paddingTop: 4,
     paddingBottom: 16,
   },
-  section: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 18, marginBottom: 8 },
+  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 18, marginBottom: 8 },
   fieldRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   fieldWrap: { flex: 1 },
   fieldLabel: { fontSize: 11, fontWeight: '600', marginBottom: 4 },

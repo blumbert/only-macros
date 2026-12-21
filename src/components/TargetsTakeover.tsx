@@ -24,8 +24,9 @@ export function TargetsTakeover({
   icon: ComponentProps<typeof Ionicons>['name'];
   title: string;
   body: string;
-  action: string;
-  onAction: () => void;
+  /** A button to use these instead; none when there's nothing to choose. */
+  action?: string;
+  onAction?: () => void;
   children: ReactNode;
 }) {
   const { c, isDark } = useTheme();
@@ -45,6 +46,7 @@ export function TargetsTakeover({
             <Ionicons name={icon} size={22} color={c.text} />
             <Text style={[styles.title, { color: c.text }]}>{title}</Text>
             <Text style={[styles.body, { color: c.muted }]}>{body}</Text>
+            {action && onAction ? (
             <Pressable
               onPress={onAction}
               accessibilityRole="button"
@@ -56,6 +58,7 @@ export function TargetsTakeover({
             >
               <Text style={[styles.buttonText, { color: c.text }]}>{action}</Text>
             </Pressable>
+            ) : null}
           </View>
         </View>
       ) : null}

@@ -99,7 +99,7 @@ export function FoodForm({
   return (
     <View style={[styles.card, inset(c, isDark)]}>
       <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>
-        {food ? 'EDIT FOOD' : 'NEW FOOD'}
+        {food ? 'Edit Food' : 'New Food'}
       </Text>
       {hint ? <Text style={[styles.hint, { color: c.faint }]}>{hint}</Text> : null}
       <DoneTextInput
@@ -116,7 +116,7 @@ export function FoodForm({
       />
 
       <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>
-        PER SERVING
+        Per Serving
       </Text>
       <MacroInputs draft={draft} onChange={setDraft} labelPrefix="Per serving" missing={missing} />
       <DoneTextInput
@@ -138,7 +138,7 @@ export function FoodForm({
       {canScanLabels ? (
         <>
           <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>
-            FILL FROM A LABEL
+            Fill From a Label
           </Text>
           <ScanButtons state={state} onScan={(s) => void handleScan(s)} />
           <LabelCamera
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
+  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
   sectionLabel: { marginBottom: 8 },
   hint: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: -4, marginBottom: 10 },
   spaced: { marginTop: 16 },

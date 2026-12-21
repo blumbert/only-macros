@@ -46,7 +46,7 @@ export function HealthEnergyCard({
     <View style={[styles.card, inset(c, isDark)]}>
       <View style={styles.head}>
         <Ionicons name="heart" size={14} color={c.macro.c} />
-        <Text style={[styles.eyebrow, { color: c.muted }]}>APPLE HEALTH</Text>
+        <Text style={[styles.eyebrow, { color: c.muted }]}>Apple Health</Text>
       </View>
       <View style={styles.row}>
         <View style={styles.text}>
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
+  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   text: { flex: 1 },
   title: { fontSize: 15, fontWeight: '600' },

@@ -19,6 +19,7 @@ import { effectiveProfile, targetsForDay, type useTargets } from '../targets/sto
 import { formatGrams, formatNumber, inset, lift, LINE, useTheme } from '../theme';
 import { DayNav } from './DayNav';
 import { HealthEnergyCard } from './HealthEnergyCard';
+import { HeadingWithInfo, InfoButton } from './InfoButton';
 import { ManualTargetsForm } from './ManualTargetsForm';
 import { SheetScroll } from './Sheet';
 import { TargetsTakeover } from './TargetsTakeover';
@@ -148,12 +149,10 @@ export function DailyTargetsPage({
   const { c, isDark } = useTheme();
   const [editing, setEditing] = useState<'auto' | 'manual' | null>(null);
   const [offset, setOffset] = useState(0);
-  const [showWhy, setShowWhy] = useState(false);
   const [showSources, setShowSources] = useState(false);
   useEffect(() => setOffset(0), [today]);
 
   const day = addDays(today, offset);
-  useEffect(() => setShowWhy(false), [day]);
 
   const setUp = targets.mode !== null;
   // Worked out from Apple Health's weight and calories burned when they're in use.
@@ -202,7 +201,7 @@ export function DailyTargetsPage({
           <Text style={[styles.intro, { color: c.muted }]}>
             Macro targets for your goal.
           </Text>
-          <Text style={[styles.sectionLabel, { color: c.muted }]}>HOW DO YOU WANT TO SET THEM?</Text>
+          <Text style={[styles.sectionLabel, { color: c.muted }]}>How Do You Want to Set Them?</Text>
           <Choice
             icon="calculator-outline"
             title="Work them out for me"
@@ -234,9 +233,25 @@ export function DailyTargetsPage({
             onAction={() => targets.setRunnerFirst(false)}
           >
           {nav}
-          <Text style={[styles.title, { color: c.text }]}>{cardHeading(offset)}</Text>
+          {auto && profile ? (
+            <HeadingWithInfo
+              heading={cardHeading(offset)}
+              headingStyle={[styles.title, { color: c.text }]}
+              info={
+                <InfoButton title="How It’s Worked Out">
+                  {whyLines(profile, auto, targets.units).map((line) => (
+                    <Text key={line} style={[styles.why, { color: c.muted }]}>
+                      {line}
+                    </Text>
+                  ))}
+                </InfoButton>
+              }
+            />
+          ) : (
+            <Text style={[styles.title, { color: c.text }]}>{cardHeading(offset)}</Text>
+          )}
           <View style={[styles.card, inset(c, isDark)]}>
-            {goal ? <TargetsNumbers target={goal} eaten={offset <= 0 ? sumDay(log[day]) : null} /> : null}
+            {goal ? <TargetsNumbers target={goal} eaten={offset < 0 || (offset === 0 && !targets.onMain) ? sumDay(log[day]) : null} /> : null}
 
             {auto && profile
               ? auto.notes.map((n) => (
@@ -245,28 +260,6 @@ export function DailyTargetsPage({
                   </View>
                 ))
               : null}
-
-            {auto && profile ? (
-              <>
-                <View style={[styles.divider, { backgroundColor: c.border }]} />
-                <Pressable
-                  onPress={() => setShowWhy((s) => !s)}
-                  accessibilityRole="button"
-                  hitSlop={6}
-                  style={styles.whyToggle}
-                >
-                  <Text style={[styles.whyToggleText, { color: c.muted }]}>How it’s worked out</Text>
-                  <Ionicons name={showWhy ? 'chevron-up' : 'chevron-down'} size={14} color={c.muted} />
-                </Pressable>
-                {showWhy
-                  ? whyLines(profile, auto, targets.units).map((line) => (
-                      <Text key={line} style={[styles.why, { color: c.muted }]}>
-                        {line}
-                      </Text>
-                    ))
-                  : null}
-              </>
-            ) : null}
           </View>
           </TargetsTakeover>
 
@@ -315,7 +308,7 @@ export function DailyTargetsPage({
           {/* Once Runner fueling's targets are turned down, the way back. */}
           {runnerInUse && !targets.runnerFirst ? (
             <View style={[styles.card, inset(c, isDark)]}>
-              <Text style={[styles.sectionLabel, styles.runnerLabel, { color: c.muted }]}>RUNNER FUELING</Text>
+              <Text style={[styles.sectionLabel, styles.runnerLabel, { color: c.muted }]}>Runner Fueling</Text>
               <Text style={[styles.runnerText, { color: c.muted }]}>
                 Let your training plan set targets on run days.
               </Text>
@@ -404,7 +397,7 @@ function Summary({ targets, day, onEdit }: { targets: Targets; day: DayKey; onEd
   const p = effectiveProfile(targets);
   const weightFromHealth = !!p && !!targets.profile && p.weightKg !== targets.profile.weightKg;
   const m = targets.manual;
-  let heading = 'YOUR DETAILS';
+  let heading = 'Your Details';
   let lines: string[] = [];
   if (targets.mode === 'auto' && p) {
     lines = [
@@ -415,7 +408,7 @@ function Summary({ targets, day, onEdit }: { targets: Targets; day: DayKey; onEd
       `Goal: ${GOAL_LABELS[p.goal]}${p.pregnant ? ' · pregnant or breastfeeding' : ''}`,
     ];
   } else if (targets.mode === 'manual' && m) {
-    heading = 'YOUR TARGETS';
+    heading = 'Your Targets';
     const t = manualFor(m, day);
     lines = m.byWeekday
       ? ['Different for each day of the week.', `This day: ${formatGrams(t.c)}C ${formatGrams(t.p)}P ${formatGrams(t.f)}F`]
@@ -442,7 +435,7 @@ const hairline = LINE;
 
 const styles = StyleSheet.create({
   intro: { fontSize: 15, fontWeight: '500', lineHeight: 21, paddingHorizontal: 4, marginBottom: 6 },
-  sectionLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 16, marginBottom: 8, paddingHorizontal: 4 },
+  sectionLabel: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 16, marginBottom: 8, paddingHorizontal: 4 },
   choice: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -456,7 +449,7 @@ const styles = StyleSheet.create({
   choiceText: { flex: 1 },
   choiceTitle: { fontSize: 16, fontWeight: '600' },
   choiceBody: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 2 },
-  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
+  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
   title: {
     fontSize: 22,
     fontWeight: '700',
@@ -483,9 +476,6 @@ const styles = StyleSheet.create({
   // Plain inside the well: a line above, no card of its own.
   notice: { marginTop: 14, borderTopWidth: hairline, paddingTop: 12 },
   noticeText: { fontSize: 12, fontWeight: '500', lineHeight: 17 },
-  divider: { height: StyleSheet.hairlineWidth, marginTop: 14, marginBottom: 6 },
-  whyToggle: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
-  whyToggleText: { fontSize: 13, fontWeight: '600' },
   why: { fontSize: 12, fontWeight: '500', lineHeight: 17, marginTop: 6 },
   switchCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   switchText: { flex: 1 },

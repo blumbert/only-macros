@@ -187,3 +187,15 @@ export function planFor(
     set: set[index] !== undefined,
   };
 }
+
+/**
+ * The weeks with `day`'s week made whole while it's half entered (a long run
+ * marked with no distance yet, or one longer than the week): the long run
+ * counts as an easy day for now, so targets stay put as the week is filled in.
+ */
+export function steadyWeeks(weeks: Weeks, day: DayKey): Weeks {
+  const found = weekFor(weeks, day);
+  if (!found || !checkWeek(found.week)) return weeks;
+  const days = found.week.days.map((t): DayType => (t === 'long' ? 'easy' : t));
+  return { ...weeks, [found.key]: { ...found.week, days } };
+}

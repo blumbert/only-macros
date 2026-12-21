@@ -165,7 +165,7 @@ export function FoodsSheet({ visible, onClose, foods, meals, recipesUnlocked }: 
                 <>
                   <View style={styles.recipesHead}>
                     <View style={styles.recipesTitle}>
-                      <Text style={[styles.eyebrow, { color: c.muted }]}>RECIPES</Text>
+                      <Text style={[styles.eyebrow, { color: c.muted }]}>Recipes</Text>
                       <Ionicons name="star" size={10} color={c.macro.p} />
                     </View>
                     {recipesUnlocked && editing?.kind !== 'recipe' ? (
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
-  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6 },
+  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
   recipesHead: {
     flexDirection: 'row',
     alignItems: 'center',

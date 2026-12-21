@@ -1,7 +1,7 @@
 import { addDays, fromDayKey, toDayKey, type DayKey } from '../date';
 import { crossTrainingKcal } from './model';
 import { RULES, type DayType } from './rules';
-import { dayIndex, weekFor, weekKey, type DayKm, type Week, type Weeks } from './training';
+import { dayIndex, planFor, weekFor, weekKey, type DayKm, type Week, type Weeks } from './training';
 
 /** A run as Apple Health reports it: when it started and ended, and how far. */
 export type HealthRun = { start: Date; end?: Date; meters: number };
@@ -225,4 +225,63 @@ export function dayCrossTraining(
     return { min: planned.min, effort: planned.effort, kcal, source: 'plan' };
   }
   return { min: 0, effort: null, kcal: 0, source: 'none' };
+}
+
+/**
+ * Last week as it was run, to start this week from: each day's distance as
+ * run (set by hand or from Apple Health, else the plan's), a rest day wherever
+ * nothing was run, workouts and the long run where they were marked, and the
+ * cross-training done. Null with no last week and nothing done in it.
+ */
+export function lastWeekAsRun(
+  weeks: Weeks,
+  today: DayKey,
+  dayKm: DayKm,
+  xtOf: (day: DayKey) => { min: number; effort: number | null },
+): Week | null {
+  const start = addDays(weekKey(today), -7);
+  const found = weekFor(weeks, start);
+  const dates = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const km = dates.map((day) => planFor(weeks, day, dayKm, today)?.km ?? dayKm[day] ?? 0);
+  const xt = dates.map(xtOf);
+  if (!found && km.every((k) => k <= 0) && xt.every((x) => x.min <= 0)) return null;
+  const days: DayType[] = km.map((k, i) => {
+    const marked = found?.week.days[i];
+    return k <= 0 ? 'rest' : !marked || marked === 'rest' ? 'easy' : marked;
+  });
+  const long = days.indexOf('long');
+  const week: Week = {
+    km: Math.round(km.reduce((a, b) => a + b, 0) * 100) / 100,
+    longRunKm: long >= 0 ? km[long] : 0,
+    days,
+  };
+  if (xt.some((x) => x.min > 0)) {
+    week.xt = {
+      min: xt.map((x) => Math.round(x.min)),
+      effort: xt.map((x) => x.effort ?? RULES.crossTraining.defaultEffort),
+    };
+  }
+  return week;
+}
+
+/**
+ * The weeks to plan from, with this week, when the runner hasn't entered it,
+ * starting from last week as it was run (lastWeekAsRun). `carried` is that
+ * week, for the Weekly Plan to show.
+ */
+export function withLastWeek(
+  planned: { weeks: Weeks; fromHealth: DayKey[] },
+  entered: Weeks,
+  today: DayKey,
+  dayKm: DayKm,
+  xtOf: (day: DayKey) => { min: number; effort: number | null },
+): { weeks: Weeks; fromHealth: DayKey[]; carried: Week | null } {
+  const key = weekKey(today);
+  const carried = entered[key] ? null : lastWeekAsRun(planned.weeks, today, dayKm, xtOf);
+  if (!carried) return { ...planned, carried: null };
+  return {
+    weeks: { ...planned.weeks, [key]: carried },
+    fromHealth: planned.fromHealth.filter((k) => k !== key),
+    carried,
+  };
 }

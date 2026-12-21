@@ -131,12 +131,12 @@ function LockedMeals({ visible, onChanged }: { visible: boolean; onChanged: () =
   const { c } = useTheme();
   return (
     <>
-      <Text style={[styles.lockedEyebrow, { color: c.muted }]}>PREMIUM</Text>
+      <Text style={[styles.lockedEyebrow, { color: c.muted }]}>Premium</Text>
       <Text style={[styles.lockedHeadline, { color: c.text }]}>Your usual meals,{'\n'}in one tap.</Text>
 
-      <Text style={[styles.lockedSection, { color: c.muted }]}>A MEAL</Text>
+      <Text style={[styles.lockedSection, { color: c.muted }]}>A Meal</Text>
       <MealShot />
-      <Text style={[styles.lockedSection, { color: c.muted }]}>A RECIPE IN IT</Text>
+      <Text style={[styles.lockedSection, { color: c.muted }]}>A Recipe in It</Text>
       <RecipeShot />
 
       <View style={styles.alsoRow}>
@@ -170,9 +170,9 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
-  lockedEyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 4, paddingHorizontal: 4 },
+  lockedEyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 4, paddingHorizontal: 4 },
   lockedHeadline: { fontSize: 24, fontWeight: '700', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
-  lockedSection: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginTop: 18, paddingHorizontal: 4 },
+  lockedSection: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 18, paddingHorizontal: 4 },
   alsoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 18, paddingHorizontal: 4 },
   alsoText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 18 },
 });

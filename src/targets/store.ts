@@ -66,7 +66,8 @@ export const EMPTY_TARGETS: TargetsState = {
   profile: null,
   manual: null,
   units: 'imperial',
-  onMain: false,
+  // On by default: targets show under the day's totals once they're set.
+  onMain: true,
   runnerFirst: true,
   health: { forTargets: false, forRunner: false, days: {} },
 };
@@ -175,7 +176,7 @@ export function sanitizeTargets(raw: unknown): TargetsState {
     profile,
     manual,
     units: r.units === 'metric' ? 'metric' : 'imperial',
-    onMain: r.onMain === true,
+    onMain: r.onMain !== false,
     runnerFirst: r.runnerFirst !== false,
     health: sanitizeHealth(r.health),
   };
