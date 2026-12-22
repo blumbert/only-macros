@@ -2,7 +2,7 @@
 
 The product page text. Each section below goes into the App Store Connect field
 of the same name. The limits are Apple's; recount after any edit (as written:
-name 25, subtitle 28, promotional text 150, keywords 95, description 3,611).
+name 25, subtitle 28, promotional text 110, keywords 95, description 3,611).
 
 Premium is an auto-renewable subscription, so Guideline 3.1.2 requires the
 description to keep its Terms of Use and Privacy Policy links (the last lines).
@@ -55,7 +55,9 @@ already says it is quick.
 
 ## Promotional text (170 max — can be changed any time, without review)
 
-New: Daily Targets. Calorie, carb, protein and fat targets worked out from your goal, or set your own, right under your daily totals. Part of Premium.
+New in Premium: Meals & Recipes. Save your usual meals and recipes, then add a whole meal to today in one tap.
+
+(Since 1.0.12. Before that: "New: Daily Targets. Calorie, carb, protein and fat targets worked out from your goal, or set your own, right under your daily totals. Part of Premium.")
 
 ## Keywords (100 max — comma-separated, no spaces; words in the name and subtitle are already indexed, so they're not repeated here)
 
@@ -98,6 +100,6 @@ Premium is $3.99 a month or $29.99 a year in the US, billed to your Apple accoun
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://github.com/blumbert/only-macros/blob/main/PRIVACY.md
 
-## What's New in This Version (1.0.11)
+## What's New in This Version (1.0.12)
 
 See `release-notes.md`.

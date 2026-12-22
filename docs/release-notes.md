@@ -41,6 +41,21 @@ The AI search server (`server/ai-search`) deploys separately with
 
 ---
 
+## 1.0.12
+
+Build 44, submitted for review on 2026-12-19. Nine screenshots, with Meals &
+Recipes second and third. The scan screenshot in App Store Connect still shows
+the old "Pinch to zoom · Tap to focus" line: screenshots are locked while a
+version is in review, so swap it with the next version.
+
+```
+• New in Premium: Meals & Recipes. Save your usual meals and recipes, then add them to today in one tap.
+• Progress rings show how close you are to your daily targets.
+• A cleaner, bolder look.
+```
+
+---
+
 ## 1.0.11
 
 Build 43. New screenshots (seven, with Daily Targets) and the Daily Targets
