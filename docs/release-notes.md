@@ -43,9 +43,11 @@ The AI search server (`server/ai-search`) deploys separately with
 
 ## 1.0.12
 
-Build 44, submitted for review on 2026-12-19. Nine screenshots, with Meals &
-Recipes second and third. The scan screenshot in App Store Connect still shows
-the old "Pinch to zoom · Tap to focus" line: screenshots are locked while a
+Build 44, submitted for review on 2026-12-19. Nine screenshots, in this order:
+logging, Smart Search, Runner fueling, Meals, Recipes, Daily Targets, scan,
+Saved foods, calendar. (1.0.11 had seven: logging, Daily Targets, Smart Search,
+scan, Saved foods, calendar, Runner fueling.) The scan screenshot in App Store
+Connect still shows the old "Pinch to zoom · Tap to focus" line: screenshots are locked while a
 version is in review, so swap it with the next version.
 
 ```
