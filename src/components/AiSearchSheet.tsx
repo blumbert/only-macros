@@ -7,7 +7,7 @@ import type { FoodsStore } from '../foods';
 import { aiSearch, type AiReport } from '../premium/aiSearch';
 import { EXAMPLE_QUERY, EXAMPLE_REPORT } from '../premium/example';
 import type { Totals } from '../storage';
-import { formatGrams, formatNumber, inset, LINE, NUMBERS, primary, useTheme } from '../theme';
+import { formatGrams, formatNumber, inset, LINE, NUMBERS, primary, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 import { entryStyles, FoodEntryForm, type Prefill } from './FoodEntryForm';
 import { PremiumOffer } from './PremiumOffer';
 import { Sheet } from './Sheet';
@@ -133,10 +133,7 @@ export function AiSearchSheet({
         }}
         top={
           <View style={[entryStyles.card, inset(c, isDark)]}>
-            <Text style={[entryStyles.hint, entryStyles.hintTop, { color: c.muted }]}>
-              Describe what you had, with the brand and amount if you know them, e.g. &ldquo;half
-              a quart of Hornstra Farms Cow Tracks ice cream&rdquo;.
-            </Text>
+            <Text style={[styles.cardLabel, { color: c.muted }]}>Brand and amount help.</Text>
             <View style={styles.searchRow}>
               <DoneTextInput
                 value={query}
@@ -180,13 +177,13 @@ export function AiSearchSheet({
               </View>
             ) : error ? (
               <View style={styles.status}>
-                <Ionicons name="alert-circle-outline" size={16} color={c.macro.c} />
+                <Ionicons name="alert-circle-outline" size={16} color={c.macro.c} style={styles.lineIcon} />
                 <Text style={[styles.statusText, { color: c.muted }]}>{error}</Text>
               </View>
             ) : report ? (
               <View style={styles.result}>
                 <Text style={[styles.basis, { color: c.text }]}>{BASIS[report.basis]}</Text>
-                <Text style={[styles.statusText, { color: c.muted }]}>{report.explanation}</Text>
+                <Text style={[styles.explanation, { color: c.muted }]}>{report.explanation}</Text>
                 {report.sources.slice(0, 3).map((s) => (
                   <Text
                     key={s.url}
@@ -198,14 +195,14 @@ export function AiSearchSheet({
                     {s.title || s.url}
                   </Text>
                 ))}
-                <Text style={[styles.check, { color: c.faint }]}>
+                <Text style={[styles.check, { color: c.muted }]}>
                   Check it against the package.
                 </Text>
               </View>
             ) : null}
 
             {usage ? (
-              <Text style={[styles.usage, { color: c.faint }]}>
+              <Text style={[styles.usage, { color: c.muted }]}>
                 {usage.used} of {usage.limit} smart searches used this month
               </Text>
             ) : null}
@@ -234,6 +231,7 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
       <Text style={[styles.lockedHeadline, { color: c.text }]}>Type what you ate.{'\n'}Get the macros.</Text>
 
       <View style={[entryStyles.card, inset(c, isDark)]}>
+        <Text style={[styles.cardLabel, { color: c.muted }]}>Example Search</Text>
         <View style={styles.searchRow}>
           <DoneTextInput
             value={query}
@@ -260,7 +258,7 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
             onPress={() => setNudged(true)}
             accessibilityRole="button"
             accessibilityLabel="Search"
-            style={({ pressed }) => [styles.go, { backgroundColor: c.accent, opacity: pressed ? 0.75 : 1 }]}
+            style={({ pressed }) => [styles.go, { backgroundColor: c.accent, opacity: pressed ? 0.8 : 1 }]}
           >
             <Ionicons name="sparkles" size={20} color={c.onAccent} />
           </Pressable>
@@ -268,19 +266,16 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
 
         {nudged ? (
           <View style={styles.status}>
-            <Ionicons name="lock-closed-outline" size={15} color={c.macro.p} />
+            <Ionicons name="lock-closed-outline" size={15} color={c.text} style={styles.lineIcon} />
             <Text style={[styles.statusText, { color: c.text }]}>
               Premium only.
             </Text>
           </View>
         ) : null}
 
-        <View style={styles.result}>
-          <View style={[styles.exampleTag, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
-            <Text style={[styles.exampleTagText, { color: c.muted }]}>Example Search</Text>
-          </View>
+        <View style={[styles.result, styles.resultLast]}>
           <Text style={[styles.basis, { color: c.text }]}>{BASIS[r.basis]}</Text>
-          <Text style={[styles.statusText, { color: c.muted }]}>{r.explanation}</Text>
+          <Text style={[styles.explanation, { color: c.muted }]}>{r.explanation}</Text>
           {r.sources.map((s) => (
             <Text
               key={s.url}
@@ -296,7 +291,7 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
       </View>
 
       <View style={[entryStyles.card, inset(c, isDark)]}>
-        <Text style={[entryStyles.eyebrow, { color: c.muted }]}>
+        <Text style={[TEXT.label, { color: c.muted }]}>
           What It Fills In · {r.serving_size}
         </Text>
         <Text style={[styles.foodName, { color: c.text }]}>{r.food_name}</Text>
@@ -306,18 +301,18 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
             <Text style={{ color: c.macro.p }}>{formatGrams(per.protein_g)}P</Text>{'  '}
             <Text style={{ color: c.macro.f }}>{formatGrams(per.fat_g)}F</Text>
           </Text>
-          <Text style={[styles.totalKcal, { color: c.text }]}>
+          <Text style={[styles.totalKcal, { color: c.muted }]}>
             {formatNumber(per.calories)}
             <Text style={[styles.unit, { color: c.faint }]}> kcal</Text>
           </Text>
         </View>
-        <Text style={[entryStyles.hint, { color: c.faint }]}>
+        <Text style={[styles.after, { color: c.muted }]}>
           Add it or save it.
         </Text>
       </View>
 
       <View style={styles.alsoRow}>
-        <Ionicons name="footsteps-outline" size={15} color={c.muted} />
+        <Ionicons name="star-outline" size={15} color={c.muted} style={styles.lineIcon} />
         <Text style={[styles.alsoText, { color: c.muted }]}>
           Plus Meals & Recipes, Daily Targets and Runner fueling.
         </Text>
@@ -329,33 +324,40 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
 }
 
 const styles = StyleSheet.create({
-  lockedEyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 4, paddingHorizontal: 4 },
+  lockedEyebrow: { ...TEXT.label, marginTop: 4, paddingHorizontal: 4 },
   lockedHeadline: { fontSize: 24, fontWeight: '700', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
-  lockedIntro: { fontSize: 14, fontWeight: '500', lineHeight: 20, marginTop: 8, paddingHorizontal: 4 },
-  exampleTag: {
-    alignSelf: 'flex-start',
-    borderRadius: 6,
-    borderWidth: LINE,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    marginBottom: 4,
-  },
-  exampleTagText: { fontSize: 11, fontWeight: '600', letterSpacing: 0 },
+  /** The quiet line over a card's field. */
+  cardLabel: { ...TEXT.label, marginBottom: 8 },
   exampleInput: { minHeight: 88 },
-  foodName: { fontSize: 16, fontWeight: '600', marginTop: 8 },
-  totalRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 6 },
-  totalMacros: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  totalKcal: { fontSize: 22, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  foodName: { ...TEXT.row, marginTop: 4 },
+  totalRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginTop: 8,
+  },
+  totalMacros: { flexShrink: 1, fontSize: 21, fontWeight: '700', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  totalKcal: { fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   unit: { fontSize: 12, fontWeight: '600' },
-  alsoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 16, paddingHorizontal: 4 },
-  alsoText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 18 },
-  searchRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  after: { ...TEXT.hint, marginTop: 8 },
+  alsoRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginTop: SPACE.section,
+    paddingHorizontal: 4,
+  },
+  alsoText: { ...TEXT.hint, flex: 1 },
+  /** Centers a small icon on the first line of the text beside it. */
+  lineIcon: { marginTop: 1 },
+  searchRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: {
     flex: 1,
     minWidth: 0,
-    minHeight: 46,
+    minHeight: SIZE.field,
     maxHeight: 110,
-    borderRadius: 12,
+    borderRadius: RADIUS.field,
     borderWidth: LINE,
     paddingHorizontal: 12,
     paddingTop: 12,
@@ -363,12 +365,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '500',
   },
-  go: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  go: {
+    width: SIZE.field,
+    height: SIZE.field,
+    borderRadius: RADIUS.field,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   status: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 12 },
-  statusText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 18 },
-  result: { marginTop: 12, gap: 4 },
-  basis: { fontSize: 13, fontWeight: '600' },
-  source: { fontSize: 12, fontWeight: '600', textDecorationLine: 'underline', marginTop: 2 },
-  check: { fontSize: 11, fontWeight: '500', marginTop: 6 },
-  usage: { fontSize: 11, fontWeight: '600', marginTop: 10 },
+  statusText: { ...TEXT.hint, flex: 1 },
+  // Everything under the explanation sits 8 apart, half of it the links' tap room.
+  result: { marginTop: 12 },
+  resultLast: { marginBottom: -4 },
+  basis: TEXT.row,
+  explanation: { ...TEXT.hint, marginTop: 4, marginBottom: 4 },
+  source: { ...TEXT.hint, paddingVertical: 4, textDecorationLine: 'underline' },
+  check: { ...TEXT.fine, marginTop: 4 },
+  usage: { ...TEXT.fine, fontVariant: ['tabular-nums'], marginTop: 8 },
 });

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useTheme } from '../theme';
 import { SheetFrame } from './Sheet';
@@ -70,6 +70,8 @@ export function TargetsSheet({
   page: (tab: TargetsTab, shown: boolean) => ReactNode;
 }) {
   const { c } = useTheme();
+  // The smallest phones fit both names beside Done only without their icons.
+  const icons = useWindowDimensions().width >= 360;
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (tab === null) setShown(false);
@@ -102,7 +104,7 @@ export function TargetsSheet({
                 : { opacity: pressed ? 0.6 : 1 },
             ]}
           >
-            <Ionicons name={t.icon} size={15} color={color} />
+            {icons ? <Ionicons name={t.icon} size={15} color={color} /> : null}
             <Text numberOfLines={1} style={[styles.tabLabel, { color }]}>
               {t.label}
             </Text>

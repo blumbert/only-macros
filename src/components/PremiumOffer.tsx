@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } 
 
 import { MANAGE_SUBSCRIPTIONS_URL, PRIVACY_URL, TERMS_URL } from '../links';
 import { getPlans, purchase, restore, type Plan, type PurchaseResult } from '../premium/purchases';
-import { LINE, lift, NUMBERS, primary, RADIUS, useTheme } from '../theme';
+import { lift, NUMBERS, primary, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 
 type Props = {
   /** Plans are fetched again each time the page holding this opens. */
@@ -84,7 +84,7 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
           style={({ pressed }) => [
             styles.secondary,
             lift(isDark),
-            { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
+            { opacity: pressed ? 0.6 : 1 },
           ]}
         >
           <Text style={[styles.secondaryLabel, { color: c.text }]}>Manage subscription</Text>
@@ -101,7 +101,7 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
                     onPress={() => setSelected(p.id)}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: active }}
-                    style={[styles.plan, lift(isDark), { backgroundColor: c.surface, borderColor: c.border }]}
+                    style={[styles.plan, lift(isDark)]}
                   >
                     {/* The ring sits over the edge, so picking a plan moves nothing. */}
                     {active ? (
@@ -121,7 +121,7 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
                       <Text style={[styles.planTitle, { color: c.text }]}>{p.title}</Text>
                       {p.period ? (
                         <Text style={[styles.planPeriod, { color: c.muted }]}>
-                          {p.priceString} per {p.period}, renews automatically
+                          <Text style={styles.number}>{p.priceString}</Text> per {p.period}, renews automatically
                         </Text>
                       ) : null}
                     </View>
@@ -179,7 +179,7 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
         <Text style={[styles.restoreLabel, { color: c.muted }]}>Restore purchases</Text>
       </Pressable>
 
-      <Text style={[styles.legal, { color: c.faint }]}>
+      <Text style={[styles.legal, { color: c.muted }]}>
         Payment is charged to your Apple ID when you confirm. The subscription renews
         automatically at the same price and length unless it&apos;s cancelled at least 24 hours
         before the end of the current period. Manage or cancel it any time in your Apple ID&apos;s
@@ -193,7 +193,7 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
         >
           Terms of Use
         </Text>
-        <Text style={[styles.link, { color: c.faint }]}>·</Text>
+        <Text style={[styles.dot, { color: c.muted }]}>·</Text>
         <Text
           onPress={() => void Linking.openURL(PRIVACY_URL)}
           accessibilityRole="link"
@@ -207,19 +207,17 @@ export function PremiumOffer({ visible, premium, managementUrl, onChanged, onEnt
 }
 
 const styles = StyleSheet.create({
-  plans: { marginTop: 16, gap: 10 },
+  plans: { marginTop: SPACE.cards, gap: SPACE.cards },
   plan: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: RADIUS.button,
-    borderWidth: LINE,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    gap: 14,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
+    gap: 12,
   },
   planRing: {
     ...StyleSheet.absoluteFillObject,
-    margin: -LINE,
     borderRadius: RADIUS.button,
     borderWidth: 1.5,
   },
@@ -232,27 +230,30 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   planText: { flex: 1 },
-  planTitle: { fontSize: 16, fontWeight: '600' },
-  planPeriod: { fontSize: 13, fontWeight: '500', marginTop: 2 },
-  planPriceCol: { alignItems: 'flex-end' },
-  planPrice: { fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  planPerMonth: { fontSize: 12, fontWeight: '500', marginTop: 2, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  spinner: { marginTop: 24 },
-  unavailable: { marginTop: 18, fontSize: 14, fontWeight: '500', textAlign: 'center', lineHeight: 20 },
-  primary: { marginTop: 16, height: 54, borderRadius: RADIUS.button, alignItems: 'center', justifyContent: 'center' },
-  primaryLabel: { fontSize: 17, fontWeight: '600' },
+  planTitle: TEXT.row,
+  planPeriod: { ...TEXT.hint, marginTop: 2 },
+  // From the top, so the price stays level with the plan's name when the line under it wraps.
+  planPriceCol: { alignSelf: 'flex-start', alignItems: 'flex-end' },
+  number: { fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  planPrice: { fontSize: 17, fontWeight: '600', lineHeight: 20, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  planPerMonth: { ...TEXT.hint, marginTop: 2, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  spinner: { marginTop: 24, marginBottom: 12 },
+  unavailable: { ...TEXT.hint, marginTop: 16, marginBottom: 4, textAlign: 'center' },
+  primary: { marginTop: SPACE.cards, height: SIZE.button, borderRadius: RADIUS.button, alignItems: 'center', justifyContent: 'center' },
+  primaryLabel: TEXT.button,
   secondary: {
-    marginTop: 16,
-    height: 50,
+    marginTop: SPACE.cards,
+    height: SIZE.button,
     borderRadius: RADIUS.button,
-    borderWidth: LINE,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryLabel: { fontSize: 16, fontWeight: '600' },
+  secondaryLabel: TEXT.button,
   restore: { alignSelf: 'center', marginTop: 14, padding: 6 },
-  restoreLabel: { fontSize: 14, fontWeight: '500' },
-  legal: { fontSize: 11, fontWeight: '500', lineHeight: 16, textAlign: 'center', marginTop: 12 },
-  links: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 8 },
-  link: { fontSize: 12, fontWeight: '500', textDecorationLine: 'underline' },
+  restoreLabel: TEXT.link,
+  legal: { ...TEXT.fine, textAlign: 'center', marginTop: 12, paddingHorizontal: 16 },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  // The room above and below is part of the link, so it's easy to tap.
+  link: { ...TEXT.hint, paddingVertical: 12, textDecorationLine: 'underline' },
+  dot: { ...TEXT.hint, paddingVertical: 12 },
 });

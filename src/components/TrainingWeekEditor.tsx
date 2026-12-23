@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { addDays, shortDate, type DayKey } from '../date';
 import type { Units } from '../fueling/profile';
@@ -15,7 +15,7 @@ import {
   type Weeks,
   type WeekXt,
 } from '../fueling/training';
-import { inset, LINE, NUMBERS, useTheme } from '../theme';
+import { inset, LINE, NUMBERS, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 import { Dropdown, range as optionRange } from './Dropdown';
 import { DoneTextInput } from './DoneTextInput';
 
@@ -39,6 +39,12 @@ type Props = {
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const WEEKDAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
+/** The row names' width, and the widest a day's column gets. */
+const LABEL = 68;
+const COLUMN = 34;
+/** What the page and the card take off the screen's width. */
+const SIDES = 2 * (16 + SPACE.cardX);
+
 export function TrainingWeekEditor({
   weeks,
   today,
@@ -49,6 +55,9 @@ export function TrainingWeekEditor({
   onSetDayXt,
 }: Props) {
   const { c, isDark } = useTheme();
+  // Seven columns with at least 2 between them, narrower on a small phone.
+  const { width: screen } = useWindowDimensions();
+  const column = Math.min(COLUMN, Math.floor((screen - SIDES - LABEL - 6 * 2) / 7));
   const thisWeek = weekKey(today);
   const [viewKey, setViewKey] = useState(thisWeek);
 
@@ -171,7 +180,8 @@ export function TrainingWeekEditor({
       <View style={styles.fields}>
         <Field
           label={`Total ${units === 'imperial' ? 'Miles' : 'km'}`}
-          width={72}
+          title={`Total ${units === 'imperial' ? 'Miles' : 'km'}`}
+          unit={unit}
           value={mileage}
           onChange={(v) => {
             setMileage(v);
@@ -181,6 +191,8 @@ export function TrainingWeekEditor({
         {hasLong ? (
           <Field
             label={`Long Run ${unit}`}
+            title="Long Run"
+            unit={unit}
             value={longRun}
             onChange={(v) => {
               setLongRun(v);
@@ -188,6 +200,7 @@ export function TrainingWeekEditor({
             }}
           />
         ) : (
+          // Holds the long run's half, so the total keeps its size.
           <View style={styles.flex} />
         )}
       </View>
@@ -197,7 +210,7 @@ export function TrainingWeekEditor({
         <View style={styles.rowLabel} />
         <View style={styles.chips}>
           {WEEKDAY_INITIALS.map((initial, i) => (
-            <Text key={i} style={[styles.dayHead, { color: c.muted }]}>
+            <Text key={i} style={[styles.dayHead, { width: column, color: c.muted }]} maxFontSizeMultiplier={1.2}>
               {initial}
             </Text>
           ))}
@@ -206,7 +219,9 @@ export function TrainingWeekEditor({
 
       {rows.map((row) => (
         <View key={row.type} style={styles.chipRow}>
-          <Text style={[styles.rowLabel, { color: c.muted }]}>{row.label}</Text>
+          <Text style={[styles.rowLabel, { color: c.muted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+            {row.label}
+          </Text>
           <View style={styles.chips}>
             {WEEKDAY_INITIALS.map((_, i) => {
               const on = shownDays[i] === row.type;
@@ -214,12 +229,15 @@ export function TrainingWeekEditor({
                 <Pressable
                   key={i}
                   onPress={() => toggleDay(i, row.type)}
+                  hitSlop={{ top: 5, bottom: 5, left: 1, right: 1 }}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${row.label}: ${WEEKDAY_NAMES[i]}`}
                   style={({ pressed }) => [
                     styles.chip,
                     {
+                      width: column,
+                      height: column,
                       borderColor: on ? row.color : c.border,
                       backgroundColor: on ? row.color + '2E' : 'transparent',
                       opacity: pressed ? 0.6 : 1,
@@ -237,9 +255,11 @@ export function TrainingWeekEditor({
       {/* Cross-training, under the running: any day can have it, each with
           its own minutes and effort. Typing minutes plans that day. */}
       <View style={[styles.divider, { backgroundColor: c.border }]} />
-      <Text style={[styles.sectionHead, { color: c.text }]}>Cross-Training</Text>
+      <Text style={[styles.sectionHead, { color: c.muted }]}>Cross-Training</Text>
       <View style={styles.chipRow}>
-        <Text style={[styles.rowLabel, { color: c.muted }]}>Minutes</Text>
+        <Text style={[styles.rowLabel, { color: c.muted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+          Minutes
+        </Text>
         <View style={styles.chips}>
           {WEEKDAY_INITIALS.map((_, i) => {
             const on = shownXt.min[i] > 0;
@@ -259,9 +279,10 @@ export function TrainingWeekEditor({
                 selectTextOnFocus
                 accessibilityLabel={`Cross-training minutes, ${WEEKDAY_NAMES[i]}`}
                 style={[
-                  styles.chip,
                   styles.box,
                   {
+                    width: column,
+                    borderWidth: on ? 1.5 : LINE,
                     color: on ? xtColor : c.text,
                     borderColor: on ? xtColor : c.border,
                     backgroundColor: on ? xtColor + '2E' : c.surface,
@@ -274,14 +295,16 @@ export function TrainingWeekEditor({
       </View>
       {/* Above the hint and the cards below, so an open list floats over them. */}
       <View style={[styles.chipRow, styles.raised]}>
-        <Text style={[styles.rowLabel, { color: c.muted }]}>Effort</Text>
+        <Text style={[styles.rowLabel, { color: c.muted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+          Effort
+        </Text>
         <View style={styles.chips}>
           {WEEKDAY_INITIALS.map((_, i) =>
             shownXt.min[i] > 0 ? (
               <Dropdown
                 key={`${viewKey}-${i}`}
                 compact
-                width={34}
+                width={column}
                 label={`Cross-training effort, ${WEEKDAY_NAMES[i]}`}
                 value={shownXt.effort[i]}
                 display={logged && logged[i].xtEffort === null ? '–' : undefined}
@@ -293,7 +316,7 @@ export function TrainingWeekEditor({
                 }
               />
             ) : (
-              <View key={i} style={styles.chipGap} />
+              <View key={i} style={[styles.chipGap, { width: column }]} />
             ),
           )}
         </View>
@@ -328,41 +351,53 @@ export function HowItWorks({ units }: { units: Units }) {
 
 function Field({
   label,
+  title,
+  unit,
   value,
   onChange,
   whole = false,
   maxLength = 5,
-  width,
 }: {
+  /** For screen readers. */
   label: string;
+  /** The words over the field. */
+  title: string;
+  /** Shown at the end of the field, e.g. "mi". */
+  unit: string;
   value: string;
   onChange: (v: string) => void;
   /** Whole numbers only (minutes, effort). */
   whole?: boolean;
   maxLength?: number;
-  /** A fixed width, for a short number; otherwise the field shares the row. */
-  width?: number;
 }) {
   const { c } = useTheme();
   return (
-    <View style={width ? { width } : styles.flex}>
+    <View style={styles.flex}>
       <Text style={[styles.fieldLabel, { color: c.muted }]} numberOfLines={1}>
-        {label}
+        {title}
       </Text>
-      <DoneTextInput
-        value={value}
-        onChangeText={(v) => onChange(v.replace(whole ? /[^0-9]/g : /[^0-9.]/g, ''))}
-        keyboardType={whole ? 'number-pad' : 'decimal-pad'}
-        inputMode={whole ? 'numeric' : 'decimal'}
-        placeholder="0"
-        placeholderTextColor={c.faint}
-        maxLength={maxLength}
-        accessibilityLabel={label}
-        style={[
-          styles.fieldInput,
-          { color: c.text, backgroundColor: c.surface, borderColor: c.border },
-        ]}
-      />
+      <View>
+        <DoneTextInput
+          value={value}
+          onChangeText={(v) => onChange(v.replace(whole ? /[^0-9]/g : /[^0-9.]/g, ''))}
+          keyboardType={whole ? 'number-pad' : 'decimal-pad'}
+          inputMode={whole ? 'numeric' : 'decimal'}
+          placeholder="0"
+          placeholderTextColor={c.faint}
+          maxLength={maxLength}
+          accessibilityLabel={label}
+          style={[
+            styles.fieldInput,
+            { color: c.text, backgroundColor: c.surface, borderColor: c.border },
+          ]}
+        />
+        {/* Laid over the field, so a tap on it still lands in the field. */}
+        <View style={styles.fieldUnit} pointerEvents="none">
+          <Text style={[TEXT.hint, { color: c.faint }]} maxFontSizeMultiplier={1.2}>
+            {unit}
+          </Text>
+        </View>
+      </View>
     </View>
   );
 }
@@ -371,56 +406,56 @@ const styles = StyleSheet.create({
   card: {
     // Above the cards that follow, so an open effort list floats over them.
     zIndex: 10,
-    marginTop: 14,
-    borderRadius: 20,
-    borderWidth: LINE,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    marginTop: SPACE.cards,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
-  nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 15, fontWeight: '600' },
-  fields: { flexDirection: 'row', gap: 10, marginTop: 14, marginBottom: 6 },
+  // Pulled out by the arrows' own blank edge, so they line up with the card's sides.
+  nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: -6 },
+  title: TEXT.row,
+  fields: { flexDirection: 'row', gap: 12, marginTop: 14 },
   flex: { flex: 1 },
-  fieldLabel: { fontSize: 11, fontWeight: '600', marginBottom: 4 },
+  fieldLabel: { ...TEXT.label, marginBottom: 6 },
   fieldInput: {
-    height: 42,
-    borderRadius: 12,
+    height: SIZE.field,
+    borderRadius: RADIUS.field,
     borderWidth: LINE,
-    paddingHorizontal: 12,
+    paddingLeft: 12,
+    paddingRight: 38,
     fontSize: 16,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
     fontFamily: NUMBERS,
   },
+  fieldUnit: { position: 'absolute', top: 0, bottom: 0, right: 12, justifyContent: 'center' },
   chipRow: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
-  rowLabel: { width: 72, fontSize: 12, fontWeight: '600' },
+  rowLabel: { ...TEXT.hint, width: LABEL },
   chips: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
   chip: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    borderRadius: COLUMN / 2,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipText: { fontSize: 13, fontWeight: '600' },
   // Minutes and effort: rounded rectangles, set apart from the tap-to-check circles.
   box: {
-    width: 34,
     height: 26,
     borderRadius: 8,
     padding: 0,
     textAlign: 'center',
     fontSize: 12,
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+    fontFamily: NUMBERS,
   },
-  chipGap: { width: 34, height: 26 },
+  chipGap: { height: 26 },
   raised: { zIndex: 10 },
-  headerRow: { marginTop: 14 },
-  dayHead: { width: 34, textAlign: 'center', fontSize: 12, fontWeight: '600' },
-  sectionHead: { fontSize: 13, fontWeight: '600', marginTop: 10 },
-  divider: { height: LINE, marginTop: 14, marginBottom: 2 },
+  headerRow: { marginTop: 18 },
+  dayHead: { textAlign: 'center', fontSize: 12, fontWeight: '600' },
+  sectionHead: TEXT.label,
+  divider: { height: LINE, marginVertical: 14 },
   how: { marginTop: 4 },
-  howHead: { fontSize: 13, fontWeight: '600', marginTop: 10 },
-  howText: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 4 },
+  howHead: { ...TEXT.label, marginTop: 10 },
+  howText: { ...TEXT.hint, marginTop: 4 },
 });

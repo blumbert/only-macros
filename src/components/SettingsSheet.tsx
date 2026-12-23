@@ -6,7 +6,7 @@ import { setAppearance, useAppearance, type AppearanceChoice } from '../appearan
 import type { Profile } from '../fueling/model';
 import type { Units, useRunner } from '../fueling/profile';
 import type { useTargets } from '../targets/store';
-import { inset, LINE, lift, useTheme } from '../theme';
+import { inset, RADIUS, SPACE, TEXT, useTheme } from '../theme';
 import { heightText, weightText } from './DailyTargetsSheet';
 import { LIFESTYLE_OPTIONS, RunnerProfileForm, type RunnerPrefill } from './RunnerProfileForm';
 import { Segmented } from './Segmented';
@@ -142,14 +142,14 @@ export function SettingsSheet({
         />
       ) : (
         <>
-          <Text style={[styles.section, { color: c.muted }]}>Appearance</Text>
+          <Text style={[styles.section, styles.first, { color: c.muted }]}>Appearance</Text>
           <Segmented
             options={APPEARANCE}
             value={appearance}
             onChange={setAppearance}
             accessibilityLabel="Appearance"
           />
-          <Text style={[styles.hint, { color: c.faint }]}>
+          <Text style={[styles.hint, { color: c.muted }]}>
             {appearance === 'system'
               ? 'Matches your iPhone.'
               : `Always ${appearance}.`}
@@ -175,7 +175,7 @@ export function SettingsSheet({
             <View style={styles.switchRow}>
               <View style={styles.flex}>
                 <Text style={[styles.switchLabel, { color: c.text }]}>Runner fueling</Text>
-                <Text style={[styles.switchHint, { color: c.faint }]}>
+                <Text style={[styles.switchHint, { color: c.muted }]}>
                   {runnerOn
                     ? 'Targets that move with your runs.'
                     : 'Hidden. Your info is kept.'}
@@ -189,11 +189,13 @@ export function SettingsSheet({
             </View>
           </View>
           {runnerOn && runnerUnlocked && targetsUnlocked && runner.hydrated ? (
-            <Card
-              heading="Runner Profile"
-              lines={runnerLines}
-              onEdit={() => setEditing('runner')}
-            />
+            <View style={styles.nextCard}>
+              <Card
+                heading="Runner Profile"
+                lines={runnerLines}
+                onEdit={() => setEditing('runner')}
+              />
+            </View>
           ) : null}
 
           <Text style={[styles.section, { color: c.muted }]}>Only Macros</Text>
@@ -203,14 +205,14 @@ export function SettingsSheet({
             style={({ pressed }) => [
               styles.card,
               styles.linkRow,
-              lift(isDark),
-              { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
+              inset(c, isDark),
+              { opacity: pressed ? 0.6 : 1 },
             ]}
           >
             <Text style={[styles.switchLabel, styles.flex, { color: c.text }]}>
               What’s new
             </Text>
-            <Ionicons name="chevron-forward" size={18} color={c.faint} />
+            <Ionicons name="chevron-forward" size={18} color={c.faint} style={styles.chevron} />
           </Pressable>
         </>
       )}
@@ -250,38 +252,33 @@ function Card({
           <Text style={[styles.edit, { color: c.text }]}>{empty ? 'Set up' : 'Edit'}</Text>
         </Pressable>
       </View>
-      {note ? <Text style={[styles.note, { color: c.faint }]}>{note}</Text> : null}
+      {note ? <Text style={[styles.note, { color: c.muted }]}>{note}</Text> : null}
     </View>
   );
 }
 
-const hairline = LINE;
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  section: {
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 0,
-    marginTop: 18,
-    marginBottom: 8,
-    paddingHorizontal: 4,
-  },
-  hint: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 8, paddingHorizontal: 4 },
+  // The label alone sets the room above a section; cards add none below.
+  section: { ...TEXT.label, marginTop: SPACE.section, marginBottom: 8, paddingHorizontal: 4 },
+  first: { marginTop: 0 },
+  hint: { ...TEXT.hint, marginTop: 8, paddingHorizontal: 4 },
   card: {
-    borderRadius: 20,
-    borderWidth: hairline,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    marginBottom: 12,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
+  nextCard: { marginTop: SPACE.cards },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginBottom: 6 },
-  edit: { fontSize: 14, fontWeight: '600' },
-  line: { fontSize: 14, fontWeight: '600', lineHeight: 20 },
-  note: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 10 },
+  // The same line height as Edit, so the two sit level.
+  eyebrow: { ...TEXT.label, lineHeight: 20, marginBottom: 4 },
+  edit: { ...TEXT.link, lineHeight: 20 },
+  line: TEXT.row,
+  note: { ...TEXT.hint, marginTop: 8 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  switchLabel: { fontSize: 15, fontWeight: '600' },
-  switchHint: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 3 },
+  switchLabel: TEXT.row,
+  switchHint: { ...TEXT.hint, marginTop: 2 },
+  // The icon has empty room on its right; this lines the arrow up with Edit and the switch.
+  chevron: { marginRight: -5 },
 });

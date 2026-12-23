@@ -3,7 +3,18 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { calories, type Totals } from '../storage';
 import type { ManualTargets } from '../targets/model';
-import { formatNumber, inset, LINE, type MacroKey, MACROS, NUMBERS, useTheme } from '../theme';
+import {
+  formatNumber,
+  inset,
+  type MacroKey,
+  MACROS,
+  NUMBERS,
+  RADIUS,
+  SIZE,
+  SPACE,
+  TEXT,
+  useTheme,
+} from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 
 type Draft = Record<MacroKey, string>;
@@ -66,28 +77,18 @@ export function ManualTargetsForm({ initial, suggestion, onSave, onCancel }: Pro
     });
   };
 
-  const box = (value: string, onChange: (v: string) => void, key: MacroKey, label: string, compact: boolean) => (
-    <View
-      key={key}
-      style={[
-        compact ? styles.smallBox : styles.box,
-        { backgroundColor: c.surface, borderColor: c.border },
-      ]}
-    >
-      {compact ? null : <Text style={[styles.boxLetter, { color: c.macro[key] }]}>{label}</Text>}
-      <DoneTextInput
-        value={value}
-        onChangeText={(v) => onChange(v.replace(/[^0-9.]/g, ''))}
-        keyboardType="decimal-pad"
-        inputMode="decimal"
-        placeholder="0"
-        placeholderTextColor={c.faint}
-        maxLength={4}
-        accessibilityLabel={label}
-        style={[compact ? styles.smallInput : styles.input, { color: c.text }]}
-      />
-      <Text style={[styles.unit, { color: c.faint }]}>g</Text>
-    </View>
+  const input = (value: string, onChange: (v: string) => void, label: string, compact: boolean) => (
+    <DoneTextInput
+      value={value}
+      onChangeText={(v) => onChange(v.replace(/[^0-9.]/g, ''))}
+      keyboardType="decimal-pad"
+      inputMode="decimal"
+      placeholder="0"
+      placeholderTextColor={c.faint}
+      maxLength={4}
+      accessibilityLabel={label}
+      style={[styles.input, compact && styles.smallInput, { color: c.text }]}
+    />
   );
 
   return (
@@ -108,22 +109,28 @@ export function ManualTargetsForm({ initial, suggestion, onSave, onCancel }: Pro
         <>
           <Text style={[styles.section, { color: c.muted }]}>Every Day</Text>
           <View style={styles.boxes}>
-            {MACROS.map((m) =>
-              box(every[m.key], (v) => {
-                setEvery((prev) => ({ ...prev, [m.key]: v }));
-                setError(null);
-              }, m.key, m.name, false),
-            )}
+            {MACROS.map((m) => (
+              <View key={m.key} style={styles.field}>
+                <Text style={[styles.name, { color: c.macro[m.key] }]}>{m.name}</Text>
+                <View style={[styles.box, { backgroundColor: c.surface }]}>
+                  {input(every[m.key], (v) => {
+                    setEvery((prev) => ({ ...prev, [m.key]: v }));
+                    setError(null);
+                  }, m.name, false)}
+                  <Text style={[styles.unit, { color: c.faint }]}>g</Text>
+                </View>
+              </View>
+            ))}
           </View>
           <Text style={[styles.kcal, { color: c.muted }]}>{formatNumber(kcalOf(every))} kcal a day</Text>
         </>
       ) : (
         <>
-          <View style={[styles.weekHead]}>
+          <View style={styles.weekHead}>
             <View style={styles.dayLabel} />
             {MACROS.map((m) => (
-              <Text key={m.key} style={[styles.weekLetter, { color: c.macro[m.key] }]}>
-                {m.letter}
+              <Text key={m.key} numberOfLines={1} style={[styles.weekName, { color: c.macro[m.key] }]}>
+                {m.name}
               </Text>
             ))}
             <Text style={[styles.weekKcalHead, { color: c.muted }]}>kcal</Text>
@@ -131,13 +138,18 @@ export function ManualTargetsForm({ initial, suggestion, onSave, onCancel }: Pro
           {week.map((d, i) => (
             <View key={WEEKDAYS[i]} style={styles.weekRow}>
               <Text style={[styles.dayLabel, { color: c.text }]}>{WEEKDAYS[i]}</Text>
-              {MACROS.map((m) => box(d[m.key], (v) => setDay(i, m.key, v), m.key, `${WEEKDAYS[i]} ${m.name}`, true))}
+              {/* No "g" in these: on a narrow phone it would take the last digit's room. */}
+              {MACROS.map((m) => (
+                <View key={m.key} style={[styles.smallBox, { backgroundColor: c.surface }]}>
+                  {input(d[m.key], (v) => setDay(i, m.key, v), `${WEEKDAYS[i]} ${m.name}`, true)}
+                </View>
+              ))}
               <Text style={[styles.weekKcal, { color: c.muted }]}>{formatNumber(kcalOf(d))}</Text>
             </View>
           ))}
           <Pressable
             onPress={() => setWeek((prev) => prev.map(() => ({ ...prev[0] })))}
-            hitSlop={8}
+            hitSlop={12}
             accessibilityRole="button"
             style={styles.copy}
           >
@@ -156,7 +168,7 @@ export function ManualTargetsForm({ initial, suggestion, onSave, onCancel }: Pro
         <Text style={[styles.saveLabel, { color: c.onAccent }]}>{initial ? 'Save' : 'Use these targets'}</Text>
       </Pressable>
       {onCancel ? (
-        <Pressable onPress={onCancel} accessibilityRole="button" style={styles.cancel} hitSlop={8}>
+        <Pressable onPress={onCancel} accessibilityRole="button" style={styles.cancel} hitSlop={12}>
           <Text style={[styles.cancelLabel, { color: c.muted }]}>Cancel</Text>
         </Pressable>
       ) : null}
@@ -164,48 +176,61 @@ export function ManualTargetsForm({ initial, suggestion, onSave, onCancel }: Pro
   );
 }
 
-const hairline = LINE;
-
 const styles = StyleSheet.create({
-  card: { borderRadius: 20, borderWidth: hairline, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 },
+  card: { borderRadius: RADIUS.card, paddingHorizontal: SPACE.cardX, paddingVertical: SPACE.cardY },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   switchLabel: { flex: 1, fontSize: 14, fontWeight: '500' },
-  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 18, marginBottom: 8 },
+  section: { ...TEXT.label, marginTop: 16, marginBottom: 8 },
   boxes: { flexDirection: 'row', gap: 8 },
+  field: { flex: 1 },
+  name: { ...TEXT.label, marginBottom: 4 },
   box: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 12,
-    borderWidth: hairline,
+    borderRadius: RADIUS.field,
     paddingHorizontal: 10,
-    height: 46,
+    height: SIZE.field,
   },
-  boxLetter: { fontSize: 12, fontWeight: '600', marginRight: 6 },
-  input: { flex: 1, minWidth: 0, fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, padding: 0 },
+  input: {
+    flex: 1,
+    // A web <input> has an intrinsic width and won't shrink in a row without this.
+    minWidth: 0,
+    // As tall as its box, so a tap anywhere in it lands.
+    alignSelf: 'stretch',
+    fontSize: 17,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+    fontFamily: NUMBERS,
+    padding: 0,
+  },
   unit: { fontSize: 12, fontWeight: '600', marginLeft: 2 },
-  kcal: { fontSize: 13, fontWeight: '600', marginTop: 10, textAlign: 'center', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  weekHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 16, marginBottom: 4 },
-  weekLetter: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '600' },
-  weekKcalHead: { width: 48, textAlign: 'right', fontSize: 11, fontWeight: '600' },
+  kcal: { ...TEXT.hint, marginTop: 16, textAlign: 'center', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  weekHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 16 },
+  weekName: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600' },
+  weekKcalHead: { width: 42, textAlign: 'right', fontSize: 12, fontWeight: '500' },
   weekRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  dayLabel: { width: 36, fontSize: 13, fontWeight: '600' },
+  dayLabel: { width: 32, fontSize: 13, fontWeight: '600' },
   smallBox: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 10,
-    borderWidth: hairline,
-    paddingHorizontal: 8,
-    height: 38,
+    borderRadius: RADIUS.small,
+    paddingHorizontal: 4,
+    height: SIZE.small,
   },
-  smallInput: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, padding: 0 },
-  weekKcal: { width: 48, textAlign: 'right', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  copy: { alignSelf: 'center', marginTop: 14 },
-  copyLabel: { fontSize: 14, fontWeight: '600' },
-  error: { fontSize: 13, fontWeight: '600', marginTop: 14 },
-  save: { marginTop: 18, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  saveLabel: { fontSize: 16, fontWeight: '600' },
-  cancel: { alignSelf: 'center', marginTop: 12 },
-  cancelLabel: { fontSize: 14, fontWeight: '600' },
+  smallInput: { fontSize: 15, textAlign: 'center' },
+  weekKcal: { width: 42, textAlign: 'right', fontSize: 13, fontWeight: '500', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  copy: { alignSelf: 'center', marginTop: 16 },
+  copyLabel: TEXT.link,
+  error: { ...TEXT.label, marginTop: 16, textAlign: 'center' },
+  save: {
+    marginTop: 16,
+    height: SIZE.button,
+    borderRadius: RADIUS.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveLabel: TEXT.button,
+  cancel: { alignSelf: 'center', marginTop: 16 },
+  cancelLabel: TEXT.link,
 });

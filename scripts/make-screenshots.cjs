@@ -16,6 +16,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { backdropAt } = require('./store-backdrop.cjs');
 
 const DEPS = process.env.SHOT_DEPS;
 const load = (m) => require(require.resolve(m, DEPS ? { paths: [DEPS] } : undefined));
@@ -37,8 +38,10 @@ const SIZES = [
 // An iPhone's logical width; the status bar is drawn by the frame above it.
 const PHONE = { width: 393, height: 852, statusBar: 54 };
 
-// Accent colours are the app's own macro colours (dark theme).
-const ACCENT = { c: '#FFB020', p: '#5B9BFF', f: '#B98BFF' };
+// The glow's colours are Only Macros' in PromoMaster. Highlighted words take turns in the
+// app's macro colours, in its order: carbs, protein, fat.
+const GLOW = { bg: '#0A0B0E', fg: '#F3F5F9', colors: ['#8b5cb8', '#d99a2b', '#4a7fc4'] };
+const HIGHLIGHTS = ['#FFB020', '#5B9BFF', '#B98BFF'];
 
 // Daily Targets, Smart Search, Runner fueling and Meals & Recipes need Premium.
 // The captions leave that out, by choice; the App Store description says
@@ -47,57 +50,48 @@ const ACCENT = { c: '#FFB020', p: '#5B9BFF', f: '#B98BFF' };
 const SHOTS = [
   {
     file: '1-log',
-    accent: ACCENT.c,
     title: 'Track macros in <em>seconds</em>',
     sub: 'Type carbs, protein and fat, or pick a saved food. No ads, no account.',
   },
   {
-    file: '2-search',
-    accent: ACCENT.p,
-    title: 'Describe it. <em>Get the macros.</em>',
-    sub: 'Type any meal and get its macros, from the real label when there is one.',
-  },
-  {
-    file: '3-runner',
-    accent: ACCENT.f,
-    title: 'Fuel the <em>miles</em> you run',
-    sub: 'Daily targets that move with your training, from sports-nutrition research.',
-  },
-  {
-    file: '4-meals',
-    accent: ACCENT.c,
+    file: '2-meals',
     title: 'Whole meals <em>in one go</em>',
     sub: 'Save your usual meals. Had 2 eggs, not 3? Change it before you add it.',
   },
   {
-    file: '5-recipes',
-    accent: ACCENT.p,
-    title: 'Recipes, <em>per serving</em>',
-    sub: 'Build a dish from your foods, and get its macros per serving.',
-  },
-  {
-    file: '6-targets',
-    accent: ACCENT.f,
+    file: '3-targets',
     title: 'Know your <em>numbers</em>',
     sub: 'Daily calorie and macro targets from your goal, or set your own.',
   },
   {
-    file: '7-scan',
-    accent: ACCENT.c,
+    file: '4-scan',
     title: 'Snap a label. <em>Done.</em>',
     sub: 'Servings are multiplied for you, and the label is read right on your phone.',
   },
   {
-    file: '8-foods',
-    accent: ACCENT.p,
+    file: '5-search',
+    title: 'Describe it. <em>Get the macros.</em>',
+    sub: 'Type any meal and get its macros, from the real label when there is one.',
+  },
+  {
+    file: '6-recipes',
+    title: 'Saved <em>recipes</em>',
+    sub: 'Build a dish from your foods, and get its macros per serving.',
+  },
+  {
+    file: '7-foods',
     title: 'Your usual foods, <em>two taps</em> away',
     sub: 'Save them once. Then pick one, set the servings, add.',
   },
   {
-    file: '9-calendar',
-    accent: ACCENT.f,
+    file: '8-calendar',
     title: 'Every day <em>at a glance</em>',
     sub: 'Macros and calories for the whole month. Missed a day? Fix it later.',
+  },
+  {
+    file: '9-runner',
+    title: 'Fuel the <em>miles</em> you run',
+    sub: 'Daily targets that move with your training, from sports-nutrition research.',
   },
 ];
 
@@ -544,7 +538,7 @@ async function realScanScreen() {
     );
 }
 
-function frameHtml(shot, screenPng, size) {
+function frameHtml(shot, screenPng, glowPng, highlight, size) {
   const w = size.width / 3;
   const h = size.height / 3;
   const phoneW = 316;
@@ -558,16 +552,13 @@ function frameHtml(shot, screenPng, size) {
   html, body { width: ${w}px; height: ${h}px; overflow: hidden; }
   body {
     font-family: Inter, sans-serif; color: #F3F5F9;
-    background:
-      radial-gradient(120% 60% at 50% 100%, ${shot.accent}33 0%, transparent 60%),
-      radial-gradient(90% 50% at 0% 0%, #5B9BFF1f 0%, transparent 70%),
-      linear-gradient(180deg, #0E1016 0%, #0A0B0E 100%);
+    background: #0A0B0E url(data:image/png;base64,${glowPng.toString('base64')}) 0 0 / 100% 100%;
     display: flex; flex-direction: column; align-items: center;
   }
   .caption { padding: 46px 30px 0; text-align: center; }
   h1 { font-size: 33px; line-height: 1.12; font-weight: 800; letter-spacing: -0.9px; }
-  h1 em { font-style: normal; color: ${shot.accent}; }
-  p { margin-top: 12px; font-size: 16.5px; line-height: 1.4; font-weight: 500; color: #A9B0BE; }
+  h1 em { font-style: normal; color: ${highlight}; }
+  p { margin-top: 12px; font-size: 16.5px; line-height: 1.4; font-weight: 500; color: #D3D6E0; }
   .phone {
     margin-top: 30px; width: ${phoneW}px; padding: ${bezel}px;
     border-radius: 54px; background: #1E222B;
@@ -627,7 +618,7 @@ async function main() {
 
     // The usual breakfast picked from Saved food: its totals in the fields and
     // everything in it listed underneath, with one egg fewer than usual.
-    screens['4-meals'] = await captureApp(page, async () => {
+    screens['2-meals'] = await captureApp(page, async () => {
       __press('[aria-label="Pick a saved food"]');
       await __wait(900);
       __press('[aria-label="Pick Usual breakfast"]');
@@ -641,7 +632,7 @@ async function main() {
     await page.evaluate(async () => { __press('[aria-label="Clear saved food"]'); await __wait(500); });
 
     // A recipe's own page: Meals & Recipes, the Recipes tab, scrambled eggs.
-    screens['5-recipes'] = await captureApp(page, async () => {
+    screens['6-recipes'] = await captureApp(page, async () => {
       await __menu('Meals & Recipes');
       const tab = [...document.querySelectorAll('[role=radio]')].find((e) => e.textContent.includes('Recipes'));
       __press(tab);
@@ -659,7 +650,7 @@ async function main() {
 
     // The targets button beside the menu opens on Daily Targets here, since it
     // sets today's targets. Its main-screen switch is already on.
-    screens['6-targets'] = await captureApp(page, async () => {
+    screens['3-targets'] = await captureApp(page, async () => {
       __press('[aria-label="Targets"]');
       await __wait(1200);
     });
@@ -667,7 +658,7 @@ async function main() {
 
     // Smart Search from the menu. The preview answers with the app's built-in
     // example.
-    screens['2-search'] = await captureApp(page, async () => {
+    screens['5-search'] = await captureApp(page, async () => {
       await __menu('Smart Search');
       __set('Describe what you ate', 'Chipotle chicken bowl with white rice, black beans, mild salsa and cheese');
       await __wait(200);
@@ -701,7 +692,7 @@ async function main() {
       () => document.querySelector('[aria-label="Per serving Carbs in grams"]')?.value === '37',
     );
     await page.evaluate(() => __wait(300));
-    screens['7-scan'] = await captureApp(page, async () => {
+    screens['4-scan'] = await captureApp(page, async () => {
       __press('[aria-label="One more serving"]');
       await __wait(200);
       __press('[aria-label="One more serving"]');
@@ -713,15 +704,15 @@ async function main() {
 
     // A real photo of the camera at work, when there is one, in place of the form.
     const scanPhoto = await realScanScreen();
-    if (scanPhoto) screens['7-scan'] = scanPhoto;
+    if (scanPhoto) screens['4-scan'] = scanPhoto;
 
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
-    screens['8-foods'] = await captureApp(page, () => __menu('Saved foods'));
+    screens['7-foods'] = await captureApp(page, () => __menu('Saved foods'));
 
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
     // Early in a month the calendar's own month is nearly empty, so the shot
     // shows the month before, with its last logged day picked.
-    screens['9-calendar'] = await captureApp(page, async () => {
+    screens['8-calendar'] = await captureApp(page, async () => {
       await __menu('Calendar');
       if (new Date().getDate() < 15) {
         __press('[aria-label="Previous month"]');
@@ -736,7 +727,7 @@ async function main() {
     // Runner fueling is the second tab behind the targets button. Daily Targets
     // set the seed's targets, so its page first hands them back to Runner
     // fueling, the usual state for someone with a training plan.
-    screens['3-runner'] = await captureApp(page, async () => {
+    screens['9-runner'] = await captureApp(page, async () => {
       __press('[aria-label="Targets"]');
       await __wait(1200);
       __press('[aria-label="Runner fueling"]');
@@ -775,8 +766,12 @@ async function main() {
       // Last run's set goes first, so a renamed or dropped shot can't linger.
       for (const f of fs.readdirSync(dir)) if (f.endsWith('.png')) fs.rmSync(path.join(dir, f));
       await framer.setViewport({ width: size.width / 3, height: size.height / 3, deviceScaleFactor: 3 });
-      for (const shot of SHOTS) {
-        await framer.setContent(frameHtml(shot, screens[shot.file], size), {
+      for (const [i, shot] of SHOTS.entries()) {
+        const { width, height } = size;
+        const glow = await sharp(backdropAt(GLOW, i / (SHOTS.length - 1), { width, height }), {
+          raw: { width, height, channels: 3 },
+        }).png().toBuffer();
+        await framer.setContent(frameHtml(shot, screens[shot.file], glow, HIGHLIGHTS[i % 3], size), {
           waitUntil: 'load',
           timeout: 60000,
         });

@@ -17,11 +17,16 @@ import {
   type MacroKey,
   MACROS,
   NUMBERS,
+  primary,
   RADIUS,
+  SIZE,
+  SPACE,
+  TEXT,
   useTheme,
 } from '../theme';
 import { FoodPickerSheet, SavedFoodBar } from './FoodPicker';
 import { DoneTextInput } from './DoneTextInput';
+import { GramValue } from './TargetsNumbers';
 
 type Props = {
   day: DayKey;
@@ -196,28 +201,27 @@ export function DayCard({
 
       {editing ? (
         <>
-          <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>Daily Total</Text>
+          <Text style={[styles.sectionLabel, { color: c.muted }]}>Daily Total</Text>
           <MacroRow
             draft={totalDraft}
             onChange={setTotalDraft}
             labelPrefix="Total"
             action={
               <IconAction
-                icon="checkmark-circle"
-                color={totalChanged ? c.macro.p : c.faint}
+                icon="checkmark"
                 disabled={!totalChanged}
                 label="Save daily total"
                 onPress={handleSetTotals}
               />
             }
           />
-          <Text style={[styles.hint, { color: c.faint }]}>
+          <Text style={[styles.hint, { color: c.muted }]}>
             Saving a total by hand replaces this day&apos;s entries.
           </Text>
 
           <View style={[styles.divider, { backgroundColor: c.border }]} />
 
-          <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>
+          <Text style={[styles.sectionLabel, { color: c.muted }]}>
             Add to This Day
           </Text>
           <MacroRow
@@ -230,15 +234,14 @@ export function DayCard({
             labelPrefix="Add"
             action={
               <IconAction
-                icon="add-circle"
-                color={canAdd ? c.macro.p : c.faint}
+                icon="add"
                 disabled={!canAdd}
                 label="Add these macros to this day"
                 onPress={handleAdd}
               />
             }
           />
-          <View style={styles.savedFood}>
+          <View style={[styles.savedFood, !picked && styles.savedFoodLink]}>
             <SavedFoodBar
               picked={picked?.food ?? null}
               servings={picked?.servings ?? '1'}
@@ -261,35 +264,41 @@ export function DayCard({
 
           <View style={[styles.divider, { backgroundColor: c.border }]} />
 
-          <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>Entries</Text>
+          <Text style={[styles.sectionLabel, { color: c.muted }]}>Entries</Text>
           {sorted.length === 0 ? (
-            <Text style={[styles.empty, { color: c.faint }]}>Nothing logged</Text>
+            <Text style={[styles.noEntries, { color: c.muted }]}>Nothing logged</Text>
           ) : (
             sorted.map((entry, i) => (
               <View
                 key={entry.id}
                 style={[
                   styles.entryRow,
-                  i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+                  i === 0 && styles.entryFirst,
+                  i === sorted.length - 1 && styles.entryLast,
+                  i > 0 && { borderTopWidth: LINE, borderTopColor: c.border },
                 ]}
               >
-                <Text style={[styles.entryTime, { color: c.faint }]}>{formatTime(entry.at)}</Text>
-                {entry.name ? (
-                  <Text style={[styles.entryName, { color: c.muted }]} numberOfLines={1}>
-                    {entry.name}
-                  </Text>
-                ) : null}
-                <View style={styles.entryChips}>
-                  {MACROS.map((m) => (
-                    <Text key={m.key} style={[styles.entryChip, { color: c.macro[m.key] }]}>
-                      {formatGrams(entry[m.key])}
-                      {m.letter}
-                    </Text>
-                  ))}
+                <View style={styles.entryText}>
+                  <View style={styles.entryChips}>
+                    {MACROS.map((m) => (
+                      <Text key={m.key} style={[styles.entryChip, { color: c.macro[m.key] }]}>
+                        {formatGrams(entry[m.key])}
+                        {m.letter}
+                      </Text>
+                    ))}
+                  </View>
+                  <View style={styles.entryDetail}>
+                    <Text style={[styles.entryTime, { color: c.muted }]}>{formatTime(entry.at)}</Text>
+                    {entry.name ? (
+                      <Text style={[styles.entryName, { color: c.muted }]} numberOfLines={1}>
+                        {entry.name}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
                 <Pressable
                   onPress={() => handleDelete(entry)}
-                  hitSlop={8}
+                  hitSlop={10}
                   accessibilityRole="button"
                   accessibilityLabel={`Delete entry ${describe(entry)}`}
                   style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
@@ -306,10 +315,7 @@ export function DayCard({
             {MACROS.map((m) => (
               <View key={m.key} style={styles.readCol}>
                 <Text style={[styles.readLetter, { color: c.macro[m.key] }]}>{m.name}</Text>
-                <Text style={[styles.readValue, { color: c.text }]}>
-                  {formatGrams(totals[m.key])}
-                  <Text style={[styles.unit, { color: c.faint }]}>g</Text>
-                </Text>
+                <GramValue value={formatGrams(totals[m.key])} size={24} />
               </View>
             ))}
           </View>
@@ -323,7 +329,7 @@ export function DayCard({
           </View>
         </>
       ) : (
-        <Text style={[styles.empty, { color: c.faint }]}>Nothing logged</Text>
+        <Text style={[styles.empty, { color: c.muted }]}>Nothing logged</Text>
       )}
     </View>
   );
@@ -371,17 +377,17 @@ function MacroRow({
 
 function IconAction({
   icon,
-  color,
   disabled,
   label,
   onPress,
 }: {
-  icon: 'checkmark-circle' | 'add-circle';
-  color: string;
+  icon: 'checkmark' | 'add';
   disabled: boolean;
   label: string;
   onPress: () => void;
 }) {
+  const { c } = useTheme();
+  const { fill, ink } = primary(c, !disabled);
   return (
     <Pressable
       onPress={onPress}
@@ -389,20 +395,24 @@ function IconAction({
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
+      style={({ pressed }) => [
+        styles.actionButton,
+        { backgroundColor: fill, opacity: pressed ? 0.6 : 1 },
+      ]}
     >
-      <Ionicons name={icon} size={26} color={color} />
+      <Ionicons name={icon} size={20} color={ink} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    marginTop: 18,
+    // The day cells above carry a sliver of their own room.
+    marginTop: SPACE.cards - 2,
     borderRadius: RADIUS.card,
     borderWidth: LINE,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
   header: {
     flexDirection: 'row',
@@ -411,16 +421,14 @@ const styles = StyleSheet.create({
     minHeight: 24,
   },
   headerButton: { paddingLeft: 12 },
-  date: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
-  done: { fontSize: 15, fontWeight: '600' },
-  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
-  sectionLabel: { marginTop: 14, marginBottom: 8 },
-  readRow: { flexDirection: 'row', marginTop: 12, marginBottom: 12 },
+  date: { ...TEXT.row, flexShrink: 1 },
+  done: { ...TEXT.link },
+  sectionLabel: { ...TEXT.label, marginTop: 14, marginBottom: 8 },
+  readRow: { flexDirection: 'row', marginTop: 12 },
   readCol: { flex: 1, alignItems: 'center' },
-  readLetter: { fontSize: 12, fontWeight: '700', letterSpacing: 0, marginBottom: 2 },
-  readValue: { fontSize: 24, fontWeight: '600', letterSpacing: -0.3, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  unit: { fontSize: 13, fontWeight: '500', letterSpacing: 0 },
-  calorieLabel: { fontSize: 14, fontWeight: '500' },
+  readLetter: { fontSize: 14, fontWeight: '700', letterSpacing: 0, marginBottom: 2 },
+  unit: { fontSize: 14, fontWeight: '500' },
+  calorieLabel: { fontSize: 15, fontWeight: '500' },
   divider: { height: LINE, marginTop: 14 },
   calorieRow: {
     marginTop: 12,
@@ -428,17 +436,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'baseline',
   },
-  kcal: { fontSize: 18, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  empty: { marginTop: 10, fontSize: 14, fontWeight: '500' },
+  kcal: { fontSize: 20, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  empty: { ...TEXT.hint, marginTop: 8 },
+  noEntries: { ...TEXT.hint },
   macroRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   field: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: RADIUS.field,
     borderWidth: LINE,
     paddingHorizontal: 8,
-    height: 42,
+    height: SIZE.field,
   },
   fieldLetter: { fontSize: 11, fontWeight: '600', marginRight: 4 },
   fieldInput: {
@@ -449,17 +458,33 @@ const styles = StyleSheet.create({
     fontFamily: NUMBERS,
     padding: 0,
   },
-  hint: { marginTop: 8, fontSize: 11, fontWeight: '500' },
+  hint: { ...TEXT.hint, marginTop: 8 },
   savedFood: { marginTop: 8 },
-  iconButton: { padding: 4 },
+  // The plain link has padding of its own; pull its icon to the card's edge.
+  savedFoodLink: { marginLeft: -6 },
+  // Its padding hangs past the edge, so the icon itself lines up with it.
+  iconButton: { padding: 4, marginRight: -4 },
+  actionButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   entryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 12,
     gap: 12,
   },
-  entryTime: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  entryName: { flexShrink: 1, fontSize: 13, fontWeight: '600' },
-  entryChips: { flexDirection: 'row', gap: 10, flexShrink: 1, marginLeft: 'auto' },
-  entryChip: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  // The label above and the card's edge below already leave the room.
+  entryFirst: { paddingTop: 2 },
+  entryLast: { paddingBottom: 0 },
+  // The same row as Recent Entries on the main screen.
+  entryText: { flex: 1, gap: 2 },
+  entryChips: { flexDirection: 'row', gap: 8 },
+  entryChip: { minWidth: 52, fontSize: 16, fontWeight: '600', lineHeight: 20, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  entryDetail: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  entryTime: { ...TEXT.hint, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  entryName: { ...TEXT.hint, flexShrink: 1 },
 });

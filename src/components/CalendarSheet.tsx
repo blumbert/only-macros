@@ -21,7 +21,7 @@ import {
 } from '../date';
 import type { Pantry } from '../meals';
 import { calories, sumDay, type Log, type Totals } from '../storage';
-import { formatNumber, lift, LINE, NUMBERS, useTheme } from '../theme';
+import { formatNumber, lift, LINE, NUMBERS, RADIUS, useTheme } from '../theme';
 import { DayCard } from './DayCard';
 import { KeyboardScrollView } from './KeyboardDone';
 
@@ -177,7 +177,7 @@ export function CalendarSheet({
 
           <View style={styles.weekdays}>
             {WEEKDAY_INITIALS.map((label, i) => (
-              <Text key={i} style={[styles.weekday, { color: c.faint }]}>
+              <Text key={i} style={[styles.weekday, { color: c.muted }]}>
                 {label}
               </Text>
             ))}
@@ -205,7 +205,8 @@ export function CalendarSheet({
                     style={[
                       styles.cellInner,
                       { backgroundColor: tint(stat ? stat.kcal : 0) },
-                      isToday && { borderWidth: 1.5, borderColor: c.macro.p },
+                      // One ring, two strengths: quiet for today, strong for the open day.
+                      isToday && { borderWidth: 2, borderColor: c.faint },
                       isSelected && { borderWidth: 2, borderColor: c.text },
                     ]}
                   >
@@ -316,7 +317,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   monthTitle: { fontSize: 17, fontWeight: '700' },
-  weekdays: { flexDirection: 'row', marginBottom: 4 },
+  // Out by a cell's own padding, so the outer days meet the card's edges.
+  weekdays: { flexDirection: 'row', marginHorizontal: -2.5, marginBottom: 4 },
   weekday: {
     width: '14.2857%',
     textAlign: 'center',
@@ -324,15 +326,15 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.6,
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -2.5 },
   cell: { width: '14.2857%', aspectRatio: 0.92, padding: 2.5 },
   cellInner: {
     flex: 1,
-    borderRadius: 12,
+    borderRadius: RADIUS.field,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cellDay: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  cellKcal: { fontSize: 9, fontWeight: '600', marginTop: 1, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  cellKcal: { fontSize: 10, fontWeight: '600', marginTop: 1, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   summary: { marginTop: 16, textAlign: 'center', fontSize: 12, fontWeight: '600' },
 });

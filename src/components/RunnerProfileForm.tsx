@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import type { BoneHistory, Cycle, Goal, Lifestyle, Profile, Sex } from '../fueling/model';
 import type { Units } from '../fueling/profile';
-import { inset, LINE, NUMBERS, useTheme } from '../theme';
+import { inset, LINE, NUMBERS, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 import { Segmented } from './Segmented';
 import { DoneTextInput } from './DoneTextInput';
 
@@ -100,8 +100,9 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
     label: string,
     suffix: string,
     placeholder: string,
+    minWidth = 0,
   ) => (
-    <View style={styles.fieldWrap}>
+    <View style={[styles.fieldWrap, { minWidth }]}>
       <Text style={[styles.fieldLabel, { color: c.muted }]}>{label}</Text>
       <View style={[styles.field, { backgroundColor: c.surface, borderColor: c.border }]}>
         <DoneTextInput
@@ -125,7 +126,7 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
 
   return (
     <View style={[styles.card, inset(c, isDark)]}>
-      <Section label="Units" color={c.muted} />
+      <Section label="Units" color={c.muted} first />
       <Segmented
         accessibilityLabel="Units"
         value={units}
@@ -149,13 +150,14 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
           { value: 'male', label: 'Male' },
         ]}
       />
+      {/* Three even boxes, but on a narrow phone the longer two keep the room their words need. */}
       <View style={styles.fieldRow}>
         {numberField(age, setAge, 'Age', 'yrs', '28')}
-        {numberField(weight, setWeight, 'Weight', units === 'imperial' ? 'lb' : 'kg', units === 'imperial' ? '130' : '59')}
-        {numberField(bodyFat, setBodyFat, 'Body fat', '%', 'optional')}
+        {numberField(weight, setWeight, 'Weight', units === 'imperial' ? 'lb' : 'kg', units === 'imperial' ? '130' : '59', 78)}
+        {numberField(bodyFat, setBodyFat, 'Body fat', '%', 'optional', 94)}
       </View>
-      <Text style={[styles.hint, { color: c.faint }]}>
-        Leave body fat blank if you don&apos;t know it — a lean runner&apos;s estimate is used.
+      <Text style={[styles.hint, { color: c.muted }]}>
+        Not sure? Leave body fat blank.
       </Text>
 
       <Section label="Outside Your Training" color={c.muted} />
@@ -166,8 +168,8 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
         vertical
         options={LIFESTYLE_OPTIONS}
       />
-      <Text style={[styles.hint, { color: c.faint }]}>
-        Leave your runs and workouts out of this: they&apos;re added from your training.
+      <Text style={[styles.hint, { color: c.muted }]}>
+        Don’t count your runs here.
       </Text>
 
       <Section label="Goal" color={c.muted} />
@@ -183,13 +185,13 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
         ]}
       />
       {goal === 'gain' ? (
-        <Text style={[styles.hint, { color: c.faint }]}>
+        <Text style={[styles.hint, { color: c.muted }]}>
           A little over maintenance every day, such as to build back after under-fuelling.
         </Text>
       ) : null}
 
       <Section label="Bone Stress Injuries, Last 2 Years" color={c.muted} />
-      <Text style={[styles.hint, styles.hintAbove, { color: c.faint }]}>
+      <Text style={[styles.hint, styles.hintAbove, { color: c.muted }]}>
         Stress fractures and stress reactions.
       </Text>
       <Segmented
@@ -235,7 +237,7 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
               { value: 'notApplicable', label: 'Doesn’t apply / prefer not to say' },
             ]}
           />
-          <Text style={[styles.hint, { color: c.faint }]}>
+          <Text style={[styles.hint, { color: c.muted }]}>
             Missed periods are an early sign of under-fuelling.
           </Text>
         </>
@@ -264,33 +266,34 @@ export function RunnerProfileForm({ initial, prefill = null, units: initialUnits
   );
 }
 
-function Section({ label, color }: { label: string; color: string }) {
-  return <Text style={[styles.section, { color }]}>{label}</Text>;
+/** `first` sits at the card's own top edge, with no room added above it. */
+function Section({ label, color, first }: { label: string; color: string; first?: boolean }) {
+  return <Text style={[styles.section, first && styles.sectionFirst, { color }]}>{label}</Text>;
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 20,
-    borderWidth: LINE,
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 16,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
-  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 18, marginBottom: 8 },
-  fieldRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  section: { ...TEXT.label, marginTop: SPACE.section, marginBottom: 8 },
+  sectionFirst: { marginTop: 0 },
+  fieldRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
   fieldWrap: { flex: 1 },
-  fieldLabel: { fontSize: 11, fontWeight: '600', marginBottom: 4 },
+  fieldLabel: { ...TEXT.label, marginBottom: 6 },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: RADIUS.field,
     borderWidth: LINE,
     paddingHorizontal: 10,
-    height: 42,
+    height: SIZE.field,
   },
-  fieldInput: { flex: 1, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, padding: 0 },
+  // minWidth 0 lets the box shrink to its share of the row on the web too, so the unit stays in the field.
+  fieldInput: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, padding: 0 },
   suffix: { fontSize: 12, fontWeight: '600', marginLeft: 4 },
-  hint: { fontSize: 11, fontWeight: '500', marginTop: 8, lineHeight: 15 },
+  hint: { ...TEXT.hint, marginTop: 8 },
   hintAbove: { marginTop: -4, marginBottom: 8 },
   switchRow: {
     flexDirection: 'row',
@@ -299,16 +302,24 @@ const styles = StyleSheet.create({
     gap: 12,
     marginTop: 12,
   },
-  switchLabel: { flex: 1, fontSize: 14, fontWeight: '500' },
-  error: { fontSize: 13, fontWeight: '600', marginTop: 14 },
+  switchLabel: { ...TEXT.row, flex: 1 },
+  error: { ...TEXT.label, marginTop: 14 },
   save: {
-    marginTop: 18,
-    height: 50,
-    borderRadius: 16,
+    marginTop: SPACE.section,
+    height: SIZE.button,
+    borderRadius: RADIUS.button,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveLabel: { fontSize: 16, fontWeight: '600' },
-  cancel: { alignSelf: 'center', marginTop: 12 },
-  cancelLabel: { fontSize: 14, fontWeight: '600' },
+  saveLabel: TEXT.button,
+  // A full-height tap area; the card's bottom edge gives back what its own room adds.
+  cancel: {
+    alignSelf: 'center',
+    height: SIZE.small,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    marginTop: 8,
+    marginBottom: -8,
+  },
+  cancelLabel: TEXT.link,
 });

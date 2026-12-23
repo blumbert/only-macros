@@ -8,7 +8,22 @@ import type { Pickable } from '../meals';
 import type { LabelReading } from '../nutrition/parseLabel';
 import { canScanLabels, useLabelScan, type ScanSource } from '../nutrition/useLabelScan';
 import { calories, MAX_NAME } from '../storage';
-import { formatGrams, formatNumber, inset, LINE, lift, type MacroKey, MACROS, NUMBERS, primary, useTheme } from '../theme';
+import {
+  formatGrams,
+  formatNumber,
+  inset,
+  LINE,
+  lift,
+  type MacroKey,
+  MACROS,
+  NUMBERS,
+  primary,
+  RADIUS,
+  SIZE,
+  SPACE,
+  TEXT,
+  useTheme,
+} from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { LabelCamera } from './LabelCamera';
 import { EMPTY_MACRO_DRAFT, MacroInputs, toMacroDraft, type MacroDraft } from './MacroInputs';
@@ -26,7 +41,7 @@ export function FoodRow({ food }: { food: Pickable }) {
         <Text style={[styles.foodName, { color: c.text }]} numberOfLines={1}>
           {food.name}
         </Text>
-        <Text style={[styles.foodKcal, { color: c.muted }]}>
+        <Text style={[styles.foodKcal, { color: c.muted }]} numberOfLines={1}>
           {formatNumber(calories(food))} kcal
         </Text>
       </View>
@@ -38,7 +53,7 @@ export function FoodRow({ food }: { food: Pickable }) {
           </Text>
         ))}
         {food.note || food.serving ? (
-          <Text style={[styles.serving, { color: c.faint }]} numberOfLines={1}>
+          <Text style={[styles.serving, { color: c.muted }]} numberOfLines={1}>
             {food.note ?? `per ${food.serving}`}
           </Text>
         ) : null}
@@ -101,7 +116,7 @@ export function FoodForm({
       <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>
         {food ? 'Edit Food' : 'New Food'}
       </Text>
-      {hint ? <Text style={[styles.hint, { color: c.faint }]}>{hint}</Text> : null}
+      {hint ? <Text style={[styles.hint, { color: c.muted }]}>{hint}</Text> : null}
       <DoneTextInput
         value={name}
         onChangeText={setName}
@@ -194,27 +209,26 @@ export function FoodForm({
 const styles = StyleSheet.create({
   rowMain: { flex: 1 },
   rowTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
-  foodName: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
-  foodKcal: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  rowBottom: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 3 },
-  chip: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  serving: { fontSize: 12, fontWeight: '500', flexShrink: 1 },
+  foodName: { ...TEXT.row, flexShrink: 1 },
+  foodKcal: { ...TEXT.hint, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  rowBottom: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 2 },
+  chip: { ...TEXT.label, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  serving: { fontSize: 12, fontWeight: '500', lineHeight: 18, flexShrink: 1 },
   card: {
-    borderRadius: 20,
-    borderWidth: LINE,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
-  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
+  eyebrow: { ...TEXT.label },
   sectionLabel: { marginBottom: 8 },
-  hint: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: -4, marginBottom: 10 },
+  hint: { ...TEXT.hint, marginTop: -4, marginBottom: 10 },
   spaced: { marginTop: 16 },
   input: {
-    height: 46,
-    borderRadius: 12,
+    height: SIZE.field,
+    borderRadius: RADIUS.field,
     borderWidth: LINE,
     paddingHorizontal: 12,
-    fontSize: 16,
+    fontSize: TEXT.row.fontSize,
     fontWeight: '600',
   },
   servingInput: { marginTop: 8, fontSize: 14, fontWeight: '500' },
@@ -222,19 +236,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 18,
+    marginTop: 16,
   },
   formButtons: { flexDirection: 'row', gap: 8 },
-  deleteButton: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  deleteLabel: { fontSize: 14, fontWeight: '600' },
+  // The icon has empty room on its left: this puts the can at the card's text edge.
+  deleteButton: { flexDirection: 'row', alignItems: 'center', gap: 4, height: SIZE.small, marginLeft: -2 },
+  deleteLabel: { ...TEXT.link },
   secondary: {
-    height: 40,
+    height: SIZE.small,
+    minWidth: 84,
     paddingHorizontal: 16,
-    borderRadius: 12,
+    borderRadius: RADIUS.field,
     borderWidth: LINE,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryLabel: { fontSize: 15, fontWeight: '600' },
-  primary: { height: 40, paddingHorizontal: 20, borderRadius: 12, justifyContent: 'center' },
-  primaryLabel: { fontSize: 15, fontWeight: '600' },
+  secondaryLabel: { ...TEXT.link },
+  primary: {
+    height: SIZE.small,
+    minWidth: 84,
+    paddingHorizontal: 16,
+    borderRadius: RADIUS.field,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryLabel: { ...TEXT.link },
 });

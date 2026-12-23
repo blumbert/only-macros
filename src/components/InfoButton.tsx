@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
-import { RADIUS, useTheme } from '../theme';
+import { RADIUS, SPACE, useTheme } from '../theme';
 
 /**
  * A small circled question mark that sits beside a heading and opens the
@@ -32,7 +32,7 @@ export function InfoButton({
         accessibilityLabel={label ?? title}
         style={styles.button}
       >
-        <Ionicons name="help-circle-outline" size={20} color={c.muted} />
+        <Ionicons name="help-circle-outline" size={19} color={c.muted} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Close">
@@ -70,14 +70,21 @@ export function HeadingWithInfo({
 }) {
   return (
     <View style={styles.headingRow}>
-      <Text style={headingStyle}>{heading}</Text>
+      <View style={styles.balance} />
+      <Text style={[headingStyle, styles.heading]}>{heading}</Text>
       {info}
     </View>
   );
 }
 
+/** The question mark and the space before it. */
+const INFO_ROOM = 25;
+
 const styles = StyleSheet.create({
-  button: { marginLeft: 6, alignSelf: 'center' },
+  button: { width: INFO_ROOM, alignItems: 'flex-end' },
+  // As wide as the button, on the heading's other side, so the heading itself
+  // stays centered on the page.
+  balance: { width: INFO_ROOM },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.55)',
@@ -97,5 +104,7 @@ const styles = StyleSheet.create({
   done: { fontSize: 16, fontWeight: '600' },
   scroll: { flexGrow: 0 },
   body: { paddingHorizontal: 20, paddingBottom: 20, paddingTop: 6 },
-  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  // The row takes the space above a heading, so the button lines up with the words.
+  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: SPACE.section },
+  heading: { marginTop: 0, marginBottom: 0 },
 });

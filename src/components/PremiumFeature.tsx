@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ComponentType } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { inset, LINE, useTheme } from '../theme';
+import { inset, LINE, NUMBERS, RADIUS, SPACE, TEXT, useTheme } from '../theme';
 import {
   MealPickShot,
   MealShot,
@@ -165,13 +165,12 @@ export function FeatureRow({ feature, onPress, first }: { feature: FeatureKey; o
       accessibilityRole="button"
       accessibilityLabel={`${f.title}. ${f.summary}`}
       accessibilityHint="Shows how it works"
-      style={({ pressed }) => [
-        styles.row,
-        !first && { borderTopWidth: LINE, borderTopColor: c.border },
-        { opacity: pressed ? 0.6 : 1 },
-      ]}
+      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
     >
-      <Ionicons name={f.icon} size={20} color={c.macro.p} />
+      {first ? null : <View style={[styles.separator, { backgroundColor: c.border }]} />}
+      <View style={styles.rowIcon}>
+        <Ionicons name={f.icon} size={20} color={c.macro.p} />
+      </View>
       <View style={styles.rowText}>
         <Text style={[styles.rowTitle, { color: c.text }]}>{f.title}</Text>
         <Text style={[styles.rowSummary, { color: c.muted }]}>{f.summary}</Text>
@@ -232,32 +231,36 @@ export function FeatureDetail({ feature, onBack }: { feature: FeatureKey; onBack
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: SPACE.cardX, paddingVertical: 14 },
+  // Starts where the words do: the card's side, the icon's column, the gap.
+  separator: { position: 'absolute', top: 0, left: SPACE.cardX + 24 + 12, right: SPACE.cardX, height: LINE },
+  // One width for every icon, so they share a center line.
+  rowIcon: { width: 24, alignItems: 'center' },
   rowText: { flex: 1 },
-  rowTitle: { fontSize: 15, fontWeight: '600' },
-  rowSummary: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 2 },
+  rowTitle: TEXT.row,
+  rowSummary: { ...TEXT.hint, marginTop: 2 },
   back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, paddingVertical: 4 },
-  backLabel: { fontSize: 15, fontWeight: '600' },
+  backLabel: TEXT.link,
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, paddingHorizontal: 4 },
   title: { fontSize: 24, fontWeight: '700', letterSpacing: -0.4 },
   lede: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 8, paddingHorizontal: 4 },
-  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 22, paddingHorizontal: 4 },
+  section: { ...TEXT.label, marginTop: SPACE.section, paddingHorizontal: 4 },
   card: {
     marginTop: 8,
-    borderRadius: 20,
-    borderWidth: LINE,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
   step: { flexDirection: 'row', gap: 12 },
   stepGap: { marginTop: 16 },
-  num: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  numLabel: { fontSize: 13, fontWeight: '600' },
+  // Lifted so its center meets the center of the step's title.
+  num: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: -2 },
+  numLabel: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   stepText: { flex: 1 },
-  stepTitle: { fontSize: 15, fontWeight: '600' },
-  stepBody: { fontSize: 13, fontWeight: '500', lineHeight: 19, marginTop: 3 },
+  stepTitle: TEXT.row,
+  stepBody: { ...TEXT.hint, marginTop: 2 },
   note: { flexDirection: 'row', gap: 8 },
   noteGap: { marginTop: 10 },
-  bullet: { fontSize: 13, fontWeight: '600', lineHeight: 19 },
-  noteText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 19 },
+  bullet: TEXT.hint,
+  noteText: { ...TEXT.hint, flex: 1 },
 });

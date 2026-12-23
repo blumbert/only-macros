@@ -2,14 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { lift, LINE, useTheme } from '../theme';
-
-const hairline = LINE;
+import { inset, lift, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 
 /**
- * Targets the other tab is setting instead: `children` grayed out and out of
- * reach, under a card saying which one sets them, with a button to use these
- * instead. Daily Targets and Runner fueling each wrap their targets in one.
+ * Targets the other tab is setting instead: a card saying which one sets them,
+ * with a button to use these instead, in the place of `children` (the numbers
+ * card). It covers that card exactly and keeps its height, so the page never
+ * moves when it comes and goes. The numbers card needs TAKEOVER_HEIGHT.
  */
 export function TargetsTakeover({
   active,
@@ -31,9 +30,9 @@ export function TargetsTakeover({
 }) {
   const { c, isDark } = useTheme();
   return (
-    <View>
+    <View style={styles.place}>
       <View
-        style={active ? styles.grayed : undefined}
+        style={active ? styles.hidden : undefined}
         pointerEvents={active ? 'none' : 'auto'}
         accessibilityElementsHidden={active}
         importantForAccessibility={active ? 'no-hide-descendants' : 'auto'}
@@ -41,10 +40,11 @@ export function TargetsTakeover({
         {children}
       </View>
       {active ? (
-        <View style={styles.wrap} pointerEvents="box-none">
-          <View style={[styles.card, { backgroundColor: c.bg, borderColor: c.border }]}>
+          <View style={[styles.card, inset(c, isDark)]}>
             <Ionicons name={icon} size={22} color={c.text} />
-            <Text style={[styles.title, { color: c.text }]}>{title}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { color: c.text }]}>
+              {title}
+            </Text>
             <Text style={[styles.body, { color: c.muted }]}>{body}</Text>
             {action && onAction ? (
             <Pressable
@@ -53,48 +53,39 @@ export function TargetsTakeover({
               style={({ pressed }) => [
                 styles.button,
                 lift(isDark),
-                { borderColor: c.border, backgroundColor: c.surface, opacity: pressed ? 0.7 : 1 },
+                { opacity: pressed ? 0.7 : 1 },
               ]}
             >
               <Text style={[styles.buttonText, { color: c.text }]}>{action}</Text>
             </Pressable>
             ) : null}
           </View>
-        </View>
       ) : null}
     </View>
   );
 }
 
+/** The least height a numbers card under a takeover has: room for the takeover's own words. */
+export const TAKEOVER_HEIGHT = 160;
+
 const styles = StyleSheet.create({
-  grayed: { opacity: 0.3 },
-  wrap: {
+  place: { marginTop: SPACE.cards },
+  hidden: { opacity: 0 },
+  card: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 12,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: SPACE.cardX,
   },
-  card: {
-    width: '100%',
-    maxWidth: 360,
-    alignItems: 'center',
-    borderRadius: 20,
-    borderWidth: LINE,
-    paddingHorizontal: 18,
-    paddingVertical: 18,
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-  },
-  title: { fontSize: 17, fontWeight: '700', textAlign: 'center', marginTop: 8 },
-  body: { fontSize: 13, fontWeight: '500', lineHeight: 18, textAlign: 'center', marginTop: 6 },
+  title: { fontSize: 17, fontWeight: '700', letterSpacing: -0.2, textAlign: 'center', marginTop: 8 },
+  body: { ...TEXT.hint, textAlign: 'center', marginTop: 4 },
   button: {
     marginTop: 14,
-    borderRadius: 12,
-    borderWidth: hairline,
+    height: SIZE.small,
+    borderRadius: RADIUS.field,
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    justifyContent: 'center',
   },
-  buttonText: { fontSize: 15, fontWeight: '600' },
+  buttonText: TEXT.link,
 });

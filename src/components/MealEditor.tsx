@@ -19,7 +19,21 @@ import {
   type Pickable,
 } from '../meals';
 import { calories, MAX_NAME, type Totals } from '../storage';
-import { formatGrams, formatNumber, inset, LINE, lift, MACROS, NUMBERS, primary, useTheme } from '../theme';
+import {
+  formatGrams,
+  formatNumber,
+  inset,
+  LINE,
+  lift,
+  MACROS,
+  NUMBERS,
+  primary,
+  RADIUS,
+  SIZE,
+  SPACE,
+  TEXT,
+  useTheme,
+} from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { FoodPickerSheet } from './FoodPicker';
 import { ServingsInput } from './ServingsInput';
@@ -161,43 +175,35 @@ export function MealEditor({
 
       <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>{words.items}</Text>
       {rows.length === 0 ? null : (
-        <View style={[styles.items, { borderColor: c.border }]}>
+        <View>
           {rows.map((row, i) => {
             const live = liveItem({ ...row, servings: parseMacroInput(row.amount) }, meals.lookup);
             const amount = live.servings;
             // What that many servings comes to in the food's own words ("¼ cup",
             // "3 large"). A recipe, or a food with no serving size, is counted
-            // in servings by the stepper alone.
-            const serving = recipeIds.has(row.ref)
-              ? 'Recipe'
-              : amount > 0 && servingOf.get(row.ref)
-                ? amountText(amount, servingOf.get(row.ref))
-                : null;
+            // in servings.
+            const serving = amount > 0 ? amountText(amount, servingOf.get(row.ref)) : null;
             return (
               <View
                 key={row.key}
-                style={[styles.item, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }]}
+                style={[styles.item, i === 0 ? styles.itemFirst : { borderTopWidth: LINE, borderTopColor: c.border }]}
               >
                 <View style={styles.itemTop}>
-                  <View style={styles.flex}>
-                    <Text style={[styles.itemName, { color: c.text }]} numberOfLines={1}>
-                      {live.name}
-                    </Text>
-                    {serving ? (
-                      <Text style={[styles.itemServing, { color: c.faint }]} numberOfLines={1}>
-                        {serving}
-                      </Text>
-                    ) : null}
-                  </View>
+                  <Text style={[styles.itemName, { color: c.text }]} numberOfLines={1}>
+                    {live.name}
+                  </Text>
                   <Pressable
                     onPress={() => setRows((prev) => prev.filter((r) => r.key !== row.key))}
                     hitSlop={10}
                     accessibilityRole="button"
                     accessibilityLabel={`Remove ${live.name}`}
+                    style={styles.remove}
                   >
                     <Ionicons name="close-circle" size={20} color={c.faint} />
                   </Pressable>
                 </View>
+                <MacroLine totals={{ c: live.c * amount, p: live.p * amount, f: live.f * amount }} small />
+                {/* The stepper on the left and what it comes to on the right, the same on every row. */}
                 <View style={styles.itemBottom}>
                   <ServingsInput
                     value={row.amount}
@@ -205,11 +211,11 @@ export function MealEditor({
                       setRows((prev) => prev.map((r) => (r.key === row.key ? { ...r, amount: value } : r)))
                     }
                     compact
+                    noUnit
                   />
-                  <MacroLine
-                    totals={{ c: live.c * amount, p: live.p * amount, f: live.f * amount }}
-                    small
-                  />
+                  <Text style={[styles.itemServing, { color: c.muted }]} numberOfLines={1}>
+                    {recipeIds.has(row.ref) ? (serving ? `Recipe · ${serving}` : 'Recipe') : serving}
+                  </Text>
                 </View>
               </View>
             );
@@ -305,56 +311,53 @@ export function MealEditor({
 /** "47.2C 42P 20.8F · 560 kcal", in the macros' colours. */
 export function MacroLine({ totals, small }: { totals: Totals; small?: boolean }) {
   const { c } = useTheme();
-  const size = small ? styles.lineSmall : styles.line;
   return (
     <View style={styles.lineRow}>
       {MACROS.map((m) => (
-        <Text key={m.key} style={[size, { color: c.macro[m.key] }]}>
+        <Text key={m.key} style={[small ? styles.lineSmall : [styles.line, styles.lineMacro], { color: c.macro[m.key] }]}>
           {formatGrams(Math.round(totals[m.key] * 10) / 10)}
           {m.letter}
         </Text>
       ))}
-      <Text style={[size, styles.kcal, { color: c.muted }]}>{formatNumber(calories(totals))} kcal</Text>
+      <Text style={[styles.kcal, !small && styles.kcalEnd, { color: c.muted }]}>
+        {formatNumber(calories(totals))} kcal
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   card: {
-    borderRadius: 20,
+    borderRadius: RADIUS.card,
     borderWidth: LINE,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
-  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
+  eyebrow: { ...TEXT.label },
   sectionLabel: { marginBottom: 8 },
   spaced: { marginTop: 16 },
   input: {
-    height: 46,
-    borderRadius: 12,
+    height: SIZE.field,
+    borderRadius: RADIUS.field,
     borderWidth: LINE,
     paddingHorizontal: 12,
-    fontSize: 16,
+    fontSize: TEXT.row.fontSize,
     fontWeight: '600',
   },
-  items: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
-  item: { paddingVertical: 10 },
-  itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  itemName: { fontSize: 15, fontWeight: '600' },
-  itemServing: { fontSize: 12, fontWeight: '500', marginTop: 1 },
-  itemBottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 8,
-  },
+  // Lines only between the items: the label above and the button below set them off.
+  item: { paddingVertical: 12 },
+  // As near its label as a field is.
+  itemFirst: { paddingTop: 0 },
+  itemTop: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 },
+  itemName: { ...TEXT.row, flex: 1 },
+  // The icon has empty room on its right: this puts its edge at the divider's end.
+  remove: { marginRight: -2 },
+  itemServing: { ...TEXT.hint, flex: 1, textAlign: 'right' },
+  itemBottom: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   addItem: {
-    marginTop: 12,
-    height: 44,
-    borderRadius: 12,
+    marginTop: 4,
+    height: SIZE.field,
+    borderRadius: RADIUS.field,
     borderWidth: LINE,
     borderStyle: 'dashed',
     flexDirection: 'row',
@@ -362,32 +365,46 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  addItemLabel: { fontSize: 15, fontWeight: '600' },
+  addItemLabel: { ...TEXT.link },
   // Inside the card's well: set off by a line, not a box of its own.
-  totals: { marginTop: 14, paddingTop: 12, borderTopWidth: LINE },
+  totals: { marginTop: 16, paddingTop: 14, borderTopWidth: LINE },
   totalRow: { gap: 4 },
-  totalGap: { marginTop: 10 },
+  totalGap: { marginTop: 12 },
   lineRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10 },
-  line: { fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  line: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  // As wide as most amounts, so a recipe's two totals line up in columns.
+  lineMacro: { minWidth: 52 },
   lineSmall: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  kcal: { fontWeight: '600' },
+  // The calories stay the quieter part of a total.
+  kcal: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  kcalEnd: { marginLeft: 'auto' },
   formActions: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 18,
+    marginTop: 16,
   },
   formButtons: { flexDirection: 'row', gap: 8 },
-  deleteButton: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  deleteLabel: { fontSize: 14, fontWeight: '600' },
+  // The icon has empty room on its left: this puts the can at the card's text edge.
+  deleteButton: { flexDirection: 'row', alignItems: 'center', gap: 4, height: SIZE.small, marginLeft: -2 },
+  deleteLabel: { ...TEXT.link },
   secondary: {
-    height: 40,
+    height: SIZE.small,
+    minWidth: 84,
     paddingHorizontal: 16,
-    borderRadius: 12,
+    borderRadius: RADIUS.field,
     borderWidth: LINE,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryLabel: { fontSize: 15, fontWeight: '600' },
-  primary: { height: 40, paddingHorizontal: 20, borderRadius: 12, justifyContent: 'center' },
-  primaryLabel: { fontSize: 15, fontWeight: '600' },
+  secondaryLabel: { ...TEXT.link },
+  primary: {
+    height: SIZE.small,
+    minWidth: 84,
+    paddingHorizontal: 16,
+    borderRadius: RADIUS.field,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryLabel: { ...TEXT.link },
 });

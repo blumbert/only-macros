@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { inset, lift, LINE, page, RADIUS, useTheme } from '../theme';
+import { inset, lift, LINE, page, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 import { CardLook, MealShot, RecipeShot } from './FeatureShots';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -43,8 +43,8 @@ const ON_STAGE = { marginTop: 0, padding: 0, borderWidth: 0, backgroundColor: 't
  * least SHOT_HEIGHT (the tallest, about), centred, so the text under them
  * starts at the same place on every page.
  */
-const SHOT_WIDTH = 250;
-const SHOT_HEIGHT = 150;
+const SHOT_WIDTH = 270;
+const SHOT_HEIGHT = 192;
 const PAGE_PADDING = 20;
 
 function Stage({ width, children }: { width: number; children: ReactNode }) {
@@ -91,12 +91,13 @@ export function whatsNewPages(o: {
           onPress: o.open.premium,
           detail: o.fromPrice ? `Starting at ${o.fromPrice}/month` : undefined,
         });
+  // Two short lines each, so the pages come out the same height.
   return [
     {
       key: 'meals',
       premium: true,
       title: 'Meals & Recipes',
-      body: 'Save your usual meals. Log them in one tap.',
+      body: 'Save your usual meals.\nLog them in one tap.',
       picture: <MealShot style={ON_STAGE} />,
       action: premiumAction('Make a meal'),
     },
@@ -104,7 +105,7 @@ export function whatsNewPages(o: {
       key: 'recipes',
       premium: true,
       title: 'Recipes',
-      body: 'Build a dish from your foods. Macros per serving.',
+      body: 'Build a dish from your foods.\nMacros per serving.',
       picture: <RecipeShot style={ON_STAGE} />,
       action: premiumAction('Make a recipe'),
     },
@@ -332,7 +333,14 @@ function Page({ page, width }: { page: WhatsNewPage; width: number }) {
           <Text style={[styles.actionLabel, { color: c.macro.p }]}>{page.action.label}</Text>
           <Ionicons name="arrow-forward" size={15} color={c.macro.p} />
           {page.action.detail ? (
-            <Text style={[styles.actionDetail, { color: c.faint }]}>{page.action.detail}</Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+              style={[styles.actionDetail, { color: c.muted }]}
+            >
+              {page.action.detail}
+            </Text>
           ) : null}
         </Pressable>
       ) : null}
@@ -359,7 +367,7 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 12,
   },
-  newLabel: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8 },
+  newLabel: { fontSize: 34, fontWeight: '800', lineHeight: 40, letterSpacing: -0.8 },
   close: {
     width: 28,
     height: 28,
@@ -369,18 +377,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pages: { alignItems: 'stretch' },
-  page: { paddingHorizontal: PAGE_PADDING },
   // flexGrow for the web, which wraps each page of a paging scroll in a box of its own.
-  pageCentered: { flexGrow: 1, justifyContent: 'center', paddingBottom: 12 },
+  page: { flexGrow: 1, paddingHorizontal: PAGE_PADDING },
+  pageCentered: { justifyContent: 'center', paddingBottom: 12 },
   premium: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 14 },
   hidden: { opacity: 0 },
   stage: { borderRadius: RADIUS.card, padding: STAGE_PADDING, overflow: 'hidden' },
   // The picture's cards take the display's own look: no frame of their own.
-  shotCard: { borderRadius: 0, borderWidth: 0, padding: 16, backgroundColor: 'transparent', boxShadow: 'none' },
+  shotCard: { borderRadius: 0, borderWidth: 0, padding: SPACE.cardX, backgroundColor: 'transparent', boxShadow: 'none' },
   premiumText: { fontSize: 12, fontWeight: '700', letterSpacing: 0 },
   title: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4, marginTop: 4 },
   body: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 4, minHeight: 21 },
-  list: { marginTop: 10, borderRadius: 18, borderWidth: LINE, overflow: 'hidden' },
+  list: { marginTop: 10, borderRadius: RADIUS.card, overflow: 'hidden' },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -390,12 +398,22 @@ const styles = StyleSheet.create({
   },
   itemIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   itemText: { flex: 1, fontSize: 15, fontWeight: '600', lineHeight: 20 },
-  action: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, marginTop: 12, paddingVertical: 4 },
-  actionLabel: { fontSize: 15, fontWeight: '600' },
-  actionDetail: { fontSize: 14, fontWeight: '500', marginLeft: 6 },
+  // At the foot of the page, so it's as far from the dots on every one.
+  action: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    gap: 5,
+    marginTop: 'auto',
+    paddingTop: 14,
+    paddingBottom: 4,
+  },
+  actionLabel: TEXT.link,
+  actionDetail: { ...TEXT.hint, flexShrink: 1, marginLeft: 6 },
   footer: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 20 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 14 },
   dot: { height: 6, borderRadius: 3 },
-  button: { height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  buttonLabel: { fontSize: 16, fontWeight: '600' },
+  button: { height: SIZE.button, borderRadius: RADIUS.button, alignItems: 'center', justifyContent: 'center' },
+  buttonLabel: TEXT.button,
 });

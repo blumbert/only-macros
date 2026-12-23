@@ -58,7 +58,7 @@ export const MacroField = forwardRef<TextInput, Props>(function MacroField(
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   card: {
-    borderRadius: RADIUS.card - 2,
+    borderRadius: RADIUS.card,
     borderWidth: LINE,
     paddingTop: 14,
     paddingBottom: 12,
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   ring: {
     ...StyleSheet.absoluteFillObject,
     margin: -LINE,
-    borderRadius: RADIUS.card - 2,
+    borderRadius: RADIUS.card,
     borderWidth: 1.5,
   },
   letter: {

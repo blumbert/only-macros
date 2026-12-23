@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { sanitizeMacroInput } from '../macroInput';
-import { LINE, type MacroKey, MACROS, NUMBERS, useTheme } from '../theme';
+import { LINE, type MacroKey, MACROS, NUMBERS, RADIUS, SIZE, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 
 export type MacroDraft = Record<MacroKey, string>;
@@ -70,11 +70,13 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: RADIUS.field,
     paddingHorizontal: 10,
-    height: 46,
+    height: SIZE.field,
   },
-  letter: { fontSize: 12, fontWeight: '600', marginRight: 6 },
+  // The letter and the g are smaller than the number, so centered they'd sit
+  // above its baseline: a nudge down puts all three on one line.
+  letter: { fontSize: 12, fontWeight: '600', marginRight: 6, top: 1.5 },
   input: {
     flex: 1,
     // A web <input> has an intrinsic width and won't shrink in a row without this.
@@ -85,5 +87,5 @@ const styles = StyleSheet.create({
     fontFamily: NUMBERS,
     padding: 0,
   },
-  unit: { fontSize: 12, fontWeight: '600' },
+  unit: { fontSize: 12, fontWeight: '600', marginLeft: 4, top: 1.5 },
 });

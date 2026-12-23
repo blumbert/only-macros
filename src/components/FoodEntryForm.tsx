@@ -8,7 +8,20 @@ import { buzzSuccess } from '../haptics';
 import { parseMacroInput } from '../macroInput';
 import { caloriesDisagree, scale } from '../nutrition/parseLabel';
 import { calories, MAX_NAME, type Totals } from '../storage';
-import { formatGrams, formatNumber, inset, LINE, type MacroKey, NUMBERS, primary, useTheme } from '../theme';
+import {
+  formatGrams,
+  formatNumber,
+  inset,
+  LINE,
+  type MacroKey,
+  NUMBERS,
+  primary,
+  RADIUS,
+  SIZE,
+  SPACE,
+  TEXT,
+  useTheme,
+} from '../theme';
 import { EMPTY_MACRO_DRAFT, MacroInputs, type MacroDraft } from './MacroInputs';
 import { ServingsInput } from './ServingsInput';
 import { DoneTextInput } from './DoneTextInput';
@@ -135,6 +148,7 @@ export function FoodEntryForm({
           hitSlop={12}
           accessibilityRole="button"
           accessibilityLabel="Previous day"
+          style={styles.dayArrow}
         >
           <Ionicons name="chevron-back" size={20} color={c.text} />
         </Pressable>
@@ -148,6 +162,7 @@ export function FoodEntryForm({
           hitSlop={12}
           accessibilityRole="button"
           accessibilityLabel="Next day"
+          style={styles.dayArrow}
         >
           <Ionicons name="chevron-forward" size={20} color={daysBack === 0 ? c.faint : c.text} />
         </Pressable>
@@ -196,12 +211,17 @@ export function FoodEntryForm({
         <View style={[styles.divider, { backgroundColor: c.border }]} />
 
         <View style={styles.totalRow}>
-          <Text style={[styles.totalMacros, { color: c.text }]}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            style={[styles.totalMacros, { color: c.text }]}
+          >
             <Text style={{ color: c.macro.c }}>{formatGrams(total.c)}C</Text>{'  '}
             <Text style={{ color: c.macro.p }}>{formatGrams(total.p)}P</Text>{'  '}
             <Text style={{ color: c.macro.f }}>{formatGrams(total.f)}F</Text>
           </Text>
-          <Text style={[styles.totalKcal, { color: c.text }]}>
+          <Text numberOfLines={1} style={[styles.totalKcal, { color: c.muted }]}>
             {formatNumber(calories(total))}
             <Text style={[styles.unit, { color: c.faint }]}> kcal</Text>
           </Text>
@@ -268,15 +288,15 @@ function listMissing(keys: MacroKey[]): string {
 /** Shared by the pages built on this form, so their own cards match it. */
 export const entryStyles = StyleSheet.create({
   card: {
-    marginTop: 14,
-    borderRadius: 20,
+    marginTop: SPACE.cards,
+    borderRadius: RADIUS.card,
     borderWidth: LINE,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
-  hint: { fontSize: 12, fontWeight: '500', lineHeight: 17, marginTop: 8 },
+  hint: { ...TEXT.hint, marginTop: 8 },
   hintTop: { marginTop: 0, marginBottom: 12 },
-  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
+  eyebrow: { ...TEXT.label },
 });
 
 const styles = StyleSheet.create({
@@ -285,25 +305,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: 20,
+    borderRadius: RADIUS.card,
     borderWidth: LINE,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
+  // The chevron has room of its own inside its icon: this puts its edge in
+  // line with what's in the cards below.
+  dayArrow: { marginHorizontal: -5 },
   dayLabelWrap: { alignItems: 'center' },
-  dayLabel: { fontSize: 16, fontWeight: '600', marginTop: 2 },
+  dayLabel: { fontSize: 16, fontWeight: '600', lineHeight: 20, marginTop: 2 },
   sectionLabel: { marginBottom: 8 },
   spaced: { marginTop: 16 },
-  added: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, paddingHorizontal: 4 },
-  addedText: { fontSize: 13, fontWeight: '600', flex: 1 },
-  divider: { height: StyleSheet.hairlineWidth, marginTop: 16, marginBottom: 12 },
-  totalRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  totalMacros: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  totalKcal: { fontSize: 22, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  added: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACE.cards, paddingHorizontal: 4 },
+  addedText: { ...TEXT.label, flex: 1 },
+  divider: { height: LINE, marginTop: 16, marginBottom: 12 },
+  totalRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
+  totalMacros: {
+    flexShrink: 1,
+    fontSize: 21,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    fontFamily: NUMBERS,
+  },
+  totalKcal: { fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   unit: { fontSize: 12, fontWeight: '600' },
   nameInput: {
-    height: 46,
-    borderRadius: 12,
+    height: SIZE.field,
+    borderRadius: RADIUS.field,
     borderWidth: LINE,
     paddingHorizontal: 12,
     fontSize: 16,
@@ -315,15 +344,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 12,
   },
-  switchLabel: { fontSize: 15, fontWeight: '600' },
+  switchLabel: { ...TEXT.row },
   addButton: {
-    marginTop: 16,
-    height: 54,
-    borderRadius: 16,
+    marginTop: SPACE.cards,
+    height: SIZE.button,
+    borderRadius: RADIUS.button,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  addLabel: { fontSize: 17, fontWeight: '600' },
+  addLabel: { ...TEXT.button },
 });

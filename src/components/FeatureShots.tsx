@@ -16,7 +16,7 @@ import {
 } from '../premium/mealsExample';
 import { calories } from '../storage';
 import { asDayGoal, autoTargets, type BodyProfile } from '../targets/model';
-import { formatGrams, formatNumber, inset, LINE, MACROS, NUMBERS, useTheme } from '../theme';
+import { formatGrams, formatNumber, inset, LINE, MACROS, NUMBERS, RADIUS, SPACE, useTheme } from '../theme';
 import { BASIS } from './AiSearchSheet';
 import { weeklyText } from './TargetsProfileForm';
 
@@ -27,15 +27,18 @@ import { weeklyText } from './TargetsProfileForm';
  * layout and copy; when a screen changes, its picture here should too.
  */
 
-/** The frame every picture sits in: a bit of the app's background. */
+/**
+ * The one flat card every picture is. The thin edge shows it on the feature
+ * pages, where it sits on a card of the same colour.
+ */
 export function Shot({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { c } = useTheme();
+  const { c, isDark } = useTheme();
   return (
     <View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.frame, { backgroundColor: c.bg, borderColor: c.border }, style]}
+      style={[styles.frame, inset(c, isDark), styles.edge, { borderColor: c.border }, style]}
     >
       {children}
     </View>
@@ -45,11 +48,10 @@ export function Shot({ children, style }: { children: ReactNode; style?: StylePr
 /** How a picture's cards are sized where they're shown; the What's New popup fills it in. */
 export const CardLook = createContext<StyleProp<ViewStyle>>(null);
 
-/** A section, pressed into the page like the real home screen's. */
+/** A section of a picture. The Shot around it is the card, so it draws no box of its own. */
 function Card({ children }: { children: ReactNode }) {
-  const { c, isDark } = useTheme();
   const look = useContext(CardLook);
-  return <View style={[styles.card, inset(c, isDark), look]}>{children}</View>;
+  return <View style={look}>{children}</View>;
 }
 
 /** Buttons are flat now: nothing extra for the pictures. */
@@ -638,7 +640,7 @@ export function RunnerOutsideShot({ style }: { style?: StyleProp<ViewStyle> }) {
 function Macros({ totals }: { totals: { c: number; p: number; f: number } }) {
   const { c } = useTheme();
   return (
-    <Text style={[styles.tiny, styles.bold]}>
+    <Text style={styles.macros}>
       {MACROS.map((m, i) => (
         <Text key={m.key} style={{ color: c.macro[m.key] }}>
           {i > 0 ? '  ' : ''}
@@ -666,7 +668,7 @@ function ItemLine({
   // Like a menu: the food on the left, how much lined up on the right, a hairline between rows.
   return (
     <View style={[styles.itemLine, !first && { borderTopWidth: LINE, borderTopColor: c.border }]}>
-      <View style={styles.between}>
+      <View style={[styles.between, styles.baseline]}>
         <Text numberOfLines={1} style={[styles.itemTitle, styles.flex, { color: c.text }]}>
           {name}
         </Text>
@@ -683,16 +685,21 @@ function ItemLine({
 function TotalLine({ label, totals }: { label: string; totals: { c: number; p: number; f: number } }) {
   const { c } = useTheme();
   return (
-    <View style={[styles.between, styles.totalLine, { borderTopColor: c.border }]}>
+    <View style={[styles.between, styles.baseline, styles.totalLine, { borderTopColor: c.border }]}>
       <Text style={[styles.eyebrow, { color: c.muted }]}>{label}</Text>
-      <Text style={[styles.small, styles.bold, { color: c.text }]}>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        style={[styles.macros, styles.shrink, { color: c.text }]}
+      >
         {MACROS.map((m) => (
           <Text key={m.key} style={{ color: c.macro[m.key] }}>
             {formatGrams(totals[m.key])}
             {m.letter}{'  '}
           </Text>
         ))}
-        <Text style={{ color: c.faint, fontWeight: '600' }}>{formatNumber(calories(totals))} kcal</Text>
+        <Text style={{ color: c.muted, fontWeight: '500' }}>{formatNumber(calories(totals))} kcal</Text>
       </Text>
     </View>
   );
@@ -708,8 +715,12 @@ export function MealShot({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <Shot style={style}>
       <Card>
-        <Text style={[styles.dishTitle, { color: c.text }]}>{meal.name}</Text>
-        <View style={styles.gapTop}>
+        <Text numberOfLines={1} style={[styles.dishTitle, { color: c.text }]}>
+          {meal.name}
+        </Text>
+        {/* Laid out just like the recipe, so the two are the same height in What's New. */}
+        <Text style={[styles.eyebrow, styles.gapTop, { color: c.muted }]}>In This Meal</Text>
+        <View style={styles.itemsTop}>
           {meal.items.map((raw, i) => {
             const item = liveItem(raw, EXAMPLE_LOOKUP);
             return (
@@ -735,9 +746,11 @@ export function RecipeShot({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <Shot style={style}>
       <Card>
-        <View style={styles.between}>
-          <Text style={[styles.dishTitle, styles.flex, { color: c.text }]}>{recipe.name}</Text>
-          <Text style={[styles.tiny, { color: c.muted }]}>{makesText(recipe.makes)}</Text>
+        <View style={[styles.between, styles.baseline]}>
+          <Text numberOfLines={1} style={[styles.dishTitle, styles.flex, { color: c.text }]}>
+            {recipe.name}
+          </Text>
+          <Text style={[styles.itemAmount, { color: c.muted }]}>{makesText(recipe.makes)}</Text>
         </View>
         <Text style={[styles.eyebrow, styles.gapTop, { color: c.muted }]}>Ingredients</Text>
         <View style={styles.itemsTop}>
@@ -804,20 +817,22 @@ export function MealPickShot() {
   const meal = EXAMPLE_MEAL_PICKABLE;
   return (
     <Shot>
-      <Text style={[styles.eyebrow, styles.shotSection, { color: c.muted }]}>Meals</Text>
+      <Text style={[styles.eyebrow, styles.pickLabel, { color: c.muted }]}>Meals</Text>
       <Card>
-        <View style={styles.between}>
-          <Text style={[styles.itemName, { color: c.text }]}>{meal.name}</Text>
+        <View style={[styles.between, styles.baseline]}>
+          <Text numberOfLines={1} style={[styles.itemName, { color: c.text }]}>
+            {meal.name}
+          </Text>
           <Text style={[styles.tiny, { color: c.muted }]}>{formatNumber(calories(meal))} kcal</Text>
         </View>
-        <Text style={[styles.small, styles.bold, { marginTop: 2 }]}>
+        <Text numberOfLines={1} style={[styles.macros, { marginTop: 2 }]}>
           {MACROS.map((m) => (
             <Text key={m.key} style={{ color: c.macro[m.key] }}>
               {formatGrams(meal[m.key])}
               {m.letter}{'  '}
             </Text>
           ))}
-          <Text style={{ color: c.faint, fontWeight: '500' }}>{meal.note}</Text>
+          <Text style={[styles.tiny, { color: c.muted }]}>{meal.note}</Text>
         </Text>
       </Card>
       <View style={[styles.add, { backgroundColor: c.accent }]}>
@@ -831,9 +846,12 @@ const hairline = LINE;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  shrink: { flexShrink: 1 },
+  baseline: { alignItems: 'baseline' },
   splitBar: { flexDirection: 'row', height: 4, borderRadius: 2, overflow: 'hidden', marginTop: 8 },
   healthHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   shotSection: { marginBottom: 4, paddingHorizontal: 2 },
+  pickLabel: { marginBottom: 6 },
   noTop: { marginTop: 0 },
   goalRow: { marginBottom: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 5 },
@@ -846,21 +864,24 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   gridLabel: { fontSize: 10.5, fontWeight: '700' },
-  frame: { marginTop: 10, borderRadius: 14, borderWidth: hairline, padding: 8 },
+  frame: { marginTop: 10, borderRadius: RADIUS.card, padding: SPACE.cardX },
+  edge: { borderWidth: hairline },
   card: { borderRadius: 12, borderWidth: hairline, padding: 10 },
   small: { fontSize: 11, fontWeight: '500', lineHeight: 15 },
-  tiny: { fontSize: 10, fontWeight: '500' },
-  eyebrow: { fontSize: 10, fontWeight: '600', letterSpacing: 0 },
+  tiny: { fontSize: 11, fontWeight: '500' },
+  // Macros and calories on one line, set like the real rows.
+  macros: { fontSize: 12, fontWeight: '600', lineHeight: 16, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  eyebrow: { fontSize: 11, fontWeight: '600', letterSpacing: 0 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   gapTop: { marginTop: 8 },
 
-  searchRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  searchRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   input: { flex: 1, borderRadius: 9, borderWidth: hairline, paddingHorizontal: 8, paddingVertical: 7 },
   inputText: { fontSize: 11, fontWeight: '500', lineHeight: 15 },
   go: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
 
   basis: { fontSize: 11, fontWeight: '700', marginBottom: 2 },
-  source: { fontSize: 10, fontWeight: '600', textDecorationLine: 'underline', marginTop: 3 },
+  source: { fontSize: 11, fontWeight: '600', textDecorationLine: 'underline', marginTop: 3 },
 
   name: { flex: 1, fontSize: 12, fontWeight: '700' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -875,7 +896,7 @@ const styles = StyleSheet.create({
   stepValue: { fontSize: 12, fontWeight: '700', minWidth: 10, textAlign: 'center' },
   boxes: { flexDirection: 'row', gap: 6, marginTop: 8 },
   box: { flex: 1, borderRadius: 8, borderWidth: hairline, paddingHorizontal: 7, paddingVertical: 5 },
-  boxLetter: { fontSize: 9, fontWeight: '700' },
+  boxLetter: { fontSize: 10, fontWeight: '700' },
   boxValue: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   switch: { width: 26, height: 16, borderRadius: 8, padding: 2, alignItems: 'flex-end' },
   knob: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#FFFFFF' },
@@ -884,17 +905,17 @@ const styles = StyleSheet.create({
 
   fieldRow: { flexDirection: 'row', gap: 8 },
   field: { flex: 1 },
-  fieldLabel: { fontSize: 9, fontWeight: '600', marginBottom: 3 },
+  fieldLabel: { fontSize: 11, fontWeight: '600', marginBottom: 3 },
   fieldBox: { borderRadius: 8, borderWidth: hairline, paddingHorizontal: 8, paddingVertical: 6 },
-  fieldValue: { fontSize: 12, fontWeight: '600' },
+  fieldValue: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   segments: { flexDirection: 'row', gap: 4, marginTop: 4 },
   segment: { flex: 1, borderRadius: 8, borderWidth: hairline, paddingVertical: 6, alignItems: 'center' },
   segmentLabel: { fontSize: 11, fontWeight: '700' },
 
   weekTitle: { fontSize: 12, fontWeight: '700', textAlign: 'center', marginBottom: 6 },
   weekRow: { flexDirection: 'row', alignItems: 'center', marginTop: 3 },
-  weekLabel: { width: 52 },
-  dayHead: { flex: 1, textAlign: 'center', fontSize: 9, fontWeight: '700' },
+  weekLabel: { width: 58 },
+  dayHead: { flex: 1, textAlign: 'center', fontSize: 10, fontWeight: '700' },
   chipCell: { flex: 1, alignItems: 'center' },
   chip: { width: 18, height: 18, borderRadius: 5, borderWidth: hairline, alignItems: 'center', justifyContent: 'center' },
   healthRow: {
@@ -908,8 +929,8 @@ const styles = StyleSheet.create({
 
   tableRow: { flexDirection: 'row', alignItems: 'center' },
   tableBody: { marginTop: 6 },
-  tableLabel: { width: 78 },
-  tableHead: { flex: 1, fontSize: 9, fontWeight: '700', textAlign: 'right' },
+  tableLabel: { width: 82 },
+  tableHead: { flex: 1, fontSize: 10, fontWeight: '700', textAlign: 'right' },
   tableValue: { flex: 1, fontSize: 12, fontWeight: '700', textAlign: 'right', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   kcalCol: { flex: 1.4 },
 
@@ -923,17 +944,17 @@ const styles = StyleSheet.create({
   manualBox: { flex: 1, marginHorizontal: 2, borderRadius: 6, borderWidth: hairline, paddingVertical: 4, alignItems: 'center' },
   cols: { flexDirection: 'row', gap: 4, marginTop: 4 },
   col: { flex: 1, alignItems: 'center' },
-  colHead: { fontSize: 9, fontWeight: '700' },
+  colHead: { fontSize: 10, fontWeight: '700' },
   bigValue: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, marginVertical: 1 },
 
   itemLine: { paddingVertical: 6 },
-  itemAmount: { fontSize: 11, fontWeight: '500' },
+  itemAmount: { fontSize: 12, fontWeight: '500', lineHeight: 17 },
   itemsTop: { marginTop: 3 },
   itemName: { flex: 1, fontSize: 12, fontWeight: '700' },
-  // Stacked over its macros, so no flex: in a column it would collapse to nothing.
-  itemTitle: { fontSize: 12, fontWeight: '500', marginBottom: 1 },
+  itemTitle: { fontSize: 13, fontWeight: '600', lineHeight: 17 },
   // A meal's or recipe's own name: a size up from what's in it, so it reads as the heading.
-  dishTitle: { fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+  dishTitle: { fontSize: 17, fontWeight: '700', lineHeight: 22, letterSpacing: -0.3 },
   listLine: { paddingVertical: 5 },
-  totalLine: { marginTop: 7, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth },
+  // Follows straight on from the last row, so every line has the same room.
+  totalLine: { paddingTop: 8, borderTopWidth: hairline },
 });

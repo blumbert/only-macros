@@ -73,8 +73,32 @@ export const NUMBERS = Platform.select({
   default: undefined,
 });
 
-/** Corner sizes: page cards, buttons and fields, and small things inside them. */
-export const RADIUS = { card: 22, button: 16, field: 14, small: 10 };
+/** Corner sizes: page cards, main buttons, fields and rows, and small things inside them. */
+export const RADIUS = { card: 22, button: 16, field: 12, small: 10 };
+
+/** Heights: a page's main button, fields and paired buttons, and small ones. */
+export const SIZE = { button: 52, field: 46, small: 40 };
+
+/** Room: between cards, inside a card (sides, then top and bottom), and above a new section. */
+export const SPACE = { cards: 12, cardX: 16, cardY: 16, section: 22 };
+
+/** The app's words, one style per job, so every page sets them alike. */
+export const TEXT = StyleSheet.create({
+  /** A section's big centered heading on the targets pages. */
+  heading: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3, textAlign: 'center' },
+  /** The quiet label over a card, or over a part of one. Muted. */
+  label: { fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  /** A row's own name, and what's typed in a field. */
+  row: { fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  /** A small line under a row or field. Muted. */
+  hint: { fontSize: 13, fontWeight: '500', lineHeight: 18 },
+  /** The last line of a page: disclaimers, sources. Faint. */
+  fine: { fontSize: 11, fontWeight: '500', lineHeight: 15 },
+  /** A main button's words. */
+  button: { fontSize: 16, fontWeight: '600' },
+  /** A plain text button: Edit, Cancel, "instead" links. */
+  link: { fontSize: 15, fontWeight: '600' },
+});
 
 /** The page itself: one flat colour, no effects. */
 export function page(c: Palette, _isDark?: boolean): ViewStyle {

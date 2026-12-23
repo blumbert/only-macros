@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { FoodsStore } from '../foods';
 import type { MealKind, MealsStore, Pickable } from '../meals';
-import { inset, LINE, useTheme } from '../theme';
+import { inset, LINE, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 import { MealShot, RecipeShot } from './FeatureShots';
 import { MealEditor } from './MealEditor';
 import { PremiumOffer } from './PremiumOffer';
@@ -101,7 +101,7 @@ export function MealsSheet({ visible, onClose, locked, foods, meals, onChanged, 
                   key={item.id}
                   style={[
                     styles.row,
-                    i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+                    i > 0 && { borderTopWidth: LINE, borderTopColor: c.border },
                   ]}
                 >
                   <Pressable
@@ -111,7 +111,7 @@ export function MealsSheet({ visible, onClose, locked, foods, meals, onChanged, 
                     style={({ pressed }) => [styles.rowMain, { opacity: pressed ? 0.6 : 1 }]}
                   >
                     <FoodRow food={item} />
-                    <Ionicons name="chevron-forward" size={16} color={c.faint} />
+                    <Ionicons name="chevron-forward" size={16} color={c.faint} style={styles.chevron} />
                   </Pressable>
                 </View>
               ))}
@@ -135,12 +135,12 @@ function LockedMeals({ visible, onChanged }: { visible: boolean; onChanged: () =
       <Text style={[styles.lockedHeadline, { color: c.text }]}>Your usual meals,{'\n'}in one tap.</Text>
 
       <Text style={[styles.lockedSection, { color: c.muted }]}>A Meal</Text>
-      <MealShot />
+      <MealShot style={styles.lockedShot} />
       <Text style={[styles.lockedSection, { color: c.muted }]}>A Recipe in It</Text>
-      <RecipeShot />
+      <RecipeShot style={styles.lockedShot} />
 
       <View style={styles.alsoRow}>
-        <Ionicons name="star-outline" size={15} color={c.muted} />
+        <Ionicons name="star-outline" size={15} color={c.muted} style={styles.alsoIcon} />
         <Text style={[styles.alsoText, { color: c.muted }]}>
           Plus Smart Search, Daily Targets and Runner fueling.
         </Text>
@@ -153,26 +153,32 @@ function LockedMeals({ visible, onChanged }: { visible: boolean; onChanged: () =
 
 const styles = StyleSheet.create({
   addButton: {
-    height: 50,
-    marginTop: 14,
-    borderRadius: 16,
+    height: SIZE.button,
+    marginTop: SPACE.cards,
+    borderRadius: RADIUS.button,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  addLabel: { fontSize: 16, fontWeight: '600' },
+  addLabel: { ...TEXT.button },
   list: {
-    marginTop: 14,
-    borderRadius: 20,
+    marginTop: SPACE.cards,
+    borderRadius: RADIUS.card,
     borderWidth: LINE,
-    paddingHorizontal: 16,
+    paddingHorizontal: SPACE.cardX,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
-  lockedEyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 4, paddingHorizontal: 4 },
+  // The icon has empty room on its right: this puts its tip at the divider's end.
+  chevron: { marginRight: -4 },
+  lockedEyebrow: { ...TEXT.label, marginTop: 4, paddingHorizontal: 4 },
   lockedHeadline: { fontSize: 24, fontWeight: '700', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
-  lockedSection: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 18, paddingHorizontal: 4 },
-  alsoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 18, paddingHorizontal: 4 },
-  alsoText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 18 },
+  lockedSection: { ...TEXT.label, marginTop: SPACE.section, paddingHorizontal: 4 },
+  // Flat, like every other card on a page.
+  lockedShot: { borderWidth: 0 },
+  alsoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: SPACE.section, paddingHorizontal: 4 },
+  // Level with the middle of the first line of text.
+  alsoIcon: { marginTop: 1 },
+  alsoText: { ...TEXT.hint, flex: 1 },
 });

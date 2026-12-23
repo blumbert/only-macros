@@ -3,7 +3,7 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import type { HealthEnergy } from '../targets/model';
 import { TARGET_RULES } from '../targets/rules';
-import { formatNumber, inset, LINE, useTheme } from '../theme';
+import { formatNumber, inset, RADIUS, SPACE, TEXT, useTheme } from '../theme';
 
 /**
  * The switch for using Apple Health's calories burned, with what it's found:
@@ -51,7 +51,7 @@ export function HealthEnergyCard({
       <View style={styles.row}>
         <View style={styles.text}>
           <Text style={[styles.title, { color: c.text }]}>{title}</Text>
-          <Text style={[styles.hint, { color: c.faint }]}>{hint}</Text>
+          <Text style={[styles.hint, { color: c.muted }]}>{hint}</Text>
         </View>
         <Switch value={on} onValueChange={onChange} disabled={busy} accessibilityLabel={title} />
       </View>
@@ -63,17 +63,16 @@ export function HealthEnergyCard({
 
 const styles = StyleSheet.create({
   card: {
-    marginTop: 14,
-    borderRadius: 20,
-    borderWidth: LINE,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    marginTop: SPACE.cards,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  eyebrow: TEXT.label,
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   text: { flex: 1 },
-  title: { fontSize: 15, fontWeight: '600' },
-  hint: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 3 },
-  status: { fontSize: 12, fontWeight: '600', lineHeight: 17, marginTop: 10 },
+  title: TEXT.row,
+  hint: { ...TEXT.hint, marginTop: 2 },
+  status: { ...TEXT.hint, marginTop: 10 },
 });

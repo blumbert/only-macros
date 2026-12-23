@@ -6,13 +6,14 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Food, FoodDraft } from '../foods';
 import type { Pickable } from '../meals';
-import { inset, LINE, lift, useTheme } from '../theme';
+import { inset, LINE, lift, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 import { FoodForm, FoodRow } from './SavedFoodForm';
 import { ServingsInput } from './ServingsInput';
 import { KeyboardScrollView } from './KeyboardDone';
@@ -20,6 +21,9 @@ import { DoneTextInput } from './DoneTextInput';
 
 /** Search shows once the list is long enough to need it. */
 const SEARCH_FROM = 8;
+
+/** Phones narrower than this leave off the word "servings", so the food's name can be read. */
+const UNIT_FROM = 360;
 
 /**
  * The small saved-food line under the main screen's macro fields. Empty, it's
@@ -40,6 +44,7 @@ export function SavedFoodBar({
   onClear: () => void;
 }) {
   const { c, isDark } = useTheme();
+  const { width } = useWindowDimensions();
 
   if (!picked) {
     return (
@@ -61,6 +66,7 @@ export function SavedFoodBar({
     <View style={styles.pickedRow}>
       <Pressable
         onPress={onOpen}
+        hitSlop={{ top: 6, bottom: 6 }}
         accessibilityRole="button"
         accessibilityLabel={`${picked.name}. Pick a different saved food`}
         style={({ pressed }) => [
@@ -75,14 +81,14 @@ export function SavedFoodBar({
         </Text>
         <Pressable
           onPress={onClear}
-          hitSlop={10}
+          hitSlop={12}
           accessibilityRole="button"
           accessibilityLabel="Clear saved food"
         >
           <Ionicons name="close-circle" size={17} color={c.faint} />
         </Pressable>
       </Pressable>
-      <ServingsInput value={servings} onChange={onServingsChange} compact />
+      <ServingsInput value={servings} onChange={onServingsChange} compact noUnit={width < UNIT_FROM} />
     </View>
   );
 }
@@ -93,7 +99,7 @@ type Section = { key: string; heading: string; items: Pickable[]; newLabel: stri
  * Picking a saved food, recipe or meal, each in its own section, A to Z. With
  * `onNewFood`, a food that isn't saved yet can be made here too: it's saved
  * to the foods, then picked. `onNewRecipe` and `onNewMeal` add the same small
- * link under their sections.
+ * link beside their sections' labels, or in place of a list that's empty.
  */
 export function FoodPickerSheet({
   visible,
@@ -194,7 +200,6 @@ export function FoodPickerSheet({
               />
             ) : (
               <>
-
                 {count >= SEARCH_FROM ? (
                   <View style={[styles.search, { backgroundColor: c.surface, borderColor: c.border }]}>
                     <Ionicons name="search" size={16} color={c.faint} />
@@ -213,14 +218,27 @@ export function FoodPickerSheet({
                 ) : null}
 
                 {sections.length === 0 ? (
-                  <Text style={[styles.empty, { color: c.faint }]}>
+                  <Text style={[styles.empty, { color: c.muted }]}>
                     {count === 0 ? 'No saved foods yet.' : 'Nothing matches.'}
                   </Text>
                 ) : (
-                  sections.map((section) => (
-                    <View key={section.key} style={styles.section}>
-                      {headed ? (
-                        <Text style={[styles.heading, { color: c.muted }]}>{section.heading}</Text>
+                  sections.map((section, index) => (
+                    <View key={section.key} style={index > 0 && styles.nextSection}>
+                      {headed || section.onNew ? (
+                        <View style={styles.sectionHead}>
+                          <Text style={[TEXT.label, { color: c.muted }]}>{section.heading}</Text>
+                          {section.onNew && !searching && section.items.length > 0 ? (
+                            <Pressable
+                              onPress={section.onNew}
+                              hitSlop={10}
+                              accessibilityRole="button"
+                              style={({ pressed }) => [styles.newLink, { opacity: pressed ? 0.6 : 1 }]}
+                            >
+                              <Ionicons name="add" size={16} color={c.text} />
+                              <Text style={[styles.newLinkLabel, { color: c.text }]}>{section.newLabel}</Text>
+                            </Pressable>
+                          ) : null}
+                        </View>
                       ) : null}
                       {section.items.length > 0 ? (
                         <View style={[styles.list, inset(c, isDark)]}>
@@ -232,7 +250,7 @@ export function FoodPickerSheet({
                               accessibilityLabel={`Pick ${food.name}`}
                               style={({ pressed }) => [
                                 styles.row,
-                                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+                                i > 0 && { borderTopWidth: LINE, borderTopColor: c.border },
                                 { opacity: pressed ? 0.6 : 1 },
                               ]}
                             >
@@ -240,16 +258,19 @@ export function FoodPickerSheet({
                             </Pressable>
                           ))}
                         </View>
-                      ) : null}
-                      {section.onNew && !searching ? (
+                      ) : section.onNew ? (
+                        // Nothing saved yet: the link fills the list's place.
                         <Pressable
                           onPress={section.onNew}
-                          hitSlop={8}
                           accessibilityRole="button"
-                          style={({ pressed }) => [styles.newLink, { opacity: pressed ? 0.6 : 1 }]}
+                          style={({ pressed }) => [
+                            styles.newRow,
+                            inset(c, isDark),
+                            { opacity: pressed ? 0.6 : 1 },
+                          ]}
                         >
-                          <Ionicons name="add" size={16} color={c.muted} />
-                          <Text style={[styles.newLinkLabel, { color: c.muted }]}>{section.newLabel}</Text>
+                          <Ionicons name="add" size={18} color={c.text} />
+                          <Text style={[TEXT.row, { color: c.text }]}>{section.newLabel}</Text>
                         </Pressable>
                       ) : null}
                     </View>
@@ -280,8 +301,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 34,
-    borderRadius: 12,
+    // The compact stepper's height and corners, beside it.
+    height: 30,
+    borderRadius: RADIUS.small,
     borderWidth: LINE,
     paddingHorizontal: 10,
   },
@@ -293,7 +315,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: LINE,
   },
   sheetTitle: { fontSize: 18, fontWeight: '700' },
   done: { fontSize: 16, fontWeight: '600' },
@@ -303,18 +325,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    height: 44,
-    borderRadius: 14,
+    height: SIZE.field,
+    borderRadius: RADIUS.field,
     borderWidth: LINE,
     paddingHorizontal: 12,
-    marginBottom: 14,
+    marginBottom: SPACE.section,
   },
   searchInput: { flex: 1, fontSize: 16, fontWeight: '500', padding: 0 },
-  empty: { marginTop: 8, fontSize: 14, fontWeight: '500', lineHeight: 20, paddingHorizontal: 4 },
-  section: { marginBottom: 14 },
-  heading: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginBottom: 8, paddingHorizontal: 4 },
-  list: { borderRadius: 20, borderWidth: LINE, paddingHorizontal: 16 },
-  newLink: { flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 4 },
-  newLinkLabel: { fontSize: 14, fontWeight: '600' },
+  empty: { ...TEXT.hint, paddingHorizontal: 4 },
+  nextSection: { marginTop: SPACE.section },
+  // As tall as the link, so the lists stay put when a search hides it.
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 20,
+    marginBottom: 8,
+    paddingHorizontal: 4,
+  },
+  newLink: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  newLinkLabel: { ...TEXT.link, lineHeight: 20 },
+  list: { borderRadius: RADIUS.card, paddingHorizontal: SPACE.cardX },
+  newRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: SIZE.button,
+    borderRadius: RADIUS.button,
+    paddingHorizontal: SPACE.cardX,
+  },
   row: { paddingVertical: 12 },
 });

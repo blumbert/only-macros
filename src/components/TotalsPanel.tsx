@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { calories, type Totals } from '../storage';
 import { MacroRing } from './MacroRing';
-import { formatGrams, formatNumber, inset, LINE, MACROS, NUMBERS, RADIUS, useTheme } from '../theme';
+import { GramValue } from './TargetsNumbers';
+import { formatGrams, formatNumber, inset, LINE, MACROS, NUMBERS, RADIUS, SPACE, useTheme } from '../theme';
 
 type Props = {
   totals: Totals;
@@ -19,7 +20,12 @@ function progress(eaten: number, target: number): number {
 
 export function TotalsPanel({ totals, dayLabel, goal }: Props) {
   const { c, isDark } = useTheme();
+  const { width } = useWindowDimensions();
   const kcal = calories(totals);
+  // On a very narrow phone the rings shrink to fit three across.
+  const ring = Math.min(RING, Math.floor((width - AROUND_ROW) / 3) - 6);
+  // A decimal makes a number longer, so all three sit a size down together.
+  const valueSize = MACROS.some((m) => formatGrams(totals[m.key]).includes('.')) ? 24 : 30;
 
   const shares = MACROS.map((m) => ({
     key: m.key,
@@ -31,7 +37,7 @@ export function TotalsPanel({ totals, dayLabel, goal }: Props) {
     <View style={[styles.card, inset(c, isDark)]}>
       <View style={styles.header}>
         <Text style={[styles.eyebrow, { color: c.muted }]}>Daily Totals</Text>
-        <Text style={[styles.day, { color: c.faint }]}>{dayLabel}</Text>
+        <Text style={[styles.day, { color: c.muted }]}>{dayLabel}</Text>
       </View>
 
       <View style={styles.row}>
@@ -43,7 +49,7 @@ export function TotalsPanel({ totals, dayLabel, goal }: Props) {
               <View key={m.key} style={styles.col}>
                 <MacroRing
                   progress={progress(totals[m.key], goal[m.key])}
-                  size={RING}
+                  size={ring}
                   thickness={7}
                   color={c.macro[m.key]}
                   track={c.track}
@@ -52,7 +58,7 @@ export function TotalsPanel({ totals, dayLabel, goal }: Props) {
                   <Text
                     numberOfLines={1}
                     adjustsFontSizeToFit
-                    style={[styles.ringValue, { color: c.text }]}
+                    style={[styles.ringValue, { color: c.text, maxWidth: ring - 22 }]}
                   >
                     {grams}
                   </Text>
@@ -62,14 +68,12 @@ export function TotalsPanel({ totals, dayLabel, goal }: Props) {
             );
           }
           return (
-          <View key={m.key} style={styles.col}>
-            <Text style={[styles.macroLetter, { color: c.macro[m.key] }]}>{m.letter}</Text>
-            {/* A decimal makes the number longer, so it sits a size down. */}
-            <Text style={[styles.macroValue, grams.includes('.') && styles.macroValueLong, { color: c.text }]}>
-              {grams}
-              <Text style={[styles.macroUnit, { color: c.faint }]}> g</Text>
-            </Text>
-          </View>
+            <View key={m.key} style={styles.col}>
+              <Text style={[styles.macroLetter, { color: c.macro[m.key] }]}>{m.letter}</Text>
+              <View style={styles.macroValue}>
+                <GramValue value={grams} size={valueSize} />
+              </View>
+            </View>
           );
         })}
       </View>
@@ -86,11 +90,11 @@ export function TotalsPanel({ totals, dayLabel, goal }: Props) {
         </View>
       )}
 
-      <View style={[styles.calorieRow, goal && styles.calorieRowNear, { borderTopColor: c.border }]}>
+      <View style={[styles.calorieRow, goal && [styles.calorieLine, { borderTopColor: c.border }]]}>
         <Text style={[styles.calorieLabel, { color: c.muted }]}>Calories</Text>
         <Text style={[styles.calorieValue, { color: c.text }]}>
           {formatNumber(kcal)}
-          <Text style={[styles.calorieUnit, { color: c.faint }]}>
+          <Text style={[styles.calorieUnit, { color: goal ? c.muted : c.faint }]}>
             {goal ? ` / ${formatNumber(goal.kcal)}` : ' kcal'}
           </Text>
         </Text>
@@ -99,15 +103,17 @@ export function TotalsPanel({ totals, dayLabel, goal }: Props) {
   );
 }
 
-/** The rings' width: three fit across the card on the smallest phones. */
+/** The rings' width wherever three fit across the card. */
 const RING = 92;
+/** What the screen's width loses before the rings: the page's sides and the card's. */
+const AROUND_ROW = 2 * 16 + 2 * SPACE.cardX;
 
 const styles = StyleSheet.create({
   card: {
     borderRadius: RADIUS.card,
     borderWidth: LINE,
-    paddingHorizontal: 20,
-    paddingTop: 18,
+    paddingHorizontal: SPACE.cardX,
+    paddingTop: SPACE.cardY,
     paddingBottom: 4,
   },
   header: {
@@ -129,40 +135,19 @@ const styles = StyleSheet.create({
   macroLetter: {
     fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 0.6,
     marginBottom: 8,
   },
-  macroValue: {
-    fontSize: 30,
-    // One height for both sizes, so the bars under them line up.
-    lineHeight: 36,
-    fontWeight: '600',
-    letterSpacing: -0.4,
-    fontVariant: ['tabular-nums'],
-    fontFamily: NUMBERS,
-  },
-  macroValueLong: { fontSize: 24 },
-  ringLetter: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
+  // One height for both sizes, so the bar under them stays put.
+  macroValue: { height: 36, justifyContent: 'center' },
+  ringLetter: { fontSize: 12, fontWeight: '700' },
   ringValue: {
     fontSize: 21,
     fontWeight: '600',
     letterSpacing: -0.3,
     fontVariant: ['tabular-nums'],
     fontFamily: NUMBERS,
-    maxWidth: RING - 22,
   },
   ringTarget: { fontSize: 11, fontWeight: '500', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  macroUnit: { fontSize: 15, fontWeight: '500', letterSpacing: 0 },
-  progress: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 4,
-    paddingHorizontal: 6,
-  },
-  track: { alignSelf: 'stretch', height: 6, borderRadius: 3, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 3 },
-  target: { fontSize: 12, fontWeight: '500', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   bar: {
     height: 6,
     borderRadius: 3,
@@ -171,16 +156,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   share: { borderRadius: 3 },
-  // Macros lead; the calories sit under them, smaller.
+  // Macros lead; the calories sit under them, smaller. The share bar sets
+  // them apart by itself; under the rings a line does.
   calorieRow: {
-    marginTop: 18,
+    marginTop: 4,
     paddingVertical: 14,
-    borderTopWidth: LINE,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
   },
-  calorieRowNear: { marginTop: 4 },
+  calorieLine: { borderTopWidth: LINE },
   calorieLabel: { fontSize: 15, fontWeight: '500' },
   calorieValue: {
     fontSize: 20,

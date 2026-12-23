@@ -5,7 +5,7 @@ import type { Sex } from '../fueling/model';
 import type { Units } from '../fueling/profile';
 import type { BodyProfile } from '../targets/model';
 import { TARGET_RULES, type ActivityLevel, type TargetGoal } from '../targets/rules';
-import { inset, LINE, NUMBERS, useTheme } from '../theme';
+import { inset, LINE, NUMBERS, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { Segmented } from './Segmented';
 
@@ -180,7 +180,7 @@ export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSa
 
   return (
     <View style={[styles.card, inset(c, isDark)]}>
-      <Section label="Units" color={c.muted} />
+      <Section first label="Units" color={c.muted} />
       <Segmented
         accessibilityLabel="Units"
         value={units}
@@ -210,18 +210,16 @@ export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSa
       </View>
       <View style={styles.fieldRow}>
         {units === 'imperial' ? (
-          <>
+          // Feet and inches share one half, so body fat sits under weight.
+          <View style={styles.fieldPair}>
             {field(feet, setFeet, 'Height', 'ft', '5', 'Height, feet')}
             {field(inches, setInches, ' ', 'in', '10', 'Height, inches')}
-          </>
+          </View>
         ) : (
           field(cm, setCm, 'Height', 'cm', '178')
         )}
         {field(bodyFat, setBodyFat, 'Body fat', '%', 'optional')}
       </View>
-      <Text style={[styles.hint, { color: c.faint }]}>
-        Body fat is optional.
-      </Text>
 
       <Section label="A Typical Day" color={c.muted} />
       <Segmented
@@ -259,7 +257,7 @@ export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSa
         </View>
       ) : null}
       {sex === 'female' && pregnant ? (
-        <Text style={[styles.hint, { color: c.faint }]}>
+        <Text style={[styles.hint, { color: c.muted }]}>
           Maintenance only. Check with your doctor.
         </Text>
       ) : null}
@@ -282,34 +280,35 @@ export function TargetsProfileForm({ initial, prefill, units: initialUnits, onSa
   );
 }
 
-function Section({ label, color }: { label: string; color: string }) {
-  return <Text style={[styles.section, { color }]}>{label}</Text>;
+function Section({ label, color, first }: { label: string; color: string; first?: boolean }) {
+  return <Text style={[styles.section, first && styles.sectionFirst, { color }]}>{label}</Text>;
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 20,
+    borderRadius: RADIUS.card,
     borderWidth: LINE,
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 16,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
-  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 18, marginBottom: 8 },
-  fieldRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  section: { ...TEXT.label, marginTop: SPACE.section, marginBottom: 8 },
+  sectionFirst: { marginTop: 0 },
+  fieldRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  fieldPair: { flex: 1, flexDirection: 'row', gap: 8 },
   fieldWrap: { flex: 1 },
-  fieldLabel: { fontSize: 11, fontWeight: '600', marginBottom: 4 },
+  fieldLabel: { ...TEXT.label, marginBottom: 6 },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: RADIUS.field,
     borderWidth: LINE,
     paddingHorizontal: 10,
-    height: 42,
+    height: SIZE.field,
   },
   // minWidth 0 lets the box shrink to its share of the row on the web too.
   fieldInput: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, padding: 0 },
   suffix: { fontSize: 12, fontWeight: '600', marginLeft: 4 },
-  hint: { fontSize: 11, fontWeight: '500', marginTop: 8, lineHeight: 15 },
+  hint: { ...TEXT.hint, marginTop: 8 },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -317,10 +316,24 @@ const styles = StyleSheet.create({
     gap: 12,
     marginTop: 16,
   },
-  switchLabel: { flex: 1, fontSize: 14, fontWeight: '500' },
-  error: { fontSize: 13, fontWeight: '600', marginTop: 14 },
-  save: { marginTop: 18, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  saveLabel: { fontSize: 16, fontWeight: '600' },
-  cancel: { alignSelf: 'center', marginTop: 12 },
-  cancelLabel: { fontSize: 14, fontWeight: '600' },
+  switchLabel: { ...TEXT.row, flex: 1 },
+  error: { ...TEXT.label, marginTop: 14 },
+  save: {
+    marginTop: SPACE.section,
+    height: SIZE.button,
+    borderRadius: RADIUS.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveLabel: { ...TEXT.button },
+  // Its tap area runs a little into the card's bottom padding, so the word sits evenly.
+  cancel: {
+    alignSelf: 'center',
+    height: SIZE.small,
+    paddingHorizontal: 20,
+    justifyContent: 'center',
+    marginTop: 8,
+    marginBottom: -8,
+  },
+  cancelLabel: { ...TEXT.link },
 });

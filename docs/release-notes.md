@@ -41,6 +41,21 @@ The AI search server (`server/ai-search`) deploys separately with
 
 ---
 
+## 1.0.13
+
+Build 45. Nine new screenshots on a gradient of the app's colours, in this order: logging,
+Meals, Daily Targets, scan (without the old camera hint), Smart Search, Recipes,
+Saved foods, calendar, Runner fueling. Everything below had already gone out
+over the air to 1.0.11 and 1.0.12.
+
+```
+• Runner fueling: your Weekly Plan now starts from what you ran last week.
+• Runner fueling sets your targets once you've run 3 times in 7 days, or filled in this week's plan.
+• Small fixes.
+```
+
+---
+
 ## 1.0.12
 
 Build 44, submitted for review on 2026-12-19. Nine screenshots, in this order:

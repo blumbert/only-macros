@@ -8,7 +8,7 @@ import { parseServingsName, servingsName } from '../foods';
 import { parseMacroInput, sanitizeMacroInput } from '../macroInput';
 import { scale } from '../nutrition/parseLabel';
 import type { Entry, Totals } from '../storage';
-import { formatGrams, inset, LINE, type MacroKey, MACROS, NUMBERS, RADIUS, useTheme } from '../theme';
+import { formatGrams, inset, LINE, type MacroKey, MACROS, NUMBERS, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { ServingsInput } from './ServingsInput';
 
@@ -101,7 +101,7 @@ export function RecentEntries({ entries, onSave, onDelete }: Props) {
       <Text style={[styles.eyebrow, { color: c.muted }]}>Recent Entries</Text>
 
       {sorted.length === 0 ? (
-        <Text style={[styles.empty, { color: c.faint }]}>Nothing logged yet today</Text>
+        <Text style={[styles.empty, { color: c.muted }]}>Nothing logged yet today</Text>
       ) : (
         <View style={styles.list}>
           {sorted.map((entry, i) => (
@@ -135,24 +135,26 @@ export function RecentEntries({ entries, onSave, onDelete }: Props) {
                         />
                       </View>
                     ))}
-                    <Pressable
-                      onPress={() => saveEdit(entry.id)}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel="Save entry"
-                      style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
-                    >
-                      <Ionicons name="checkmark-circle" size={24} color={c.macro.p} />
-                    </Pressable>
-                    <Pressable
-                      onPress={cancelEdit}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel="Cancel editing"
-                      style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
-                    >
-                      <Ionicons name="close-circle" size={24} color={c.faint} />
-                    </Pressable>
+                    <View style={[styles.actions, styles.editActions]}>
+                      <Pressable
+                        onPress={() => saveEdit(entry.id)}
+                        hitSlop={2}
+                        accessibilityRole="button"
+                        accessibilityLabel="Save entry"
+                        style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
+                      >
+                        <Ionicons name="checkmark-circle" size={24} color={c.accent} />
+                      </Pressable>
+                      <Pressable
+                        onPress={cancelEdit}
+                        hitSlop={2}
+                        accessibilityRole="button"
+                        accessibilityLabel="Cancel editing"
+                        style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
+                      >
+                        <Ionicons name="close-circle" size={24} color={c.muted} />
+                      </Pressable>
+                    </View>
                   </View>
                   {serving ? (
                     <View style={styles.servingRow}>
@@ -166,38 +168,39 @@ export function RecentEntries({ entries, onSave, onDelete }: Props) {
               ) : (
                 <>
                   <View style={styles.rowText}>
-                    <View style={styles.rowMain}>
-                      <Text style={[styles.time, { color: c.faint }]}>{formatTime(entry.at)}</Text>
-                      <View style={styles.chips}>
-                        <Text style={[styles.chip, { color: c.macro.c }]}>{formatGrams(entry.c)}C</Text>
-                        <Text style={[styles.chip, { color: c.macro.p }]}>{formatGrams(entry.p)}P</Text>
-                        <Text style={[styles.chip, { color: c.macro.f }]}>{formatGrams(entry.f)}F</Text>
-                      </View>
+                    <View style={styles.chips}>
+                      <Text style={[styles.chip, styles.column, { color: c.macro.c }]}>{formatGrams(entry.c)}C</Text>
+                      <Text style={[styles.chip, styles.column, { color: c.macro.p }]}>{formatGrams(entry.p)}P</Text>
+                      <Text style={[styles.chip, { color: c.macro.f }]}>{formatGrams(entry.f)}F</Text>
                     </View>
-                    {entry.name ? (
-                      <Text style={[styles.name, { color: c.muted }]} numberOfLines={1}>
-                        {entry.name}
-                      </Text>
-                    ) : null}
+                    {/* The time leads its own line, named or not, so every row is the same height. */}
+                    <View style={styles.detail}>
+                      <Text style={[styles.time, { color: c.muted }]}>{formatTime(entry.at)}</Text>
+                      {entry.name ? (
+                        <Text style={[styles.name, { color: c.muted }]} numberOfLines={1}>
+                          {entry.name}
+                        </Text>
+                      ) : null}
+                    </View>
                   </View>
                   <View style={styles.actions}>
                     <Pressable
                       onPress={() => startEdit(entry)}
-                      hitSlop={8}
+                      hitSlop={2}
                       accessibilityRole="button"
                       accessibilityLabel={`Edit ${rowLabel(entry)}`}
                       style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
                     >
-                      <Ionicons name="pencil-outline" size={17} color={c.faint} />
+                      <Ionicons name="pencil-outline" size={18} color={c.muted} />
                     </Pressable>
                     <Pressable
                       onPress={() => confirmDelete(entry)}
-                      hitSlop={8}
+                      hitSlop={2}
                       accessibilityRole="button"
                       accessibilityLabel={`Delete ${rowLabel(entry)}`}
                       style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
                     >
-                      <Ionicons name="trash-outline" size={17} color={c.faint} />
+                      <Ionicons name="trash-outline" size={18} color={c.muted} />
                     </Pressable>
                   </View>
                 </>
@@ -214,49 +217,55 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: RADIUS.card,
     borderWidth: LINE,
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 6,
+    paddingHorizontal: SPACE.cardX,
+    paddingTop: SPACE.cardY,
+    // The last row brings the rest of the room under it.
+    paddingBottom: SPACE.cardY - 12,
   },
   eyebrow: { fontSize: 15, fontWeight: '600', letterSpacing: -0.2 },
   empty: {
-    marginTop: 12,
-    marginBottom: 14,
+    marginTop: 10,
+    marginBottom: 12,
     fontSize: 15,
     fontWeight: '500',
   },
-  list: { marginTop: 10 },
+  list: { marginTop: 4 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 14,
+    gap: 8,
+    paddingVertical: 12,
   },
-  rowText: { flexShrink: 1 },
-  rowMain: { flexDirection: 'row', alignItems: 'baseline', gap: 12, flexShrink: 1 },
-  name: { fontSize: 14, fontWeight: '500', marginTop: 3 },
-  time: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  chips: { flexDirection: 'row', gap: 10 },
-  chip: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  actions: { flexDirection: 'row', gap: 8 },
-  iconButton: { padding: 4 },
+  rowText: { flex: 1, gap: 2 },
+  chips: { flexDirection: 'row', gap: 8 },
+  chip: { fontSize: 16, fontWeight: '600', lineHeight: 20, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  /** Wide enough for "125.5C", so protein and fat line up down the list too. */
+  column: { minWidth: 52 },
+  detail: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  time: { ...TEXT.hint, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  name: { ...TEXT.hint, flexShrink: 1 },
+  // Pulled right by the room around the last icon, so the icon itself ends on the row's edge.
+  actions: { flexDirection: 'row', gap: 4, marginRight: -11 },
+  editActions: { marginRight: -8 },
+  iconButton: { width: 36, height: SIZE.small, alignItems: 'center', justifyContent: 'center' },
   editor: { flex: 1, gap: 10 },
   servingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  servingName: { flex: 1, fontSize: 13, fontWeight: '600' },
+  servingName: { ...TEXT.label, flex: 1 },
   editRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   editField: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: RADIUS.field,
     borderWidth: LINE,
-    paddingHorizontal: 8,
-    height: 40,
+    paddingLeft: 8,
+    paddingRight: 4,
+    height: SIZE.small,
   },
   editLetter: { fontSize: 11, fontWeight: '600', marginRight: 4 },
-  editInput: { flex: 1, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, padding: 0 },
+  editInput: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS, padding: 0 },
 });

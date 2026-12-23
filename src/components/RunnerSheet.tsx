@@ -36,7 +36,7 @@ import {
 } from '../fueling/training';
 import { calories, sumDay, type Log } from '../storage';
 import type { HealthEnergy } from '../targets/model';
-import { formatNumber, inset, LINE, lift, NUMBERS, useTheme } from '../theme';
+import { formatNumber, inset, LINE, lift, NUMBERS, useTheme, RADIUS, SIZE, SPACE, TEXT } from '../theme';
 import { DayNav } from './DayNav';
 import { DoneTextInput } from './DoneTextInput';
 import { Dropdown, range as optionRange } from './Dropdown';
@@ -46,7 +46,7 @@ import { HeadingWithInfo, InfoButton } from './InfoButton';
 import { TargetsNumbers } from './TargetsNumbers';
 import { HowItWorks, TrainingWeekEditor } from './TrainingWeekEditor';
 import { SheetScroll } from './Sheet';
-import { TargetsTakeover } from './TargetsTakeover';
+import { TAKEOVER_HEIGHT, TargetsTakeover } from './TargetsTakeover';
 
 type Props = {
   /** Whether it's the page showing. */
@@ -363,7 +363,7 @@ export function RunnerPage({
                     <View style={[styles.card, styles.switchCard, inset(c, isDark)]}>
                       <View style={styles.switchText}>
                         <Text style={[styles.switchLabel, { color: c.text }]}>Show on the main screen</Text>
-                        <Text style={[styles.switchHint, { color: c.faint }]}>Under the day’s totals.</Text>
+                        <Text style={[styles.switchHint, { color: c.muted }]}>Under the day’s totals.</Text>
                       </View>
                       <Switch
                         value={mainSwitch.on}
@@ -434,6 +434,7 @@ export function RunnerPage({
 
                   <Pressable
                     onPress={() => setShowSources((s) => !s)}
+                    hitSlop={8}
                     accessibilityRole="button"
                     style={styles.sourcesToggle}
                   >
@@ -565,9 +566,9 @@ function DayTargetsCard({
         {header}
         <Text style={[styles.sectionTitle, { color: c.text }]}>{cardHeading(offset, 'Targets')}</Text>
         <View style={[styles.card, inset(c, isDark)]}>
-        <Text style={[styles.empty, styles.emptyFirst, { color: c.faint }]}>
-          {past ? 'No training that week.' : 'Add this week’s training below.'}
-        </Text>
+          <Text style={[styles.empty, { color: c.muted }]}>
+            {past ? 'No training that week.' : 'Add this week’s training below.'}
+          </Text>
         </View>
       </>
     );
@@ -670,7 +671,7 @@ function DayTargetsCard({
       {header}
       {/* The day picked above, in two cards: its training, then (under the
           Targets heading) its targets. */}
-      <Text style={[styles.sectionTitle, styles.underNav, { color: c.text }]}>{cardHeading(offset, 'Training')}</Text>
+      <Text style={[styles.sectionTitle, { color: c.text }]}>{cardHeading(offset, 'Training')}</Text>
       <View style={[styles.card, styles.raisedCard, inset(c, isDark)]}>
 
       {/* The day's training, side by side: the run, and cross-training. Each
@@ -693,7 +694,7 @@ function DayTargetsCard({
                 muted={!distancePicked}
                 width={40}
               />
-              <Text style={[styles.unit, { color: c.faint }]}>.</Text>
+              <Text style={[styles.unit, { color: c.muted }]}>.</Text>
               <Dropdown
                 key={`tenth-${day}`}
                 label="Tenths"
@@ -704,12 +705,12 @@ function DayTargetsCard({
                 width={32}
               />
             </View>
-            <Text numberOfLines={1} style={[styles.unit, { color: c.faint }]}>{unit}</Text>
+            <Text numberOfLines={1} style={[styles.unit, { color: c.muted }]}>{unit}</Text>
           </View>
           {kmRevert ? (
             <Pressable
               onPress={() => onSetKm(day, null)}
-              hitSlop={8}
+              hitSlop={USE_PLAN_SLOP}
               accessibilityRole="button"
               style={styles.useHealth}
             >
@@ -745,7 +746,7 @@ function DayTargetsCard({
                   { color: c.text, backgroundColor: c.surface, borderColor: c.border },
                 ]}
               />
-              <Text numberOfLines={1} style={[styles.unit, { color: c.faint }]}>min</Text>
+              <Text numberOfLines={1} style={[styles.unit, { color: c.muted }]}>min</Text>
             </View>
             <View style={narrow ? styles.fieldStacked : styles.fieldInline}>
               <Dropdown
@@ -758,13 +759,13 @@ function DayTargetsCard({
                 muted={xtFromPlan}
                 width={34}
               />
-              <Text numberOfLines={1} style={[styles.unit, { color: c.faint }]}>rpe</Text>
+              <Text numberOfLines={1} style={[styles.unit, { color: c.muted }]}>rpe</Text>
             </View>
           </View>
           {xtRevert ? (
             <Pressable
               onPress={() => onSetXt(day, null)}
-              hitSlop={8}
+              hitSlop={USE_PLAN_SLOP}
               accessibilityRole="button"
               style={styles.useHealth}
             >
@@ -778,6 +779,29 @@ function DayTargetsCard({
       {/* While Daily Targets sets the targets instead, as the runner chose,
           these are grayed out under a card saying so. The training above
           stays in reach. */}
+      <HeadingWithInfo
+        heading={cardHeading(offset, 'Targets')}
+        headingStyle={[styles.sectionTitle, { color: c.text }]}
+        info={
+          <InfoButton title="How It’s Worked Out">
+            {why.map((line) => (
+              <Text key={line} style={[styles.why, { color: c.muted }]}>
+                {line}
+              </Text>
+            ))}
+            {warnings.length ? (
+              <View style={styles.warnings}>
+                {warnings.map((w) => (
+                  <View key={w} style={styles.warningRow}>
+                    <Ionicons name="information-circle-outline" size={16} color={c.macro.c} />
+                    <Text style={[styles.warningText, { color: c.muted }]}>{w}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </InfoButton>
+        }
+      />
       <TargetsTakeover
         active={dailySets || problem !== null || thisWeekIdle}
         {...(problem
@@ -803,30 +827,7 @@ function DayTargetsCard({
                 body: 'Fewer than 3 runs in the last 7 days.',
               })}
       >
-      <HeadingWithInfo
-        heading={cardHeading(offset, 'Targets')}
-        headingStyle={[styles.sectionTitle, { color: c.text }]}
-        info={
-          <InfoButton title="How It’s Worked Out">
-            {why.map((line) => (
-              <Text key={line} style={[styles.why, { color: c.muted }]}>
-                {line}
-              </Text>
-            ))}
-            {warnings.length ? (
-              <View style={styles.warnings}>
-                {warnings.map((w) => (
-                  <View key={w} style={styles.warningRow}>
-                    <Ionicons name="information-circle-outline" size={16} color={c.macro.c} />
-                    <Text style={[styles.warningText, { color: c.muted }]}>{w}</Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-          </InfoButton>
-        }
-      />
-      <View style={[styles.card, inset(c, isDark)]}>
+      <View style={[styles.card, styles.numbersCard, inset(c, isDark)]}>
       <TargetsNumbers target={targetOf} eaten={offset < 0 || (offset === 0 && !onMain) ? eaten : null} />
 
       {t.blocks.length && profile.goal === 'lose' ? (
@@ -847,6 +848,9 @@ function DayTargetsCard({
     </>
   );
 }
+
+/** Room to tap a "Use Plan" link: mostly below it, clear of the boxes above. */
+const USE_PLAN_SLOP = { top: 5, bottom: 18, left: 20, right: 20 };
 
 /** Highest cross-training the minutes wheel offers before it stretches. */
 const XT_MAX_MIN = 300;
@@ -883,10 +887,8 @@ function LastWeek({
       {logged ? (
         <>
           <View style={styles.eaRow}>
-            <Text style={[styles.kcal, { color: c.text }]}>
-              {logged.ea}
-              <Text style={[styles.unit, { color: c.faint }]}> kcal / kg fat-free mass</Text>
-            </Text>
+            <Text style={[styles.kcal, { color: c.text }]}>{logged.ea}</Text>
+            <Text style={[styles.unit, styles.flex, { color: c.muted }]}>kcal / kg fat-free mass</Text>
             <Text style={[styles.eaStatus, { color: status === 'Adequate' ? c.macro.p : c.macro.c }]}>
               {status}
             </Text>
@@ -902,7 +904,10 @@ function LastWeek({
           ) : null}
         </>
       ) : (
-        <Text style={[styles.empty, { color: c.faint }]}>—</Text>
+        // Set like the number, so the card keeps its height once there is one.
+        <View style={styles.eaRow}>
+          <Text style={[styles.kcal, { color: c.faint }]}>—</Text>
+        </View>
       )}
     </View>
   );
@@ -983,8 +988,8 @@ function HealthCard({
               accessibilityRole="button"
               style={({ pressed }) => [
                 styles.healthSecondary,
-                { backgroundColor: c.surface, borderColor: c.border, opacity: busy ? 0.4 : pressed ? 0.6 : 1 },
                 lift(isDark),
+                { opacity: busy ? 0.4 : pressed ? 0.6 : 1 },
               ]}
             >
               <Text style={[styles.healthSecondaryLabel, { color: c.text }]}>
@@ -1057,32 +1062,32 @@ function Signs() {
 }
 
 const styles = StyleSheet.create({
-  // The first heading sits right under the sheet's header bar.
-  underNav: { marginTop: 20 },
   switchCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   switchText: { flex: 1 },
-  switchLabel: { fontSize: 15, fontWeight: '600' },
-  switchHint: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 3 },
-  sectionTitle: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3, marginTop: 18, marginBottom: 2, textAlign: 'center' },
+  switchLabel: TEXT.row,
+  switchHint: { ...TEXT.hint, marginTop: 2 },
+  sectionTitle: { ...TEXT.heading, marginTop: SPACE.section },
   flex: { flex: 1 },
-  intro: { fontSize: 14, fontWeight: '500', lineHeight: 20, marginBottom: 14, paddingHorizontal: 4 },
+  intro: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginBottom: 14, paddingHorizontal: 4 },
   card: {
-    marginTop: 14,
-    borderRadius: 20,
-    borderWidth: LINE,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    marginTop: SPACE.cards,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
-  // The day selector, over the training and targets cards.
-  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
-  emptyFirst: { marginTop: 0 },
-  empty: { marginTop: 10, fontSize: 14, fontWeight: '500', lineHeight: 19 },
-  kcal: { fontSize: 30, fontWeight: '600', marginTop: 8, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  // The takeover card goes exactly over it, and has the space above it.
+  numbersCard: { marginTop: 0, minHeight: TAKEOVER_HEIGHT, justifyContent: 'center' },
+  // A card's own quiet label.
+  eyebrow: TEXT.label,
+  // A lone line in a card, centered like the heading over it.
+  empty: { fontSize: 15, fontWeight: '500', lineHeight: 20, textAlign: 'center' },
+  kcal: { fontSize: 30, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   unit: { fontSize: 13, fontWeight: '600' },
-  // Sits in the gap under the run's boxes, so it doesn't push the card down.
-  useHealth: { position: 'absolute', top: '100%', marginTop: 4, alignSelf: 'center' },
-  useHealthLabel: { fontSize: 12, fontWeight: '600' },
-  why: { fontSize: 12, fontWeight: '500', lineHeight: 17, marginTop: 6 },
+  // Sits in the room kept under the boxes (training's marginBottom), so it
+  // doesn't push the card down as it comes and goes.
+  useHealth: { position: 'absolute', top: '100%', marginTop: 6, alignSelf: 'center' },
+  useHealthLabel: { fontSize: 13, fontWeight: '600', lineHeight: 16 },
+  why: { ...TEXT.hint, marginTop: 6 },
   // Plain inside the targets well, set off by a line above.
   notice: {
     marginTop: 14,
@@ -1090,12 +1095,12 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     gap: 6,
   },
-  noticeTitle: { fontSize: 13, fontWeight: '600' },
-  noticeText: { fontSize: 12, fontWeight: '500', lineHeight: 17 },
+  noticeTitle: TEXT.label,
+  noticeText: TEXT.hint,
   // Above what follows, so an open dropdown floats over the numbers below.
   // Over the cards below it, for the dropdowns.
   raisedCard: { zIndex: 20 },
-  training: { flexDirection: 'row', marginTop: 2, marginBottom: 10, zIndex: 10 },
+  training: { flexDirection: 'row', marginBottom: 20, zIndex: 10 },
   fieldInline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
   fieldStacked: { alignItems: 'center', gap: 2 },
   crossRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 8 },
@@ -1103,7 +1108,7 @@ const styles = StyleSheet.create({
   minutesBox: {
     width: 40,
     height: 34,
-    borderRadius: 10,
+    borderRadius: RADIUS.small,
     borderWidth: LINE,
     padding: 0,
     textAlign: 'center',
@@ -1113,41 +1118,40 @@ const styles = StyleSheet.create({
     fontFamily: NUMBERS,
   },
   // The run needs less room than cross-training's two wider boxes.
-  trainingLabel: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
+  trainingLabel: TEXT.label,
   trainingDivider: { width: LINE, marginHorizontal: 8 },
   warnings: { marginTop: 10, gap: 8 },
   warningRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
   eaWarning: { marginTop: 8 },
-  warningText: { flex: 1, fontSize: 12, fontWeight: '500', lineHeight: 17 },
-  eaRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  warningText: { ...TEXT.hint, flex: 1 },
+  eaRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4 },
   eaStatus: { fontSize: 13, fontWeight: '600' },
   healthHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  healthStatus: { fontSize: 15, fontWeight: '600', marginTop: 8 },
+  healthStatus: { ...TEXT.row, marginTop: 6 },
   healthSynced: { marginLeft: 'auto', fontSize: 11, fontWeight: '600' },
   healthActions: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
-  healthPrimary: { height: 42, paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center' },
-  healthPrimaryLabel: { fontSize: 15, fontWeight: '600' },
+  healthPrimary: { height: SIZE.small, paddingHorizontal: 16, borderRadius: RADIUS.field, justifyContent: 'center' },
+  healthPrimaryLabel: TEXT.link,
   healthSecondary: {
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: LINE,
+    height: SIZE.small,
+    paddingHorizontal: 16,
+    borderRadius: RADIUS.field,
     justifyContent: 'center',
   },
-  healthSecondaryLabel: { fontSize: 14, fontWeight: '600' },
+  healthSecondaryLabel: TEXT.link,
   healthStop: { paddingVertical: 8 },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  summaryText: { fontSize: 14, fontWeight: '600', marginTop: 6 },
+  summaryText: { ...TEXT.row, marginTop: 4 },
   sourcesToggle: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'center',
     gap: 4,
-    marginTop: 20,
+    marginTop: SPACE.section,
     padding: 6,
   },
   sourcesToggleText: { fontSize: 13, fontWeight: '600' },
   sources: { marginTop: 6, gap: 8 },
-  source: { fontSize: 11, fontWeight: '500', lineHeight: 15 },
-  disclaimer: { fontSize: 11, fontWeight: '500', textAlign: 'center', marginTop: 18 },
+  source: TEXT.fine,
+  disclaimer: { ...TEXT.fine, textAlign: 'center', marginTop: 18 },
 });

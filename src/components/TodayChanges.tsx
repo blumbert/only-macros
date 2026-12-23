@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Food } from '../foods';
 import { parseMacroInput } from '../macroInput';
 import { amountText, liveItem, type MealItem, type TodayRow } from '../meals';
-import { inset, useTheme } from '../theme';
+import { inset, LINE, RADIUS, SPACE, TEXT, useTheme } from '../theme';
 import { MacroLine } from './MealEditor';
 import { ServingsInput } from './ServingsInput';
 
@@ -50,14 +50,14 @@ export function TodayItems({
             key={row.key}
             style={[
               styles.item,
-              i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+              i > 0 && { borderTopWidth: LINE, borderTopColor: c.border },
               amount <= 0 && styles.off,
             ]}
           >
             <View style={styles.text}>
               <Text style={[styles.name, { color: c.text }]} numberOfLines={1}>
                 {live.name}
-                {serving ? <Text style={[styles.serving, { color: c.faint }]}> {serving}</Text> : null}
+                {serving ? <Text style={[styles.serving, { color: c.muted }]}> {serving}</Text> : null}
               </Text>
               <MacroLine totals={{ c: live.c * amount, p: live.p * amount, f: live.f * amount }} small />
             </View>
@@ -70,10 +70,17 @@ export function TodayItems({
 }
 
 const styles = StyleSheet.create({
-  items: { marginTop: 12, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10 },
+  items: {
+    marginTop: SPACE.cards,
+    borderRadius: RADIUS.card,
+    borderWidth: LINE,
+    paddingHorizontal: SPACE.cardX,
+    // With the rows' own 10, the first and last sit as far in as the sides.
+    paddingVertical: SPACE.cardY - 10,
+  },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
   off: { opacity: 0.45 },
   text: { flex: 1, gap: 2 },
-  name: { fontSize: 15, fontWeight: '600' },
-  serving: { fontSize: 13, fontWeight: '500' },
+  name: { ...TEXT.row },
+  serving: { fontSize: TEXT.hint.fontSize, fontWeight: TEXT.hint.fontWeight },
 });

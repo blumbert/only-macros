@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Fragment, useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { inset, LINE, useTheme } from '../theme';
+import { inset, lift, LINE, RADIUS, SPACE, TEXT, useTheme } from '../theme';
 
 export type MenuItem = {
   key: string;
@@ -88,7 +88,16 @@ export function AppMenu({
         ]}
       >
         {/* One flat card, like the pages' sections: no frame around the groups. */}
-        <View style={[styles.inner, inset(c, isDark)]}>
+        <View
+          style={[
+            styles.inner,
+            inset(c, isDark),
+            // A shadow can't show on a black page, so in dark mode the menu is a
+            // step lighter than the cards behind it, with a thin edge that keeps
+            // the black Premium strip from cutting it in two.
+            isDark && [lift(isDark), { borderWidth: LINE, borderColor: c.border }],
+          ]}
+        >
         {groups.map((group, g) => (
           <Fragment key={group.items[0].key}>
             {group.title ? (
@@ -100,7 +109,7 @@ export function AppMenu({
                 {group.title}
               </Text>
             ) : null}
-            <View style={[styles.well, g === groups.length - 1 && styles.wellLast, !group.title && styles.wellUntitled]}>
+            <View style={[g === groups.length - 1 && styles.wellLast, !group.title && styles.wellUntitled]}>
               {group.items.map((item, i) => (
                 <Pressable
                   key={item.key}
@@ -135,35 +144,28 @@ const styles = StyleSheet.create({
   card: {
     position: 'absolute',
     minWidth: 230,
-    borderRadius: 16,
+    borderRadius: RADIUS.card,
     shadowColor: '#000',
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 12 },
     elevation: 8,
   },
   inner: {
-    borderRadius: 16,
+    borderRadius: RADIUS.card,
     overflow: 'hidden',
   },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: 14,
   },
-  separator: { position: 'absolute', top: 0, left: 49, right: 0, height: LINE },
-  label: { fontSize: 16, fontWeight: '500' },
-  detail: { marginLeft: 'auto', paddingLeft: 12, fontSize: 13, fontWeight: '500' },
-  well: {},
+  separator: { position: 'absolute', top: 0, left: 49, right: SPACE.cardX, height: LINE },
+  label: TEXT.row,
+  detail: { ...TEXT.hint, marginLeft: 'auto', paddingLeft: 12 },
   wellUntitled: { marginTop: 4 },
   wellLast: { marginBottom: 4 },
-  groupTitle: {
-    paddingHorizontal: 18,
-    paddingTop: 8,
-    paddingBottom: 8,
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 0,
-  },
+  // Starts where the icons do.
+  groupTitle: { ...TEXT.label, paddingHorizontal: SPACE.cardX, paddingVertical: 8 },
 });

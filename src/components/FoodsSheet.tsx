@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { confirmDestructive } from '../confirm';
 import type { FoodsStore } from '../foods';
 import type { MealsStore } from '../meals';
-import { inset, LINE, useTheme } from '../theme';
+import { inset, LINE, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 import { KeyboardScrollView } from './KeyboardDone';
 import { MealEditor } from './MealEditor';
 import { FoodForm, FoodRow } from './SavedFoodForm';
@@ -135,7 +135,7 @@ export function FoodsSheet({ visible, onClose, foods, meals, recipesUnlocked }: 
 
               {foods.foods.length === 0 ? (
                 editing ? null : (
-                  <Text style={[styles.empty, { color: c.faint }]}>
+                  <Text style={[styles.empty, { color: c.muted }]}>
                     No saved foods yet.
                   </Text>
                 )
@@ -149,13 +149,13 @@ export function FoodsSheet({ visible, onClose, foods, meals, recipesUnlocked }: 
                       accessibilityLabel={`Edit ${food.name}`}
                       style={({ pressed }) => [
                         styles.row,
-                        i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+                        i > 0 && { borderTopWidth: LINE, borderTopColor: c.border },
                         { opacity: pressed ? 0.6 : 1 },
                         editing?.id === food.id && { opacity: 0.4 },
                       ]}
                     >
                       <FoodRow food={food} />
-                      <Ionicons name="chevron-forward" size={16} color={c.faint} />
+                      <Ionicons name="chevron-forward" size={16} color={c.faint} style={styles.chevron} />
                     </Pressable>
                   ))}
                 </View>
@@ -192,21 +192,21 @@ export function FoodsSheet({ visible, onClose, foods, meals, recipesUnlocked }: 
                           accessibilityLabel={`Edit ${recipe.name}`}
                           style={({ pressed }) => [
                             styles.row,
-                            i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+                            i > 0 && { borderTopWidth: LINE, borderTopColor: c.border },
                             { opacity: pressed ? 0.6 : 1 },
                             editing?.id === recipe.id && { opacity: 0.4 },
                           ]}
                         >
                           <FoodRow food={recipe} />
                           {recipesUnlocked ? (
-                            <Ionicons name="chevron-forward" size={16} color={c.faint} />
+                            <Ionicons name="chevron-forward" size={16} color={c.faint} style={styles.chevron} />
                           ) : null}
                         </Pressable>
                       ))}
                     </View>
                   )}
                   {!recipesUnlocked ? (
-                    <Text style={[styles.recipesHint, { color: c.faint }]}>
+                    <Text style={[styles.recipesHint, { color: c.muted }]}>
                       Editing recipes is Premium.
                     </Text>
                   ) : null}
@@ -229,40 +229,43 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: LINE,
   },
   sheetTitle: { fontSize: 18, fontWeight: '700' },
   done: { fontSize: 16, fontWeight: '600' },
   scroll: { paddingHorizontal: 16, paddingTop: 12 },
   content: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   addButton: {
-    height: 50,
-    borderRadius: 16,
+    height: SIZE.button,
+    borderRadius: RADIUS.button,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  addLabel: { fontSize: 16, fontWeight: '600' },
-  empty: { marginTop: 18, fontSize: 14, fontWeight: '500', lineHeight: 20, paddingHorizontal: 4 },
+  addLabel: { ...TEXT.button },
+  empty: { ...TEXT.hint, marginTop: SPACE.section, textAlign: 'center' },
   list: {
-    marginTop: 14,
-    borderRadius: 20,
-    borderWidth: LINE,
-    paddingHorizontal: 16,
+    marginTop: SPACE.cards,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: SPACE.cardX,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
-  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
+  // The icon has empty room on its right: this puts its tip at the divider's end.
+  chevron: { marginRight: -4 },
+  eyebrow: { ...TEXT.label },
   recipesHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 26,
+    marginTop: SPACE.section,
+    // The New recipe button's height, so the list stays put when it goes.
+    minHeight: 20,
     paddingHorizontal: 4,
   },
   recipesTitle: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   newRecipe: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  newRecipeLabel: { fontSize: 14, fontWeight: '600' },
+  newRecipeLabel: { ...TEXT.link, lineHeight: 20 },
   recipesList: { marginTop: 8 },
-  recipesHint: { marginTop: 8, fontSize: 13, fontWeight: '500', lineHeight: 18, paddingHorizontal: 4 },
+  recipesHint: { ...TEXT.hint, marginTop: 8, paddingHorizontal: 4 },
 });

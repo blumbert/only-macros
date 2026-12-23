@@ -29,7 +29,7 @@ export function Segmented<T extends string>({
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={accessibilityLabel}
-        style={[styles.track, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}
+        style={[styles.track, { backgroundColor: c.surfaceAlt }]}
       >
         {options.map((o) => {
           const selected = o.value === value;
@@ -41,12 +41,14 @@ export function Segmented<T extends string>({
               accessibilityState={{ selected }}
               style={({ pressed }) => [
                 styles.segment,
-                selected && [styles.thumb, { backgroundColor: isDark ? c.faint : c.surface }],
+                selected && [styles.thumb, { backgroundColor: isDark ? c.faint : c.well }],
                 { opacity: pressed && !selected ? 0.6 : 1 },
               ]}
             >
               <Text
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
                 style={[styles.label, { color: selected ? c.text : c.muted }]}
               >
                 {o.label}
@@ -100,7 +102,6 @@ const styles = StyleSheet.create({
     height: 40,
     padding: 3,
     borderRadius: 12,
-    borderWidth: LINE,
   },
   segment: {
     flex: 1,

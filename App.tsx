@@ -70,7 +70,7 @@ import {
   targetsHealthEnergy,
   useTargets,
 } from './src/targets/store';
-import { formatGrams, LINE, lift, type MacroKey, MACROS, page as metalPage, primary, RADIUS, useTheme } from './src/theme';
+import { formatGrams, LINE, lift, type MacroKey, MACROS, NUMBERS, page as metalPage, primary, RADIUS, SIZE, SPACE, TEXT, useTheme } from './src/theme';
 import { useOtaUpdates } from './src/updates';
 import { useWhatsNew } from './src/whatsNew';
 import { WhatsNew, whatsNewPages } from './src/components/WhatsNew';
@@ -735,14 +735,14 @@ function Screen() {
           pointerEvents="box-none"
           style={[styles.toastWrap, { bottom: insets.bottom + 20, opacity: toastOpacity }]}
         >
-          <View style={[styles.toast, lift(isDark), { backgroundColor: c.bg, borderColor: c.border }]}>
+          <View style={[styles.toast, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}>
             <Text style={[styles.toastText, { color: c.muted }]}>
               Added{' '}
-              <Text style={{ color: c.macro.c, fontWeight: '700' }}>{formatGrams(lastAdd.c)}C</Text>{' '}
-              <Text style={{ color: c.macro.p, fontWeight: '700' }}>{formatGrams(lastAdd.p)}P</Text>{' '}
-              <Text style={{ color: c.macro.f, fontWeight: '700' }}>{formatGrams(lastAdd.f)}F</Text>
+              <Text style={[styles.toastMacro, { color: c.macro.c }]}>{formatGrams(lastAdd.c)}C</Text>{' '}
+              <Text style={[styles.toastMacro, { color: c.macro.p }]}>{formatGrams(lastAdd.p)}P</Text>{' '}
+              <Text style={[styles.toastMacro, { color: c.macro.f }]}>{formatGrams(lastAdd.f)}F</Text>
             </Text>
-            <Pressable onPress={handleUndo} hitSlop={10} accessibilityRole="button">
+            <Pressable onPress={handleUndo} hitSlop={13} accessibilityRole="button">
               <Text style={[styles.toastUndo, { color: c.text }]}>Undo</Text>
             </Pressable>
           </View>
@@ -939,24 +939,25 @@ const styles = StyleSheet.create({
   },
   fields: { flexDirection: 'row' },
   field: { flex: 1 },
-  fieldGap: { marginRight: 10 },
-  savedFood: { marginTop: 10 },
-  quickRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  fieldGap: { marginRight: SPACE.cards },
+  // As tall as a picked food's row, so picking one doesn't move the page.
+  savedFood: { marginTop: 12, minHeight: 34 },
+  quickRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   // Matches the Saved food button beside it.
   searchLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 4 },
   searchLabel: { fontSize: 14, fontWeight: '600' },
   addButton: {
-    marginTop: 14,
-    height: 54,
+    marginTop: 12,
+    height: SIZE.button,
     borderRadius: RADIUS.button,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  addLabel: { fontSize: 17, fontWeight: '600' },
-  totals: { marginTop: 24 },
-  recent: { marginTop: 12 },
+  addLabel: TEXT.button,
+  totals: { marginTop: SPACE.section },
+  recent: { marginTop: SPACE.cards },
   toastWrap: {
     position: 'absolute',
     left: 16,
@@ -973,5 +974,6 @@ const styles = StyleSheet.create({
     borderWidth: LINE,
   },
   toastText: { fontSize: 14, fontWeight: '500' },
+  toastMacro: { fontWeight: '700', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   toastUndo: { fontSize: 14, fontWeight: '600' },
 });

@@ -16,13 +16,13 @@ import {
 import { TARGET_RULES, TARGET_SOURCES } from '../targets/rules';
 import { runnerGoalFor } from '../profiles';
 import { effectiveProfile, targetsForDay, type useTargets } from '../targets/store';
-import { formatGrams, formatNumber, inset, lift, LINE, useTheme } from '../theme';
+import { formatGrams, formatNumber, inset, LINE, useTheme, RADIUS, SIZE, SPACE, TEXT } from '../theme';
 import { DayNav } from './DayNav';
 import { HealthEnergyCard } from './HealthEnergyCard';
 import { HeadingWithInfo, InfoButton } from './InfoButton';
 import { ManualTargetsForm } from './ManualTargetsForm';
 import { SheetScroll } from './Sheet';
-import { TargetsTakeover } from './TargetsTakeover';
+import { TAKEOVER_HEIGHT, TargetsTakeover } from './TargetsTakeover';
 import { TargetsNumbers } from './TargetsNumbers';
 import { ACTIVITY_OPTIONS, GOAL_LABELS, TargetsProfileForm, weeklyText, type Prefill } from './TargetsProfileForm';
 
@@ -202,36 +202,23 @@ export function DailyTargetsPage({
             Macro targets for your goal.
           </Text>
           <Text style={[styles.sectionLabel, { color: c.muted }]}>How Do You Want to Set Them?</Text>
-          <Choice
-            icon="calculator-outline"
-            title="Work them out for me"
-            body="A few questions. One minute."
-            onPress={() => setEditing('auto')}
-          />
-          <Choice
-            icon="create-outline"
-            title="I’ll set my own"
-            body="Type in your numbers."
-            onPress={() => setEditing('manual')}
-          />
+          <View style={styles.choices}>
+            <Choice
+              icon="calculator-outline"
+              title="Work them out for me"
+              body="A few questions. One minute."
+              onPress={() => setEditing('auto')}
+            />
+            <Choice
+              icon="create-outline"
+              title="I’ll set my own"
+              body="Type in your numbers."
+              onPress={() => setEditing('manual')}
+            />
+          </View>
         </>
       ) : (
         <>
-          {/* While Runner fueling sets the targets, these are grayed out under
-              a card saying so, with the way to use these instead. */}
-          <TargetsTakeover
-            active={runnerSets}
-            icon="footsteps-outline"
-            title="Runner fueling is setting your targets"
-            body={
-              'Today’s targets come from your training plan.' +
-              (targets.profile && runnerGoalFor(targets.profile.goal) === 'lose'
-                ? ' Same goal, gentler deficit.'
-                : '')
-            }
-            action="Use Daily Targets instead"
-            onAction={() => targets.setRunnerFirst(false)}
-          >
           {nav}
           {auto && profile ? (
             <HeadingWithInfo
@@ -250,7 +237,22 @@ export function DailyTargetsPage({
           ) : (
             <Text style={[styles.title, { color: c.text }]}>{cardHeading(offset)}</Text>
           )}
-          <View style={[styles.card, inset(c, isDark)]}>
+          {/* While Runner fueling sets the targets, a card saying so covers just
+              the numbers, with the way to use these instead. */}
+          <TargetsTakeover
+            active={runnerSets}
+            icon="footsteps-outline"
+            title="Runner fueling is setting your targets"
+            body={
+              'Today’s targets come from your training plan.' +
+              (targets.profile && runnerGoalFor(targets.profile.goal) === 'lose'
+                ? ' Same goal, gentler deficit.'
+                : '')
+            }
+            action="Use Daily Targets instead"
+            onAction={() => targets.setRunnerFirst(false)}
+          >
+          <View style={[styles.card, styles.numbersCard, inset(c, isDark)]}>
             {goal ? <TargetsNumbers target={goal} eaten={offset < 0 || (offset === 0 && !targets.onMain) ? sumDay(log[day]) : null} /> : null}
 
             {auto && profile
@@ -266,11 +268,7 @@ export function DailyTargetsPage({
           <View style={[styles.card, styles.switchCard, inset(c, isDark)]}>
             <View style={styles.switchText}>
               <Text style={[styles.switchLabel, { color: c.text }]}>Show on the main screen</Text>
-              <Text style={[styles.switchHint, { color: c.faint }]}>
-                {runnerInUse && targets.runnerFirst
-                  ? 'Under the day’s totals.'
-                  : 'Under the day’s totals.'}
-              </Text>
+              <Text style={[styles.switchHint, { color: c.muted }]}>Under the day’s totals.</Text>
             </View>
             <Switch
               value={targets.onMain}
@@ -308,7 +306,7 @@ export function DailyTargetsPage({
           {/* Once Runner fueling's targets are turned down, the way back. */}
           {runnerInUse && !targets.runnerFirst ? (
             <View style={[styles.card, inset(c, isDark)]}>
-              <Text style={[styles.sectionLabel, styles.runnerLabel, { color: c.muted }]}>Runner Fueling</Text>
+              <Text style={[styles.runnerLabel, { color: c.muted }]}>Runner Fueling</Text>
               <Text style={[styles.runnerText, { color: c.muted }]}>
                 Let your training plan set targets on run days.
               </Text>
@@ -321,7 +319,11 @@ export function DailyTargetsPage({
                 ]}
               >
                 <Ionicons name="footsteps-outline" size={18} color={c.onAccent} />
-                <Text style={[styles.runnerButtonText, { color: c.onAccent }]}>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={[styles.runnerButtonText, { color: c.onAccent }]}
+                >
                   Use Runner fueling for targets
                 </Text>
               </Pressable>
@@ -334,6 +336,7 @@ export function DailyTargetsPage({
                 onPress={() => setShowSources((s) => !s)}
                 accessibilityRole="button"
                 style={styles.sourcesToggle}
+                hitSlop={12}
               >
                 <Text style={[styles.sourcesToggleText, { color: c.muted }]}>
                   {showSources ? 'Hide sources' : 'Sources'}
@@ -377,8 +380,8 @@ function Choice({
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.choice,
-        lift(isDark),
-        { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.7 : 1 },
+        inset(c, isDark),
+        { opacity: pressed ? 0.7 : 1 },
       ]}
     >
       <Ionicons name={icon} size={22} color={c.text} />
@@ -418,7 +421,7 @@ function Summary({ targets, day, onEdit }: { targets: Targets; day: DayKey; onEd
     <View style={[styles.card, inset(c, isDark)]}>
       <View style={styles.summaryHead}>
         <Text style={[styles.eyebrow, { color: c.muted }]}>{heading}</Text>
-        <Pressable onPress={onEdit} hitSlop={10} accessibilityRole="button">
+        <Pressable onPress={onEdit} hitSlop={12} accessibilityRole="button">
           <Text style={[styles.edit, { color: c.text }]}>Edit</Text>
         </Pressable>
       </View>
@@ -431,63 +434,66 @@ function Summary({ targets, day, onEdit }: { targets: Targets; day: DayKey; onEd
   );
 }
 
-const hairline = LINE;
-
 const styles = StyleSheet.create({
-  intro: { fontSize: 15, fontWeight: '500', lineHeight: 21, paddingHorizontal: 4, marginBottom: 6 },
-  sectionLabel: { fontSize: 13, fontWeight: '600', letterSpacing: 0, marginTop: 16, marginBottom: 8, paddingHorizontal: 4 },
+  intro: { fontSize: 15, fontWeight: '500', lineHeight: 21, paddingHorizontal: 4 },
+  sectionLabel: { ...TEXT.label, marginTop: SPACE.section, marginBottom: 8, paddingHorizontal: 4 },
+  choices: { gap: SPACE.cards },
   choice: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderRadius: 18,
-    borderWidth: hairline,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    marginTop: 10,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
   choiceText: { flex: 1 },
-  choiceTitle: { fontSize: 16, fontWeight: '600' },
-  choiceBody: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 2 },
-  eyebrow: { fontSize: 13, fontWeight: '600', letterSpacing: 0 },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-    // Clear of the day picker above it.
-    marginTop: 20,
-    marginBottom: 2,
-    textAlign: 'center',
+  choiceTitle: TEXT.row,
+  choiceBody: { ...TEXT.hint, marginTop: 2 },
+  title: { ...TEXT.heading, marginTop: SPACE.section },
+  card: {
+    marginTop: SPACE.cards,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: SPACE.cardX,
+    paddingVertical: SPACE.cardY,
   },
-  card: { marginTop: 14, borderRadius: 20, borderWidth: hairline, paddingHorizontal: 16, paddingVertical: 14 },
+  // The takeover card goes exactly over it, and has the space above it.
+  numbersCard: { marginTop: 0, minHeight: TAKEOVER_HEIGHT, justifyContent: 'center' },
   // Using Runner fueling's targets again, toward the bottom.
-  runnerLabel: { marginTop: 0, paddingHorizontal: 0 },
-  runnerText: { fontSize: 13, fontWeight: '500', lineHeight: 18 },
+  runnerLabel: { ...TEXT.label, marginBottom: 6 },
+  runnerText: TEXT.hint,
   runnerButton: {
     marginTop: 14,
-    height: 50,
-    borderRadius: 14,
+    height: SIZE.button,
+    borderRadius: RADIUS.button,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  runnerButtonText: { fontSize: 16, fontWeight: '600' },
+  runnerButtonText: { ...TEXT.button, flexShrink: 1 },
   // Plain inside the well: a line above, no card of its own.
-  notice: { marginTop: 14, borderTopWidth: hairline, paddingTop: 12 },
-  noticeText: { fontSize: 12, fontWeight: '500', lineHeight: 17 },
-  why: { fontSize: 12, fontWeight: '500', lineHeight: 17, marginTop: 6 },
+  notice: { marginTop: 14, borderTopWidth: LINE, paddingTop: 12 },
+  noticeText: TEXT.hint,
+  why: { ...TEXT.hint, marginTop: 8 },
   switchCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   switchText: { flex: 1 },
-  switchLabel: { fontSize: 15, fontWeight: '600' },
-  switchHint: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 3 },
+  switchLabel: TEXT.row,
+  switchHint: { ...TEXT.hint, marginTop: 2 },
   summaryHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  edit: { fontSize: 14, fontWeight: '600' },
-  summaryLine: { fontSize: 14, fontWeight: '500', lineHeight: 20, marginTop: 2 },
-  switchMode: { alignSelf: 'center', marginTop: 18 },
-  switchModeText: { fontSize: 14, fontWeight: '600' },
+  eyebrow: TEXT.label,
+  edit: TEXT.link,
+  summaryLine: { ...TEXT.row, marginTop: 2 },
+  // The same room above as the next card leaves below, so it sits midway between the two.
+  switchMode: {
+    alignSelf: 'center',
+    justifyContent: 'center',
+    minHeight: SIZE.small,
+    marginTop: SPACE.cards,
+  },
+  switchModeText: TEXT.link,
   sourcesToggle: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 4, marginTop: 18 },
-  sourcesToggleText: { fontSize: 13, fontWeight: '600' },
-  source: { fontSize: 11, fontWeight: '500', lineHeight: 15, marginTop: 8, paddingHorizontal: 4 },
-  disclaimer: { fontSize: 11, fontWeight: '500', lineHeight: 15, textAlign: 'center', marginTop: 18, paddingHorizontal: 12 },
+  sourcesToggleText: TEXT.label,
+  source: { ...TEXT.fine, marginTop: 8, paddingHorizontal: 4 },
+  disclaimer: { ...TEXT.fine, textAlign: 'center', marginTop: 18, paddingHorizontal: 12 },
 });

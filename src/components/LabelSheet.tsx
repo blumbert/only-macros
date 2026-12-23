@@ -6,7 +6,7 @@ import type { FoodsStore } from '../foods';
 import type { LabelReading } from '../nutrition/parseLabel';
 import { canScanLabels, useLabelScan, type ScanSource } from '../nutrition/useLabelScan';
 import type { Totals } from '../storage';
-import { inset, useTheme } from '../theme';
+import { inset, TEXT, useTheme } from '../theme';
 import { entryStyles, FoodEntryForm, type Prefill } from './FoodEntryForm';
 import { LabelCamera } from './LabelCamera';
 import { ScanButtons } from './ScanButtons';
@@ -105,7 +105,7 @@ export function LabelSheet({ visible, onClose, today, onAdd, foods, openCamera =
                 <ScanButtons state={state} onScan={(s) => void handleScan(s)} />
               </>
             ) : (
-              <Text style={[entryStyles.hint, { color: c.muted }]}>
+              <Text style={[TEXT.hint, { color: c.muted }]}>
                 Photo scanning needs the App Store app. Type the numbers below.
               </Text>
             )}

@@ -40,7 +40,7 @@ export function ServingsInput({ value, onChange, compact, noUnit, allowZero }: P
           styles.field,
           // A fixed width: left to size itself, the field took the whole row
           // and pushed the food's name and the "servings" label out of view.
-          { height: size, width: compact ? 52 : 64, backgroundColor: c.surface, borderColor: c.border },
+          { height: size, width: compact ? 58 : 68, backgroundColor: c.surface, borderColor: c.border },
         ]}
       >
         <DoneTextInput
@@ -59,7 +59,7 @@ export function ServingsInput({ value, onChange, compact, noUnit, allowZero }: P
       </View>
       <StepButton icon="add" size={size} disabled={n + (allowZero ? 1 : STEP) > 99} onPress={() => step(1)} label="One more serving" />
       {noUnit ? null : (
-        <Text style={[styles.unit, { color: c.faint, fontSize: compact ? 12 : 13 }]}>
+        <Text style={[styles.unit, { color: c.muted, fontSize: compact ? 12 : 13 }]}>
           {n === 1 ? 'serving' : 'servings'}
         </Text>
       )}
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: LINE,
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
   },
   input: {
     width: '100%',

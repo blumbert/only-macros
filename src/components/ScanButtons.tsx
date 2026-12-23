@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ScanSource, ScanState } from '../nutrition/useLabelScan';
-import { LINE, lift, useTheme } from '../theme';
+import { LINE, lift, RADIUS, SIZE, TEXT, useTheme } from '../theme';
 
 type Props = {
   state: ScanState;
@@ -87,7 +87,14 @@ function Button({
       ]}
     >
       <Ionicons name={icon} size={18} color={primary ? c.onAccent : c.text} />
-      <Text style={[styles.label, { color: primary ? c.onAccent : c.text }]}>{label}</Text>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        style={[styles.label, { color: primary ? c.onAccent : c.text }]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -96,16 +103,19 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   button: {
     flex: 1,
-    height: 46,
-    borderRadius: 14,
+    // Equal halves, whatever the words: "Choose photo" is the longer.
+    minWidth: 0,
+    height: SIZE.field,
+    paddingHorizontal: 6,
+    borderRadius: RADIUS.button,
     borderWidth: LINE,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  label: { fontSize: 15, fontWeight: '600' },
+  label: { ...TEXT.row, flexShrink: 1 },
   status: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 10 },
-  statusText: { flex: 1, fontSize: 13, fontWeight: '500', lineHeight: 18 },
+  statusText: { ...TEXT.hint, flex: 1 },
   link: { fontWeight: '700', textDecorationLine: 'underline' },
 });
