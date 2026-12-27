@@ -6,7 +6,8 @@
 //
 // Grams of each macro for the whole amount eaten. --day defaults to today on
 // this computer's clock. The request is signed with .keys/inbox-private.pem,
-// which never leaves this computer; the Worker only has the public half.
+// which never leaves this computer (the laptop and the PC each have their own);
+// the Worker only has the public halves.
 
 import { randomBytes, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';

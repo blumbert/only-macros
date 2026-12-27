@@ -11,8 +11,8 @@
 // search text itself is not logged or kept here.
 //
 // It also holds the owner's food inbox (/inbox): food the owner sends from
-// the laptop with scripts/send-food.mjs, signed with a key that never leaves
-// it, waits here until the owner's phone picks it up. Only that phone ever asks; no
+// the laptop or PC with scripts/send-food.mjs, signed with that computer's own
+// key, waits here until the owner's phone picks it up. Only that phone ever asks; no
 // one else's app contacts the inbox.
 
 import Anthropic from '@anthropic-ai/sdk';
@@ -21,8 +21,8 @@ export interface Env {
   ANTHROPIC_API_KEY: string;
   REVENUECAT_SECRET_KEY: string;
   USAGE: KVNamespace;
-  /** Base64 SPKI of the P-256 key that signs inbox entries. */
-  INBOX_PUBLIC_KEY: string;
+  /** Base64 SPKI of each P-256 key that may sign inbox entries, one per computer. */
+  INBOX_PUBLIC_KEYS: string[];
   /** Hex SHA-256 of the owner's RevenueCat app user id. */
   OWNER_ID_SHA256: string;
 }
@@ -204,7 +204,7 @@ async function isOwner(request: Request, env: Env): Promise<boolean> {
 }
 
 /**
- * Whether `body` was signed by the laptop's key: an ECDSA P-256 signature
+ * Whether `body` was signed by one of the owner's computers: an ECDSA P-256 signature
  * (raw r||s, base64) over `${time}.${body}`, with `time` close to now so a
  * captured request can't be replayed later.
  */
@@ -213,23 +213,22 @@ async function signedByOwner(request: Request, env: Env, body: string): Promise<
   const signature = request.headers.get('X-Inbox-Signature') ?? '';
   if (!/^\d{10,16}$/.test(time) || !signature) return false;
   if (Math.abs(Date.now() - Number(time)) > SIGNATURE_WINDOW_MS) return false;
-  try {
-    const key = await crypto.subtle.importKey(
-      'spki',
-      bytes(env.INBOX_PUBLIC_KEY),
-      { name: 'ECDSA', namedCurve: 'P-256' },
-      false,
-      ['verify'],
-    );
-    return await crypto.subtle.verify(
-      { name: 'ECDSA', hash: 'SHA-256' },
-      key,
-      bytes(signature),
-      new TextEncoder().encode(`${time}.${body}`),
-    );
-  } catch {
-    return false;
+  const signed = new TextEncoder().encode(`${time}.${body}`);
+  for (const publicKey of env.INBOX_PUBLIC_KEYS) {
+    try {
+      const key = await crypto.subtle.importKey(
+        'spki',
+        bytes(publicKey),
+        { name: 'ECDSA', namedCurve: 'P-256' },
+        false,
+        ['verify'],
+      );
+      if (await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, bytes(signature), signed)) return true;
+    } catch {
+      // Not this one.
+    }
   }
+  return false;
 }
 
 const grams = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_GRAMS;
@@ -250,7 +249,7 @@ function toEntry(raw: unknown): InboxEntry | null {
 }
 
 async function inbox(request: Request, env: Env, path: string): Promise<Response> {
-  // Sending: from the laptop, signed.
+  // Sending: from the laptop or PC, signed.
   if (path === '/inbox' && request.method === 'POST') {
     const body = await request.text();
     if (!(await signedByOwner(request, env, body))) return json({ error: 'unauthorized' }, 401);

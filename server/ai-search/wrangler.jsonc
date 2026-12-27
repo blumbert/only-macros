@@ -13,10 +13,15 @@
     { "binding": "USAGE", "id": "1ff0071c780240b684ed14838e96a8e5" }
   ],
   "vars": {
-    // Neither of these is a secret. The public half of the key that signs
-    // food sent from the laptop (scripts/send-food.mjs); the private half is
-    // .keys/inbox-private.pem and never leaves the laptop.
-    "INBOX_PUBLIC_KEY": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE12wDEm+40mqlBIxgaf5dbBBO3qrBwYl04FQGkHHyO0MTQCAfejqjO51aXTHvj6A2V2OWhcb1iY8VYmEqIMZO0Q==",
+    // Neither of these is a secret. The public halves of the keys that sign food
+    // sent from the owner's computers (scripts/send-food.mjs); each private half
+    // is .keys/inbox-private.pem on its own computer and never leaves it.
+    "INBOX_PUBLIC_KEYS": [
+      // The laptop.
+      "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE12wDEm+40mqlBIxgaf5dbBBO3qrBwYl04FQGkHHyO0MTQCAfejqjO51aXTHvj6A2V2OWhcb1iY8VYmEqIMZO0Q==",
+      // The PC.
+      "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEMlS88Mv3hjQww1to993i0Qsb3thdS0cV4iE0NIm8Mim9UHOL6fAvD+cJuJdZ9mqEDw8kaRekcrBFIHcbKmU3xQ=="
+    ],
     // SHA-256 of the owner's anonymous RevenueCat id: the only phone that may
     // read the inbox. The id itself isn't written anywhere public.
     "OWNER_ID_SHA256": "c3c5af489b4324da9bcd64f2d515d9a88c38c5a31bae226eb7cfce6dae10c14a"
