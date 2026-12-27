@@ -14,6 +14,8 @@ import { ServingsInput } from './ServingsInput';
 
 type Props = {
   entries: Entry[];
+  /** An earlier day's, rather than today's. */
+  past?: boolean;
   onSave: (id: string, values: Totals & { name?: string }) => void;
   onDelete: (id: string) => void;
 };
@@ -50,13 +52,14 @@ const servingFor = (entry: Entry): Serving | null => {
  */
 const rowLabel = (entry: Entry) => (entry.name ? `${entry.name}, ${formatTime(entry.at)}` : `${formatTime(entry.at)} entry`);
 
-export function RecentEntries({ entries, onSave, onDelete }: Props) {
+export function RecentEntries({ entries, past, onSave, onDelete }: Props) {
   const { c, isDark } = useTheme();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>({ c: '', p: '', f: '' });
   const [serving, setServing] = useState<Serving | null>(null);
 
-  const sorted = [...entries].sort((a, b) => b.at - a.at);
+  // Newest first. Ones added to an earlier day share a time, so the last added leads.
+  const sorted = [...entries].reverse().sort((a, b) => b.at - a.at);
 
   const startEdit = (entry: Entry) => {
     setEditingId(entry.id);
@@ -98,10 +101,10 @@ export function RecentEntries({ entries, onSave, onDelete }: Props) {
 
   return (
     <View style={[styles.card, inset(c, isDark)]}>
-      <Text style={[styles.eyebrow, { color: c.muted }]}>Recent Entries</Text>
+      <Text style={[styles.eyebrow, { color: c.muted }]}>{past ? 'Entries' : 'Recent Entries'}</Text>
 
       {sorted.length === 0 ? (
-        <Text style={[styles.empty, { color: c.muted }]}>Nothing logged yet today</Text>
+        <Text style={[styles.empty, { color: c.muted }]}>{past ? 'Nothing logged' : 'Nothing logged yet today'}</Text>
       ) : (
         <View style={styles.list}>
           {sorted.map((entry, i) => (

@@ -63,6 +63,30 @@ export function longDate(key: DayKey): string {
   return `${WEEKDAYS_LONG[d.getDay()]}, ${MONTHS_LONG[d.getMonth()]} ${d.getDate()}`;
 }
 
+/** How many days `key` is before `today`; negative when it's after. */
+export function daysBefore(key: DayKey, today: DayKey): number {
+  // Rounded: a day is an hour short or long when the clocks change.
+  return Math.round((fromDayKey(today).getTime() - fromDayKey(key).getTime()) / 86_400_000);
+}
+
+/**
+ * A day's name on the main screen: "Today", "Yesterday", "Thursday", then
+ * "Dec 14" from a week back, with the year once it could be next December's.
+ */
+export function dayTitle(key: DayKey, today: DayKey): string {
+  const back = daysBefore(key, today);
+  if (back === 0) return 'Today';
+  if (back === 1) return 'Yesterday';
+  if (back > 1 && back < 7) return WEEKDAYS_LONG[fromDayKey(key).getDay()];
+  return back < 300 ? shortDate(key) : `${shortDate(key)}, ${key.slice(0, 4)}`;
+}
+
+/** The same, as it reads after "Add to": "today", "yesterday", "Thursday", "Dec 14". */
+export function toDayPhrase(key: DayKey, today: DayKey): string {
+  const title = dayTitle(key, today);
+  return daysBefore(key, today) >= 0 && daysBefore(key, today) < 2 ? title.toLowerCase() : title;
+}
+
 /** The day `days` after `key` (negative for before), in local time. */
 export function addDays(key: DayKey, days: number): DayKey {
   const d = fromDayKey(key);

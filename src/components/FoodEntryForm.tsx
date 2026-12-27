@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { addDays, describeDay, type DayKey } from '../date';
+import { addDays, daysBefore, describeDay, type DayKey } from '../date';
 import { servingsName, type FoodsStore } from '../foods';
 import { buzzSuccess } from '../haptics';
 import { parseMacroInput } from '../macroInput';
@@ -38,6 +38,8 @@ export type Prefill = {
 
 type Props = {
   today: DayKey;
+  /** The day it starts on: the one showing on the main screen. */
+  startDay: DayKey;
   foods: FoodsStore;
   onAdd: (day: DayKey, values: Totals, name?: string) => void;
   /** The page's own way in: scan buttons, a search box. Sits under the day. */
@@ -65,6 +67,7 @@ const describe = (t: Totals) => `${formatGrams(t.c)}C ${formatGrams(t.p)}P ${for
  */
 export function FoodEntryForm({
   today,
+  startDay,
   foods,
   onAdd,
   top,
@@ -74,7 +77,8 @@ export function FoodEntryForm({
   onAdded,
 }: Props) {
   const { c, isDark } = useTheme();
-  const [daysBack, setDaysBack] = useState(0);
+  // An earlier day by its date; null is today, whichever day that has become.
+  const [earlier, setEarlier] = useState<DayKey | null>(startDay < today ? startDay : null);
   const [draft, setDraft] = useState<MacroDraft>(EMPTY_MACRO_DRAFT);
   const [missing, setMissing] = useState<MacroKey[]>([]);
   const [servings, setServings] = useState('1');
@@ -84,7 +88,12 @@ export function FoodEntryForm({
   const [saveToFoods, setSaveToFoods] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
 
-  const day = addDays(today, -daysBack);
+  const day = earlier ?? today;
+  const daysBack = daysBefore(day, today);
+  const step = (days: number) => {
+    const next = addDays(day, days);
+    setEarlier(next < today ? next : null);
+  };
   const dayName = describeDay(day, today);
   // "Add to today", "Add to Mon, Oct 13".
   const dayPhrase = daysBack < 2 ? dayName.toLowerCase() : dayName;
@@ -144,7 +153,7 @@ export function FoodEntryForm({
     <>
       <View style={[styles.dayNav, inset(c, isDark)]}>
         <Pressable
-          onPress={() => setDaysBack((d) => d + 1)}
+          onPress={() => step(-1)}
           hitSlop={12}
           accessibilityRole="button"
           accessibilityLabel="Previous day"
@@ -157,7 +166,7 @@ export function FoodEntryForm({
           <Text style={[styles.dayLabel, { color: c.text }]}>{dayName}</Text>
         </View>
         <Pressable
-          onPress={() => setDaysBack((d) => Math.max(d - 1, 0))}
+          onPress={() => step(1)}
           disabled={daysBack === 0}
           hitSlop={12}
           accessibilityRole="button"

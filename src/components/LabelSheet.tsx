@@ -16,6 +16,8 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   today: DayKey;
+  /** The day it starts on: the one showing on the main screen. */
+  startDay: DayKey;
   onAdd: (day: DayKey, values: Totals, name?: string) => void;
   foods: FoodsStore;
   /**
@@ -29,7 +31,7 @@ type Props = {
  * Scan a nutrition facts label, say how many servings, and add it to today
  * or any earlier day.
  */
-export function LabelSheet({ visible, onClose, today, onAdd, foods, openCamera = false }: Props) {
+export function LabelSheet({ visible, onClose, today, startDay, onAdd, foods, openCamera = false }: Props) {
   const { c, isDark } = useTheme();
   const { state, requestCamera, read, scanLibrary, reset } = useLabelScan();
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -89,6 +91,7 @@ export function LabelSheet({ visible, onClose, today, onAdd, foods, openCamera =
       <FoodEntryForm
         key={opened}
         today={today}
+        startDay={startDay}
         foods={foods}
         onAdd={onAdd}
         prefill={prefill}

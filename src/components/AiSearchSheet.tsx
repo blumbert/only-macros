@@ -17,6 +17,8 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   today: DayKey;
+  /** The day it starts on: the one showing on the main screen. */
+  startDay: DayKey;
   onAdd: (day: DayKey, values: Totals, name?: string) => void;
   foods: FoodsStore;
   /** Re-reads the subscription, when a search finds it has lapsed. */
@@ -47,6 +49,7 @@ export function AiSearchSheet({
   visible,
   onClose,
   today,
+  startDay,
   onAdd,
   foods,
   onNeedPremium,
@@ -122,6 +125,7 @@ export function AiSearchSheet({
       <FoodEntryForm
         key={opened}
         today={today}
+        startDay={startDay}
         foods={foods}
         onAdd={onAdd}
         prefill={prefill}

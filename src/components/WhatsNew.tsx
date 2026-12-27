@@ -15,7 +15,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { inset, lift, LINE, page, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
-import { CardLook, MealShot, RecipeShot } from './FeatureShots';
+import { DaysShot } from './DaysShot';
+import { CardLook } from './FeatureShots';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -27,15 +28,15 @@ export type WhatsNewPage = {
   premium?: boolean;
   /** A picture of it, drawn like the app (see FeatureShots). */
   picture?: ReactNode;
+  /** Or one that runs to the popup's edges, drawn for its width and side room. */
+  wide?: (width: number, gutter: number) => ReactNode;
   /** Smaller things, a line each, in place of a picture. */
   list?: { icon: IconName; text: string }[];
   /** Somewhere to try it. Pressing it closes the popup. */
   action?: { label: string; onPress: () => void; detail?: string };
 };
 
-/** Here a picture is just its card: no frame around it. */
 const STAGE_PADDING = 0;
-const ON_STAGE = { marginTop: 0, padding: 0, borderWidth: 0, backgroundColor: 'transparent' } as const;
 
 /**
  * The pictures are drawn small, for the narrower places they also go; here one
@@ -70,44 +71,17 @@ function Stage({ width, children }: { width: number; children: ReactNode }) {
   );
 }
 
-/**
- * What's new in 1.0.12: Meals & Recipes (Premium), and saved foods in
- * alphabetical order with the recipes under them. The actions are left out
- * when it's opened from Settings.
- */
+/** What's new in 1.0.13: the main screen's cards slide back to earlier days. */
 export function whatsNewPages(o: {
-  mealsUnlocked: boolean;
-  /** The cheapest plan per month, e.g. "$2.50", when the store has given it. */
-  fromPrice?: string | null;
-  open?: { meals: () => void; foods: () => void; premium: () => void };
+  /** Whether the person's own totals show targets, so the picture looks like theirs. */
+  rings: boolean;
 }): WhatsNewPage[] {
-  // A Premium page links to the feature, or for someone without it, to Premium.
-  const premiumAction = (label: string) =>
-    o.open &&
-    (o.mealsUnlocked
-      ? { label, onPress: o.open.meals }
-      : {
-          label: 'Get Premium',
-          onPress: o.open.premium,
-          detail: o.fromPrice ? `Starting at ${o.fromPrice}/month` : undefined,
-        });
-  // Two short lines each, so the pages come out the same height.
   return [
     {
-      key: 'meals',
-      premium: true,
-      title: 'Meals & Recipes',
-      body: 'Save your usual meals.\nLog them in one tap.',
-      picture: <MealShot style={ON_STAGE} />,
-      action: premiumAction('Make a meal'),
-    },
-    {
-      key: 'recipes',
-      premium: true,
-      title: 'Recipes',
-      body: 'Build a dish from your foods.\nMacros per serving.',
-      picture: <RecipeShot style={ON_STAGE} />,
-      action: premiumAction('Make a recipe'),
+      key: 'days',
+      title: 'Past Days',
+      body: 'Swipe to yesterday and earlier.\nAdd what you missed.',
+      wide: (width, gutter) => <DaysShot width={width} gutter={gutter} rings={o.rings} />,
     },
   ];
 }
@@ -242,29 +216,31 @@ export function WhatsNew({
             contentContainerStyle={styles.pages}
           >
             {pages.map((p) => (
-              <Page key={p.key} page={p} width={cardWidth} />
+              <Page key={p.key} page={p} width={cardWidth} badge={pages.some((o) => o.premium)} />
             ))}
           </Animated.ScrollView>
 
           <View style={styles.footer}>
-            <View style={styles.dots} accessibilityLabel={`Page ${index + 1} of ${pages.length}`}>
-              {pages.map((p, i) => {
-                const range = [(i - 1) * cardWidth, i * cardWidth, (i + 1) * cardWidth];
-                return (
-                  <Animated.View
-                    key={p.key}
-                    style={[
-                      styles.dot,
-                      {
-                        backgroundColor: c.text,
-                        width: scrollX.interpolate({ inputRange: range, outputRange: [6, 20, 6], extrapolate: 'clamp' }),
-                        opacity: scrollX.interpolate({ inputRange: range, outputRange: [0.25, 1, 0.25], extrapolate: 'clamp' }),
-                      },
-                    ]}
-                  />
-                );
-              })}
-            </View>
+            {pages.length > 1 ? (
+              <View style={styles.dots} accessibilityLabel={`Page ${index + 1} of ${pages.length}`}>
+                {pages.map((p, i) => {
+                  const range = [(i - 1) * cardWidth, i * cardWidth, (i + 1) * cardWidth];
+                  return (
+                    <Animated.View
+                      key={p.key}
+                      style={[
+                        styles.dot,
+                        {
+                          backgroundColor: c.text,
+                          width: scrollX.interpolate({ inputRange: range, outputRange: [6, 20, 6], extrapolate: 'clamp' }),
+                          opacity: scrollX.interpolate({ inputRange: range, outputRange: [0.25, 1, 0.25], extrapolate: 'clamp' }),
+                        },
+                      ]}
+                    />
+                  );
+                })}
+              </View>
+            ) : null}
             <Pressable
               onPress={next}
               accessibilityRole="button"
@@ -282,11 +258,11 @@ export function WhatsNew({
   );
 }
 
-function Page({ page, width }: { page: WhatsNewPage; width: number }) {
+function Page({ page, width, badge }: { page: WhatsNewPage; width: number; badge: boolean }) {
   const { c, isDark } = useTheme();
   return (
     // A page of smaller things has no picture, so it sits in the middle of the space.
-    <View style={[styles.page, !page.picture && styles.pageCentered, { width }]}>
+    <View style={[styles.page, !page.picture && !page.wide && styles.pageCentered, { width }]}>
       {page.picture ? (
         // The picture sits on the same flat card as the app's own sections, no frame.
         <View style={[styles.stage, inset(c, isDark)]}>
@@ -295,16 +271,19 @@ function Page({ page, width }: { page: WhatsNewPage; width: number }) {
           </CardLook.Provider>
         </View>
       ) : null}
-      {/* Held in place on every page, so the titles line up as you swipe. */}
-      <View
-        style={[styles.premium, !page.premium && styles.hidden]}
-        accessibilityElementsHidden={!page.premium}
-        importantForAccessibility={page.premium ? 'auto' : 'no-hide-descendants'}
-      >
-        <Ionicons name="star" size={11} color={c.macro.p} />
-        <Text style={[styles.premiumText, { color: c.macro.p }]}>Premium</Text>
-      </View>
-      <Text style={[styles.title, { color: c.text }]} maxFontSizeMultiplier={1.4}>
+      {page.wide ? <View style={styles.wide}>{page.wide(width, PAGE_PADDING)}</View> : null}
+      {/* Held in place on every page if any has it, so the titles line up as you swipe. */}
+      {badge ? (
+        <View
+          style={[styles.premium, !page.premium && styles.hidden]}
+          accessibilityElementsHidden={!page.premium}
+          importantForAccessibility={page.premium ? 'auto' : 'no-hide-descendants'}
+        >
+          <Ionicons name="star" size={11} color={c.macro.p} />
+          <Text style={[styles.premiumText, { color: c.macro.p }]}>Premium</Text>
+        </View>
+      ) : null}
+      <Text style={[styles.title, !badge && styles.titleAlone, { color: c.text }]} maxFontSizeMultiplier={1.4}>
         {page.title}
       </Text>
       <Text style={[styles.body, { color: c.muted }]} maxFontSizeMultiplier={1.4}>
@@ -382,11 +361,13 @@ const styles = StyleSheet.create({
   pageCentered: { justifyContent: 'center', paddingBottom: 12 },
   premium: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 14 },
   hidden: { opacity: 0 },
+  wide: { marginHorizontal: -PAGE_PADDING },
   stage: { borderRadius: RADIUS.card, padding: STAGE_PADDING, overflow: 'hidden' },
   // The picture's cards take the display's own look: no frame of their own.
   shotCard: { borderRadius: 0, borderWidth: 0, padding: SPACE.cardX, backgroundColor: 'transparent', boxShadow: 'none' },
   premiumText: { fontSize: 12, fontWeight: '700', letterSpacing: 0 },
   title: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4, marginTop: 4 },
+  titleAlone: { marginTop: 18 },
   body: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 4, minHeight: 21 },
   list: { marginTop: 10, borderRadius: RADIUS.card, overflow: 'hidden' },
   item: {

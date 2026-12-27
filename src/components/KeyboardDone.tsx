@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   Dimensions,
   Keyboard,
@@ -34,9 +34,20 @@ type Measurable = {
  * "window" positions are measured from the top of the sheet, not the screen,
  * and mixing the two left fields hidden behind the bar by the sheet's offset.
  */
-export function KeyboardScrollView({ children, onScroll, onTouchEnd, ...props }: ScrollViewProps & { children: ReactNode }) {
+export function KeyboardScrollView({
+  children,
+  scroller,
+  onScroll,
+  onTouchEnd,
+  ...props
+}: ScrollViewProps & {
+  children: ReactNode;
+  /** To scroll it from outside. */
+  scroller?: RefObject<ScrollView | null>;
+}) {
   const wrap = useRef<View>(null);
-  const scroll = useRef<ScrollView>(null);
+  const own = useRef<ScrollView>(null);
+  const scroll = scroller ?? own;
   const scrollY = useRef(0);
   // Height of the keyboard (with its Done bar) while it's up, else null.
   const keyboardHeight = useRef<number | null>(null);

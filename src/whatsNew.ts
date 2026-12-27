@@ -6,10 +6,11 @@ import { hasEarlierData } from './premium/grandfather';
 
 /**
  * The What's new popup: shown once, a moment after the app opens, to people
- * who already used the app. A new download skips it: that version counts seen. For the next one, change the version,
- * the release day and the pages (src/components/WhatsNew.tsx).
+ * who already used the app. A new download skips it: that version counts seen.
+ * For the next one, change the version and the pages
+ * (src/components/WhatsNew.tsx).
  */
-export const WHATS_NEW_VERSION = '1.0.12';
+export const WHATS_NEW_VERSION = '1.0.13';
 
 /** The version last seen, or "all" (the screenshot script) for never. */
 const SEEN_KEY = 'macrotracker.whatsNew.seen';

@@ -13,6 +13,7 @@ describe('whatsNewDue', () => {
   it('shows to someone who used the app before', () => {
     expect(whatsNewDue(null, [LOGGED, null, null, null])).toBe(true);
     expect(whatsNewDue('1.0.11', [null, null, null, null])).toBe(true);
+    expect(whatsNewDue('1.0.12', [null, null, null, null])).toBe(true);
   });
 
   it('shows once per version', () => {

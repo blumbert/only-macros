@@ -48,6 +48,10 @@ export function TodayItems({
         return (
           <View
             key={row.key}
+            // Kept a real view: at 0 (or emptied, on the way to a new number)
+            // the row fades, and on iOS a view that only then becomes real
+            // moves its fields to a new parent, which puts the keyboard away.
+            collapsable={false}
             style={[
               styles.item,
               i > 0 && { borderTopWidth: LINE, borderTopColor: c.border },

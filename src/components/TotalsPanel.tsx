@@ -10,6 +10,8 @@ type Props = {
   dayLabel: string;
   /** The day's targets, shown under each total when Daily Targets is set to. */
   goal?: (Totals & { kcal: number }) | null;
+  /** The card's width, where it isn't the main screen's. */
+  width?: number;
 };
 
 /** How much of a target is eaten, 0 to 1; a full bar once it's reached. */
@@ -18,12 +20,12 @@ function progress(eaten: number, target: number): number {
   return Math.max(0, Math.min(1, eaten / target));
 }
 
-export function TotalsPanel({ totals, dayLabel, goal }: Props) {
+export function TotalsPanel({ totals, dayLabel, goal, width }: Props) {
   const { c, isDark } = useTheme();
-  const { width } = useWindowDimensions();
+  const screen = useWindowDimensions().width;
   const kcal = calories(totals);
   // On a very narrow phone the rings shrink to fit three across.
-  const ring = Math.min(RING, Math.floor((width - AROUND_ROW) / 3) - 6);
+  const ring = Math.min(RING, Math.floor(((width ?? screen - SIDES) - 2 * SPACE.cardX) / 3) - 6);
   // A decimal makes a number longer, so all three sit a size down together.
   const valueSize = MACROS.some((m) => formatGrams(totals[m.key]).includes('.')) ? 24 : 30;
 
@@ -62,7 +64,10 @@ export function TotalsPanel({ totals, dayLabel, goal }: Props) {
                   >
                     {grams}
                   </Text>
-                  <Text style={[styles.ringTarget, { color: c.muted }]}>/ {formatNumber(goal[m.key])} g</Text>
+                  {/* No room for it in the What's New popup on the narrowest phones. */}
+                  {ring >= 74 ? (
+                    <Text style={[styles.ringTarget, { color: c.muted }]}>/ {formatNumber(goal[m.key])} g</Text>
+                  ) : null}
                 </MacroRing>
               </View>
             );
@@ -105,8 +110,8 @@ export function TotalsPanel({ totals, dayLabel, goal }: Props) {
 
 /** The rings' width wherever three fit across the card. */
 const RING = 92;
-/** What the screen's width loses before the rings: the page's sides and the card's. */
-const AROUND_ROW = 2 * 16 + 2 * SPACE.cardX;
+/** The main screen's room beside the card, both sides together. */
+const SIDES = 2 * 16;
 
 const styles = StyleSheet.create({
   card: {
