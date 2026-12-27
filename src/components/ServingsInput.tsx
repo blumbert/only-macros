@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { parseMacroInput, sanitizeServingsInput } from '../macroInput';
@@ -8,27 +9,33 @@ import { DoneTextInput } from './DoneTextInput';
 type Props = {
   /** As typed, so "1." can be on its way to "1.5". */
   value: string;
-  onChange: (value: string) => void;
+  /** `amount` is what counts: the number typed or, with the field empty or at 0, the one from before typing. */
+  onChange: (value: string, amount: number) => void;
   /** Smaller, for sitting under the main screen's fields. */
   compact?: boolean;
   /** Leave off the "servings" after the number, when a label already says it. */
   noUnit?: boolean;
   /** For a meal's ingredients: steps of one (3 eggs to 2 in a tap), down to 0, which leaves it out. */
   allowZero?: boolean;
+  /** The amount that still counts while the field is empty: shown faintly, and stepped from. */
+  counts?: number;
 };
 
 const STEP = 0.5;
 
 /** Servings, typed or stepped by halves. */
-export function ServingsInput({ value, onChange, compact, noUnit, allowZero }: Props) {
+export function ServingsInput({ value, onChange, compact, noUnit, allowZero, counts }: Props) {
   const { c } = useTheme();
-  const n = parseMacroInput(value);
+  const n = parseMacroInput(value) || counts || 0;
+  // What to go back to when the field is emptied: not the "1" passed on the way from "12".
+  const before = useRef(n);
   const step = (dir: 1 | -1) => {
     // From an in-between amount like 1.25, a step lands on the next half.
     const unit = allowZero ? 1 : STEP;
     const next = dir > 0 ? Math.floor(n / unit + 1e-9) * unit + unit : Math.ceil(n / unit - 1e-9) * unit - unit;
     if (next < 0 || (next === 0 && !allowZero) || next > 99) return;
-    onChange(String(next));
+    before.current = next;
+    onChange(String(next), next);
   };
   const size = compact ? 30 : 38;
 
@@ -45,10 +52,16 @@ export function ServingsInput({ value, onChange, compact, noUnit, allowZero }: P
       >
         <DoneTextInput
           value={value}
-          onChangeText={(v) => onChange(sanitizeServingsInput(v))}
+          onFocus={() => {
+            before.current = n;
+          }}
+          onChangeText={(v) => {
+            const typed = sanitizeServingsInput(v);
+            onChange(typed, parseMacroInput(typed) || before.current);
+          }}
           keyboardType="decimal-pad"
           inputMode="decimal"
-          placeholder="1"
+          placeholder={String(Math.round((counts ?? 1) * 100) / 100)}
           placeholderTextColor={c.faint}
           selectionColor={c.text}
           maxLength={5}

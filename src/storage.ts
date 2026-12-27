@@ -83,6 +83,18 @@ export function sumDay(entries: Entry[] | undefined): Totals {
   );
 }
 
+/** The average of some days' totals; null with none. */
+export function averageTotals(days: Totals[]): Totals | null {
+  if (!days.length) return null;
+  const sum = { c: 0, p: 0, f: 0 };
+  for (const d of days) {
+    sum.c += d.c;
+    sum.p += d.p;
+    sum.f += d.f;
+  }
+  return { c: sum.c / days.length, p: sum.p / days.length, f: sum.f / days.length };
+}
+
 export function calories(t: Totals): number {
   return t.c * 4 + t.p * 4 + t.f * 9;
 }

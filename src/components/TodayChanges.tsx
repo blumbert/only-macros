@@ -4,11 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Food } from '../foods';
 import { parseMacroInput } from '../macroInput';
 import { amountText, liveItem, type MealItem, type TodayRow } from '../meals';
-import { inset, LINE, RADIUS, SPACE, TEXT, useTheme } from '../theme';
-import { MacroLine } from './MealEditor';
+import { LINE, TEXT, useTheme } from '../theme';
+import { MacroLine } from './MacroLine';
 import { ServingsInput } from './ServingsInput';
 
-/** The list under the macro fields: each thing in it, with its amount to change. */
+/** What's in a picked meal or recipe: each thing, with its amount to change just this once. */
 export function TodayItems({
   rows,
   onChange,
@@ -22,7 +22,7 @@ export function TodayItems({
   foods: Food[];
   recipeIds: Set<string>;
 }) {
-  const { c, isDark } = useTheme();
+  const { c } = useTheme();
   const servingOf = useMemo(() => {
     const map = new Map<string, string>();
     for (const f of foods) if (f.serving) map.set(f.id, f.serving);
@@ -31,8 +31,8 @@ export function TodayItems({
 
   if (rows.length === 0) return null;
   return (
-    <View style={[styles.items, inset(c, isDark)]}>
-      {rows.map((row, i) => {
+    <View style={styles.items}>
+      {rows.map((row) => {
         const live = liveItem({ ...row, servings: parseMacroInput(row.amount) }, lookup);
         const amount = live.servings;
         const serving =
@@ -54,7 +54,7 @@ export function TodayItems({
             collapsable={false}
             style={[
               styles.item,
-              i > 0 && { borderTopWidth: LINE, borderTopColor: c.border },
+              { borderTopWidth: LINE, borderTopColor: c.border },
               amount <= 0 && styles.off,
             ]}
           >
@@ -63,7 +63,7 @@ export function TodayItems({
                 {live.name}
                 {serving ? <Text style={[styles.serving, { color: c.muted }]}> {serving}</Text> : null}
               </Text>
-              <MacroLine totals={{ c: live.c * amount, p: live.p * amount, f: live.f * amount }} small />
+              <MacroLine totals={{ c: live.c * amount, p: live.p * amount, f: live.f * amount }} small noKcal />
             </View>
             <ServingsInput value={row.amount} onChange={(value) => onChange(row.key, value)} compact noUnit allowZero />
           </View>
@@ -74,14 +74,8 @@ export function TodayItems({
 }
 
 const styles = StyleSheet.create({
-  items: {
-    marginTop: SPACE.cards,
-    borderRadius: RADIUS.card,
-    borderWidth: LINE,
-    paddingHorizontal: SPACE.cardX,
-    // With the rows' own 10, the first and last sit as far in as the sides.
-    paddingVertical: SPACE.cardY - 10,
-  },
+  // The last row's own room is left to the list it's in.
+  items: { marginTop: 12, marginBottom: -10 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
   off: { opacity: 0.45 },
   text: { flex: 1, gap: 2 },

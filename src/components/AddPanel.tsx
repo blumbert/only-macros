@@ -3,68 +3,28 @@ import { useRef, useState, type RefObject } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { longDate, toDayPhrase, type DayKey } from '../date';
-import { servingsName, type Food } from '../foods';
 import { parseMacroInput as parse, sanitizeMacroInput as sanitize } from '../macroInput';
-import {
-  rowsTotal,
-  scaleRows,
-  todayRows,
-  type Meal,
-  type MealItem,
-  type Pickable,
-  type TodayRow,
-} from '../meals';
-import { scale } from '../nutrition/parseLabel';
 import type { Totals } from '../storage';
 import { LINE, lift, type MacroKey, MACROS, NUMBERS, primary, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 import { BrandTitle } from './AppLogo';
-import { SavedFoodBar } from './FoodPicker';
+import { SavedFoodLink } from './FoodPicker';
 import { MacroField } from './MacroField';
 import { TargetsIcon } from './TargetsSheet';
-import { TodayItems } from './TodayChanges';
 
 type Draft = Record<MacroKey, string>;
 
 const EMPTY_DRAFT: Draft = { c: '', p: '', f: '' };
 
-/** What's being added, as typed so far. */
-type AddState = {
-  draft: Draft;
-  /**
-   * A saved food chosen under the fields. The fields then hold the grams for
-   * `servings` of it; typing in a field yourself drops the food.
-   */
-  picked: { food: Pickable; servings: string } | null;
-  /**
-   * A picked meal or recipe: what's in it, each amount changeable just for
-   * this add. The fields hold their total.
-   */
-  rows: TodayRow[] | null;
-  /** The last real servings, so going "" then "2" still scales the amounts from it. */
-  lastServings: number;
-};
-
-const EMPTY_ADD: AddState = { draft: EMPTY_DRAFT, picked: null, rows: null, lastServings: 1 };
-
-/** The grams for `servings` of a saved food, as the fields show them. */
-const draftFor = (food: Food, servings: number): Draft => {
-  const t = scale(food, servings);
-  return { c: String(t.c), p: String(t.p), f: String(t.f) };
-};
-
 type Props = {
   /** The day it adds to: the one whose cards are showing. */
   day: DayKey;
   today: DayKey;
-  foods: Food[];
-  meals: { meals: Meal[]; recipes: Meal[]; lookup: Map<string, MealItem> };
-  recipeIds: Set<string>;
   /** Runner fueling sets today's targets: its footsteps show in the button. */
   runnerSets: boolean;
   targetsLabel: string;
-  onAdd: (values: Totals, name?: string, foodId?: string) => void;
-  /** Opens the saved foods; `pick` gets the one chosen. */
-  onPickFood: (pick: (food: Pickable) => void) => void;
+  onAdd: (values: Totals) => void;
+  /** Opens the saved foods, to add from there. */
+  onSavedFoods: () => void;
   onScan: () => void;
   onSearch: () => void;
   onTargets: () => void;
@@ -79,13 +39,10 @@ type Props = {
 export function AddPanel({
   day,
   today,
-  foods,
-  meals,
-  recipeIds,
   runnerSets,
   targetsLabel,
   onAdd,
-  onPickFood,
+  onSavedFoods,
   onScan,
   onSearch,
   onTargets,
@@ -98,55 +55,15 @@ export function AddPanel({
   const fatRef = useRef<TextInput>(null);
   const refs: Record<MacroKey, RefObject<TextInput | null>> = { c: carbRef, p: proteinRef, f: fatRef };
 
-  const [adding, setAdding] = useState<AddState>(EMPTY_ADD);
-  const { draft, picked, rows } = adding;
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const canAdd = parse(draft.c) + parse(draft.p) + parse(draft.f) > 0;
   const addColors = primary(c, canAdd);
 
-  /** These amounts, with the fields holding their total. */
-  const withRows = (next: TodayRow[]) => {
-    const t = rowsTotal(next, meals.lookup);
-    return { rows: next, draft: { c: String(t.c), p: String(t.p), f: String(t.f) } };
-  };
-
   const handleAdd = () => {
     if (!canAdd) return;
-    onAdd(
-      { c: parse(draft.c), p: parse(draft.p), f: parse(draft.f) },
-      picked ? servingsName(picked.food.name, parse(picked.servings)) : undefined,
-      picked?.food.id,
-    );
-    setAdding(EMPTY_ADD);
+    onAdd({ c: parse(draft.c), p: parse(draft.p), f: parse(draft.f) });
+    setDraft(EMPTY_DRAFT);
     Keyboard.dismiss();
-  };
-
-  const pickFood = (food: Pickable) => {
-    const meal = food.kind ? meals.meals.find((m) => m.id === food.id) : undefined;
-    setAdding({
-      picked: { food, servings: '1' },
-      lastServings: 1,
-      ...(meal
-        ? withRows(todayRows(meal, 1, meals.recipes, meals.lookup))
-        : { rows: null, draft: draftFor(food, 1) }),
-    });
-  };
-
-  const changeRow = (key: string, amount: string) => {
-    if (!rows) return;
-    setAdding({ ...adding, ...withRows(rows.map((r) => (r.key === key ? { ...r, amount } : r))) });
-  };
-
-  const changeServings = (servings: string) => {
-    if (!picked) return;
-    const next = { ...adding, picked: { ...picked, servings } };
-    const n = parse(servings);
-    // Mid-typing ("" or "0.") there's no amount yet; keep the last one showing.
-    if (n <= 0) return setAdding(next);
-    setAdding({
-      ...next,
-      lastServings: n,
-      ...(rows ? withRows(scaleRows(rows, n / adding.lastServings)) : { draft: draftFor(picked.food, n) }),
-    });
   };
 
   /** Puts the keyboard away first: these all open something over the page. */
@@ -213,52 +130,26 @@ export function AddPanel({
               name={m.name}
               color={c.macro[m.key]}
               value={draft[m.key]}
-              onChangeText={(value) =>
-                // Typed by hand, it's no longer a picked food's numbers.
-                setAdding((prev) => ({
-                  ...EMPTY_ADD,
-                  draft: { ...prev.draft, [m.key]: sanitize(value) },
-                }))
-              }
+              onChangeText={(value) => setDraft((prev) => ({ ...prev, [m.key]: sanitize(value) }))}
             />
           </View>
         ))}
       </View>
 
-      <View style={[styles.savedFood, !picked && styles.quickRow]}>
-        <SavedFoodBar
-          picked={picked?.food ?? null}
-          servings={picked?.servings ?? '1'}
-          onOpen={leaving(() => onPickFood(pickFood))}
-          onServingsChange={changeServings}
-          onClear={() => setAdding(EMPTY_ADD)}
-        />
-        {/* A picked food fills the row with its name and servings, so the
-            link steps aside until it's added or cleared. */}
-        {!picked ? (
-          <Pressable
-            onPress={leaving(onSearch)}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Smart Search"
-            style={({ pressed }) => [styles.searchLink, { opacity: pressed ? 0.6 : 1 }]}
-          >
-            <Ionicons name="sparkles-outline" size={15} color={c.muted} />
-            <Text style={[styles.searchLabel, { color: c.muted }]}>Smart Search</Text>
-            <Ionicons name="chevron-forward" size={13} color={c.faint} />
-          </Pressable>
-        ) : null}
+      <View style={styles.quickRow}>
+        <SavedFoodLink onOpen={leaving(onSavedFoods)} />
+        <Pressable
+          onPress={leaving(onSearch)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Smart Search"
+          style={({ pressed }) => [styles.searchLink, { opacity: pressed ? 0.6 : 1 }]}
+        >
+          <Ionicons name="sparkles-outline" size={15} color={c.muted} />
+          <Text style={[styles.searchLabel, { color: c.muted }]}>Smart Search</Text>
+          <Ionicons name="chevron-forward" size={13} color={c.faint} />
+        </Pressable>
       </View>
-
-      {picked && rows ? (
-        <TodayItems
-          rows={rows}
-          onChange={changeRow}
-          lookup={meals.lookup}
-          foods={foods}
-          recipeIds={recipeIds}
-        />
-      ) : null}
 
       <Pressable
         onPress={handleAdd}
@@ -362,9 +253,13 @@ const styles = StyleSheet.create({
   fields: { flexDirection: 'row' },
   field: { flex: 1 },
   fieldGap: { marginRight: SPACE.cards },
-  // As tall as a picked food's row, so picking one doesn't move the page.
-  savedFood: { marginTop: 12, minHeight: 34 },
-  quickRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  quickRow: {
+    marginTop: 12,
+    minHeight: 34,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
   // Matches the Saved food button beside it.
   searchLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 4 },
   searchLabel: { fontSize: 14, fontWeight: '600' },

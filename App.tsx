@@ -22,7 +22,7 @@ import { AppMenu, type Anchor, type MenuItem } from './src/components/AppMenu';
 import { CalendarSheet } from './src/components/CalendarSheet';
 import { DailyTargetsPage } from './src/components/DailyTargetsSheet';
 import { DayPager } from './src/components/DayPager';
-import { FoodPickerSheet } from './src/components/FoodPicker';
+import { FoodPickerSheet, type Picked } from './src/components/FoodPicker';
 import { FoodsSheet } from './src/components/FoodsSheet';
 import { MealsSheet } from './src/components/MealsSheet';
 import { SettingsSheet } from './src/components/SettingsSheet';
@@ -33,7 +33,7 @@ import { RecentEntries } from './src/components/RecentEntries';
 import { RunnerPage } from './src/components/RunnerSheet';
 import { TargetsSheet, type TargetsTab } from './src/components/TargetsSheet';
 import { TotalsPanel } from './src/components/TotalsPanel';
-import { addDays, dayTitle, type DayKey } from './src/date';
+import { addDays, dayTitle, toDayPhrase, type DayKey } from './src/date';
 import { runnerGoalForDay, runningWeek } from './src/fueling/dayGoal';
 import {
   energyReadable,
@@ -54,7 +54,7 @@ import {
 } from './src/profiles';
 import type { BodyProfile, DayGoal } from './src/targets/model';
 import { useFoods } from './src/foods';
-import { useMeals, type Pickable } from './src/meals';
+import { useMeals } from './src/meals';
 import { buzzLight, buzzSuccess } from './src/haptics';
 import { cheapestPerMonth, getPlans } from './src/premium/purchases';
 import { usePremium } from './src/premium/usePremium';
@@ -184,10 +184,9 @@ function Screen() {
   // food; null for today, whichever day that has become.
   const [earlierDay, setEarlierDay] = useState<DayKey | null>(null);
   const startDay = earlierDay ?? today;
-  // Set while the saved foods are open: who gets the one chosen.
-  const [picking, setPicking] = useState<{ pick: (food: Pickable) => void } | null>(null);
+  const [picking, setPicking] = useState(false);
   const [lastAdd, setLastAdd] = useState<
-    { day: DayKey; id: string; c: number; p: number; f: number } | null
+    { entries: { day: DayKey; id: string }[]; c: number; p: number; f: number } | null
   >(null);
 
   const screen = useRef<View>(null);
@@ -200,14 +199,16 @@ function Screen() {
     return true;
   };
 
-  const handleAdd = (values: Totals, name?: string, foodId?: string) => {
-    // Today's goes by the clock at the moment of the tap (see useLog).
-    const done =
-      day === today
-        ? add(values.c, values.p, values.f, name)
-        : { day, entry: addOn(day, values, name) };
-    if (foodId) markUsed(foodId);
-    setLastAdd({ day: done.day, id: done.entry.id, ...values });
+  /** Add these to the day showing, each its own entry. */
+  const handleAdd = (items: (Totals & Partial<Pick<Picked, 'name' | 'foodId'>>)[]) => {
+    const entries = items.map(({ c, p, f, name, foodId }) => {
+      if (foodId) markUsed(foodId);
+      // Today's goes by the clock at the moment of the tap (see useLog).
+      const done = day === today ? add(c, p, f, name) : { day, entry: addOn(day, { c, p, f }, name) };
+      return { day: done.day, id: done.entry.id };
+    });
+    const sum = (key: keyof Totals) => Math.round(items.reduce((n, i) => n + i[key], 0) * 10) / 10;
+    setLastAdd({ entries, c: sum('c'), p: sum('p'), f: sum('f') });
     buzzSuccess();
   };
 
@@ -220,7 +221,7 @@ function Screen() {
 
   const handleUndo = () => {
     if (!lastAdd) return;
-    remove(lastAdd.day, lastAdd.id);
+    for (const { day, id } of lastAdd.entries) remove(day, id);
     setLastAdd(null);
     buzzLight();
   };
@@ -235,8 +236,6 @@ function Screen() {
     },
     [markFoodUsed, markMealUsed],
   );
-
-  const recipeIds = useMemo(() => new Set(meals.recipes.map((r) => r.id)), [meals.recipes]);
 
   const openMenu = (menuButton: RefObject<View | null>) => {
     // The button's place relative to the screen view the menu is drawn in, so
@@ -417,7 +416,7 @@ function Screen() {
     },
   ];
   const startNew = (kind: 'meal' | 'recipe') => {
-    setPicking(null);
+    setPicking(false);
     setMealsStart(kind);
     setPage(mealsUnlocked ? 'meals' : 'premium');
   };
@@ -428,8 +427,8 @@ function Screen() {
 
   // What's new in this version, once, for people who had the app before it (not new downloads).
   // It waits until nothing else is open.
-  const whatsNew = useWhatsNew(hydrated, page === null && menuAnchor === null && picking === null);
-  const newPages = whatsNewPages({ rings: mainGoal !== null });
+  const whatsNew = useWhatsNew(hydrated, page === null && menuAnchor === null && !picking);
+  const newPages = whatsNewPages({ keys: whatsNew.keys, rings: mainGoal !== null });
 
   // Undo pill: fades in on an add, then fades itself back out a few seconds later.
   const toastOpacity = useRef(new Animated.Value(0)).current;
@@ -487,13 +486,10 @@ function Screen() {
             <AddPanel
               day={day}
               today={today}
-              foods={foods.foods}
-              meals={meals}
-              recipeIds={recipeIds}
               runnerSets={runnerSets}
               targetsLabel={targetsUnlocked || !runnerUnlocked || !runnerOn ? 'Targets' : 'Runner fueling'}
-              onAdd={handleAdd}
-              onPickFood={(pick) => setPicking({ pick })}
+              onAdd={(values) => handleAdd([values])}
+              onSavedFoods={() => setPicking(true)}
               onScan={() => openFor('label')}
               onSearch={() => openFor('search')}
               onTargets={() => openTargets()}
@@ -506,7 +502,7 @@ function Screen() {
               today={today}
               back={back}
               onBack={setBack}
-              busy={page !== null || picking !== null || menuAnchor !== null}
+              busy={page !== null || picking || menuAnchor !== null}
               onShorten={scrollUpFor}
               gutter={GUTTER}
               maxWidth={MAX_WIDTH + 2 * GUTTER}
@@ -559,6 +555,7 @@ function Screen() {
         onClose={closePage}
         log={log}
         today={today}
+        goalFor={(day) => targetsFor(day).goal}
         onAdd={addOn}
         onDelete={remove}
         onSetTotals={setDayTotals}
@@ -676,14 +673,19 @@ function Screen() {
       />
 
       <FoodPickerSheet
-        visible={picking !== null}
-        onClose={() => setPicking(null)}
+        visible={picking}
+        onClose={() => setPicking(false)}
         foods={meals.pantry.foods}
         recipes={meals.pantry.recipes}
         meals={meals.pantry.meals}
-        onPick={(food) => {
-          setPicking(null);
-          picking?.pick(food);
+        title="Saved food"
+        several={{
+          label: `Add to ${toDayPhrase(day, today)}`,
+          store: meals,
+          onAdd: (picked) => {
+            setPicking(false);
+            handleAdd(picked.map(({ values, name, foodId }) => ({ ...values, name, foodId })));
+          },
         }}
         onNewFood={(draft) => foods.saveFood(draft)}
         onNewRecipe={() => startNew('recipe')}

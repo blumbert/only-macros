@@ -363,12 +363,12 @@ export function useMeals(foods: Food[]) {
 
   const lookup = useMemo(() => perServingLookup(foods, meals), [foods, meals]);
 
-  /** Save a new one, or replace the one with `id`. Returns its id, or null if there was nothing to save. */
+  /** Save a new one, or replace the one with `id`. Returns its id, or null without a name. */
   const saveMeal = useCallback(
     (draft: MealDraft, id?: string): string | null => {
       const recipeIds = new Set(meals.filter((m) => m.kind === 'recipe').map((m) => m.id));
       const values = cleanDraft(draft, lookup, recipeIds);
-      if (!values.name || !values.items.length) return null;
+      if (!values.name) return id ?? null;
       const saveId = id ?? newId(values.kind);
       setMeals((prev) => {
         const existing = prev.find((m) => m.id === saveId);

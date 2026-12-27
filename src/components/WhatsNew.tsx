@@ -14,9 +14,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { NewsKey } from '../whatsNew';
 import { inset, lift, LINE, page, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 import { DaysShot } from './DaysShot';
 import { CardLook } from './FeatureShots';
+import { MonthShot } from './MonthShot';
+import { PickShot } from './PickShot';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -71,19 +74,40 @@ function Stage({ width, children }: { width: number; children: ReactNode }) {
   );
 }
 
-/** What's new in 1.0.13: the main screen's cards slide back to earlier days. */
+/**
+ * What's new in 1.0.13, a page for each of `keys`: the main screen's cards
+ * slide back to earlier days, several saved foods can be added at once, and the
+ * Calendar has the month's average macros.
+ */
 export function whatsNewPages(o: {
-  /** Whether the person's own totals show targets, so the picture looks like theirs. */
+  keys: NewsKey[];
+  /** Whether the person's own totals show targets, so it reads and looks like theirs. */
   rings: boolean;
 }): WhatsNewPage[] {
-  return [
-    {
+  // Two short lines each, so the pages come out the same height.
+  const pages: Record<NewsKey, WhatsNewPage> = {
+    days: {
       key: 'days',
       title: 'Past Days',
       body: 'Swipe to yesterday and earlier.\nAdd what you missed.',
       wide: (width, gutter) => <DaysShot width={width} gutter={gutter} rings={o.rings} />,
     },
-  ];
+    several: {
+      key: 'several',
+      title: 'Select Multiple Foods',
+      body: 'Set the servings for each.\nAdd them all at once.',
+      wide: (width, gutter) => <PickShot width={width} gutter={gutter} />,
+    },
+    calendar: {
+      key: 'calendar',
+      title: 'Monthly Averages',
+      body: o.rings
+        ? 'See them in the Calendar.\nTap a day for its targets.'
+        : 'Carbs, protein and fat.\nSee them in the Calendar.',
+      wide: (width, gutter) => <MonthShot width={width} gutter={gutter} />,
+    },
+  };
+  return o.keys.map((k) => pages[k]);
 }
 
 /**
@@ -112,6 +136,9 @@ export function WhatsNew({
   const scrollX = useRef(new Animated.Value(0)).current;
   const pager = useRef<ScrollView>(null);
   const [index, setIndex] = useState(0);
+  // The tallest wide picture's height: each gets that, so the titles line up.
+  const [tallest, setTallest] = useState(0);
+  const measured = (h: number) => setTallest((t) => Math.max(t, h));
   /** The page Next is sliding to, until it's there. */
   const heading = useRef<number | null>(null);
 
@@ -120,6 +147,7 @@ export function WhatsNew({
       Keyboard.dismiss();
       setShown(true);
       setIndex(0);
+      setTallest(0);
       heading.current = null;
       scrollX.setValue(0);
       appear.setValue(0);
@@ -216,7 +244,14 @@ export function WhatsNew({
             contentContainerStyle={styles.pages}
           >
             {pages.map((p) => (
-              <Page key={p.key} page={p} width={cardWidth} badge={pages.some((o) => o.premium)} />
+              <Page
+                key={p.key}
+                page={p}
+                width={cardWidth}
+                badge={pages.some((o) => o.premium)}
+                tallest={tallest}
+                onPicture={measured}
+              />
             ))}
           </Animated.ScrollView>
 
@@ -258,7 +293,19 @@ export function WhatsNew({
   );
 }
 
-function Page({ page, width, badge }: { page: WhatsNewPage; width: number; badge: boolean }) {
+function Page({
+  page,
+  width,
+  badge,
+  tallest,
+  onPicture,
+}: {
+  page: WhatsNewPage;
+  width: number;
+  badge: boolean;
+  tallest: number;
+  onPicture: (height: number) => void;
+}) {
   const { c, isDark } = useTheme();
   return (
     // A page of smaller things has no picture, so it sits in the middle of the space.
@@ -271,7 +318,11 @@ function Page({ page, width, badge }: { page: WhatsNewPage; width: number; badge
           </CardLook.Provider>
         </View>
       ) : null}
-      {page.wide ? <View style={styles.wide}>{page.wide(width, PAGE_PADDING)}</View> : null}
+      {page.wide ? (
+        <View style={[styles.wide, { minHeight: tallest }]}>
+          <View onLayout={(e) => onPicture(e.nativeEvent.layout.height)}>{page.wide(width, PAGE_PADDING)}</View>
+        </View>
+      ) : null}
       {/* Held in place on every page if any has it, so the titles line up as you swipe. */}
       {badge ? (
         <View
@@ -361,7 +412,7 @@ const styles = StyleSheet.create({
   pageCentered: { justifyContent: 'center', paddingBottom: 12 },
   premium: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 14 },
   hidden: { opacity: 0 },
-  wide: { marginHorizontal: -PAGE_PADDING },
+  wide: { marginHorizontal: -PAGE_PADDING, justifyContent: 'center' },
   stage: { borderRadius: RADIUS.card, padding: STAGE_PADDING, overflow: 'hidden' },
   // The picture's cards take the display's own look: no frame of their own.
   shotCard: { borderRadius: 0, borderWidth: 0, padding: SPACE.cardX, backgroundColor: 'transparent', boxShadow: 'none' },

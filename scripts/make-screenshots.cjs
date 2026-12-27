@@ -616,8 +616,8 @@ async function main() {
       await __wait(400);
     });
 
-    // The usual breakfast picked from Saved food: its totals in the fields and
-    // everything in it listed underneath, with one egg fewer than usual.
+    // The usual breakfast ticked in Saved food: its totals, and everything in it
+    // listed underneath, with one egg fewer than usual.
     screens['2-meals'] = await captureApp(page, async () => {
       __press('[aria-label="Pick a saved food"]');
       await __wait(900);
@@ -629,7 +629,7 @@ async function main() {
       __press(less[1]);
       await __wait(400);
     });
-    await page.evaluate(async () => { __press('[aria-label="Clear saved food"]'); await __wait(500); });
+    await page.evaluate(async () => { __press('Cancel'); await __wait(700); });
 
     // A recipe's own page: Meals & Recipes, the Recipes tab, scrambled eggs.
     screens['6-recipes'] = await captureApp(page, async () => {
@@ -639,7 +639,7 @@ async function main() {
       await __wait(500);
       __press('[aria-label="Edit Scrambled eggs"]');
       await __wait(900);
-      // Down to the buttons, so the whole recipe and its Save are in view.
+      // Down to the buttons, so the whole recipe is in view.
       const scroller = [...document.querySelectorAll('div')].filter(
         (d) => d.scrollHeight > d.clientHeight + 4 && getComputedStyle(d).overflowY !== 'visible',
       ).pop();

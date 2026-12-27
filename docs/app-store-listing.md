@@ -2,7 +2,7 @@
 
 The product page text. Each section below goes into the App Store Connect field
 of the same name. The limits are Apple's; recount after any edit (as written:
-name 25, subtitle 28, promotional text 110, keywords 95, description 3,611).
+name 25, subtitle 28, promotional text 110, keywords 95, description 3,758).
 
 Premium is an auto-renewable subscription, so Guideline 3.1.2 requires the
 description to keep its Terms of Use and Privacy Policy links (the last lines).
@@ -89,7 +89,10 @@ Training for a race? Get daily calorie and macro targets that move with your mil
 PREMIUM: SMART SEARCH
 No label handy? Describe what you ate in your own words — "half a quart of cookie dough ice cream from the farm stand" — and Smart Search looks up the product's nutrition label, or estimates from similar products when it can't find one, and works out the servings for you. Every estimate lands in the same editable form as a scanned label, with where it came from, so you can check it before you add it.
 
-Premium is an optional subscription that unlocks Smart Search (60 searches a month), Daily Targets and Runner fueling. Logging, label scanning, saved foods and the calendar are free, with no ads. If you used Runner fueling before Premium, it stays free for you.
+PREMIUM: MEALS & RECIPES
+Save your usual meals and recipes from your saved foods, then add a whole meal to today in one tap. Change any amount before you add it.
+
+Premium is an optional subscription that unlocks Smart Search (60 searches a month), Daily Targets, Runner fueling and Meals & Recipes. Logging, label scanning, saved foods and the calendar are free, with no ads. If you used Runner fueling before Premium, it stays free for you.
 
 PRIVATE BY DESIGN
 No account. No ads. No tracking. Your log, your targets, your runner profile and your label photos never leave your phone, and Apple Health data is read on your phone and never sent anywhere. Smart Search sends only the words you type to an AI service, to look up the food.
@@ -100,6 +103,6 @@ Premium is $3.99 a month or $29.99 a year in the US, billed to your Apple accoun
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://github.com/blumbert/only-macros/blob/main/PRIVACY.md
 
-## What's New in This Version (1.0.13)
+## What's New in This Version (1.0.14)
 
 See `release-notes.md`.

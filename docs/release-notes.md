@@ -12,8 +12,9 @@ what someone would notice.
 From 1.0.10, JavaScript-only bug fixes can go out as over-the-air updates
 from our own server (`server/updates`), never Expo's: `npm run update:preview`,
 check it on a phone switched to the test channel (hold the version line on the
-Premium page for 2 seconds), then `npm run update:promote`. Anything native, or
-a new feature, still goes out as an App Store release. Any computer with the
+Premium page for 2 seconds), then `npm run update:promote`. An update only reaches the version in
+app.json, so check which version is live on the App Store first and publish to
+every one still in use. Anything native, or a new feature, still goes out as an App Store release. Any computer with the
 repo and the signing key (`.keys/private-key.pem`, never committed; keep a
 backup off the computer) can publish: the script first downloads every update
 that's live, and stops rather than deploy without them. (EAS Update was tried for
@@ -41,9 +42,26 @@ The AI search server (`server/ai-search`) deploys separately with
 
 ---
 
+## 1.0.14
+
+Build 46, live since 2026-12-26. New App Store screenshots. The app itself is
+commit 0d5b4f4 with only the version number changed, built from a copy of this
+repo.
+
+```
+Updated App Store screenshots give you a closer look at logging macros, adding saved meals, and setting daily targets.
+```
+
+Sent over the air to 1.0.11 through 1.0.14 on 2026-12-27: sliding back to
+earlier days, targets and monthly average macros in the Calendar, adding several
+saved foods at once, meals and recipes that save as they're changed, and their
+What's New pages.
+
+---
+
 ## 1.0.13
 
-Build 45. Nine new screenshots on a gradient of the app's colours, in this order: logging,
+Build 45, live since 2026-12-24. Nine new screenshots on a gradient of the app's colours, in this order: logging,
 Meals, Daily Targets, scan (without the old camera hint), Smart Search, Recipes,
 Saved foods, calendar, Runner fueling. Everything below had already gone out
 over the air to 1.0.11 and 1.0.12.

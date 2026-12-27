@@ -11,7 +11,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const KEY = 'macrotracker.premium.v1';
+export const GRANDFATHER_KEY = 'macrotracker.premium.v1';
 
 /** The last build that shipped without Premium (1.0.6, build 19). */
 export const LAST_FREE_BUILD = 19;
@@ -55,21 +55,35 @@ export function grandfatheredByBuild(originalApplicationVersion: string | null |
  */
 export async function loadGrandfathered(): Promise<boolean> {
   try {
-    const stored = await AsyncStorage.getItem(KEY);
+    const stored = await AsyncStorage.getItem(GRANDFATHER_KEY);
     if (stored !== null) return JSON.parse(stored)?.grandfathered === true;
     const values = await Promise.all(EARLIER_DATA.map((k) => AsyncStorage.getItem(k)));
     const grandfathered = hasEarlierData(values);
-    await AsyncStorage.setItem(KEY, JSON.stringify({ grandfathered, decidedAt: Date.now() }));
+    await AsyncStorage.setItem(GRANDFATHER_KEY, JSON.stringify({ grandfathered, decidedAt: Date.now() }));
     return grandfathered;
   } catch {
     return false;
   }
 }
 
+/**
+ * When the app was first opened on this phone, from what's stored above: 0 for
+ * anyone from before Premium, and null when it isn't known (yet).
+ */
+export function firstOpened(stored: string | null): number | null {
+  try {
+    const v = stored ? JSON.parse(stored) : null;
+    if (v?.grandfathered === true) return 0;
+    return typeof v?.decidedAt === 'number' ? v.decidedAt : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Marks this phone grandfathered for good (from the RevenueCat build check). */
 export async function rememberGrandfathered(): Promise<void> {
   try {
-    await AsyncStorage.setItem(KEY, JSON.stringify({ grandfathered: true, decidedAt: Date.now() }));
+    await AsyncStorage.setItem(GRANDFATHER_KEY, JSON.stringify({ grandfathered: true, decidedAt: Date.now() }));
   } catch {
     // Still true for this session; it'll be worked out again next launch.
   }

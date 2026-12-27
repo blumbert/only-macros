@@ -8,10 +8,9 @@ import { servingsName, type Food } from '../foods';
 import type { Pantry } from '../meals';
 import { parseMacroInput, sanitizeMacroInput } from '../macroInput';
 import { scale } from '../nutrition/parseLabel';
-import { calories, sumDay, type Entry, type Totals } from '../storage';
+import { sumDay, type Entry, type Totals } from '../storage';
 import {
   formatGrams,
-  formatNumber,
   inset,
   LINE,
   type MacroKey,
@@ -26,11 +25,14 @@ import {
 } from '../theme';
 import { FoodPickerSheet, SavedFoodBar } from './FoodPicker';
 import { DoneTextInput } from './DoneTextInput';
-import { GramValue } from './TargetsNumbers';
+import { MacroSummary, type Goal } from './MacroSummary';
 
 type Props = {
   day: DayKey;
   entries: Entry[];
+  /** The day's targets, to show its progress toward them. */
+  goal: Goal | null;
+  isToday: boolean;
   /** Future days can be looked at, but not logged against. */
   editable: boolean;
   onAdd: (values: Totals, name?: string) => void;
@@ -65,6 +67,8 @@ const draftFor = (food: Food, servings: number): Draft => toDraft(scale(food, se
 export function DayCard({
   day,
   entries,
+  goal,
+  isToday,
   editable,
   onAdd,
   onDelete,
@@ -82,7 +86,6 @@ export function DayCard({
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const totals = sumDay(entries);
-  const kcal = calories(totals);
   const logged = entries.length > 0;
 
   // Moving to another day closes the editor rather than carrying a half-typed
@@ -309,25 +312,8 @@ export function DayCard({
             ))
           )}
         </>
-      ) : logged ? (
-        <>
-          <View style={styles.readRow}>
-            {MACROS.map((m) => (
-              <View key={m.key} style={styles.readCol}>
-                <Text style={[styles.readLetter, { color: c.macro[m.key] }]}>{m.name}</Text>
-                <GramValue value={formatGrams(totals[m.key])} size={24} />
-              </View>
-            ))}
-          </View>
-          <View style={[styles.divider, { backgroundColor: c.border }]} />
-          <View style={styles.calorieRow}>
-            <Text style={[styles.calorieLabel, { color: c.muted }]}>Calories</Text>
-            <Text style={[styles.kcal, { color: c.text }]}>
-              {formatNumber(kcal)}
-              <Text style={[styles.unit, { color: c.faint }]}> kcal</Text>
-            </Text>
-          </View>
-        </>
+      ) : logged || (isToday && goal) ? (
+        <MacroSummary totals={totals} goal={goal} />
       ) : (
         <Text style={[styles.empty, { color: c.muted }]}>Nothing logged</Text>
       )}
@@ -424,19 +410,7 @@ const styles = StyleSheet.create({
   date: { ...TEXT.row, flexShrink: 1 },
   done: { ...TEXT.link },
   sectionLabel: { ...TEXT.label, marginTop: 14, marginBottom: 8 },
-  readRow: { flexDirection: 'row', marginTop: 12 },
-  readCol: { flex: 1, alignItems: 'center' },
-  readLetter: { fontSize: 14, fontWeight: '700', letterSpacing: 0, marginBottom: 2 },
-  unit: { fontSize: 14, fontWeight: '500' },
-  calorieLabel: { fontSize: 15, fontWeight: '500' },
   divider: { height: LINE, marginTop: 14 },
-  calorieRow: {
-    marginTop: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-  },
-  kcal: { fontSize: 20, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
   empty: { ...TEXT.hint, marginTop: 8 },
   noEntries: { ...TEXT.hint },
   macroRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

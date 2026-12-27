@@ -1,10 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { confirmDestructive } from '../confirm';
 import type { FoodsStore } from '../foods';
-import { parseMacroInput } from '../macroInput';
 import {
   amountText,
   liveItem,
@@ -18,16 +17,11 @@ import {
   type MealsStore,
   type Pickable,
 } from '../meals';
-import { calories, MAX_NAME, type Totals } from '../storage';
+import { MAX_NAME } from '../storage';
 import {
-  formatGrams,
-  formatNumber,
   inset,
   LINE,
   lift,
-  MACROS,
-  NUMBERS,
-  primary,
   RADIUS,
   SIZE,
   SPACE,
@@ -36,9 +30,10 @@ import {
 } from '../theme';
 import { DoneTextInput } from './DoneTextInput';
 import { FoodPickerSheet } from './FoodPicker';
+import { MacroLine } from './MacroLine';
 import { ServingsInput } from './ServingsInput';
 
-/** A line of the editor: the item, and its servings as typed. */
+/** A line of the editor: the item, and its servings as typed. While that's empty, the servings from before still count. */
 type Row = MealItem & { key: string; amount: string };
 
 let rowCounter = 0;
@@ -46,16 +41,16 @@ const rowKey = () => `row-${(rowCounter++).toString(36)}`;
 
 const typedAmount = (n: number) => String(Math.round(n * 100) / 100);
 
-const WORDS: Record<MealKind, { noun: string; placeholder: string; items: string; add: string; picker: string }> = {
+const WORDS: Record<MealKind, { title: string; placeholder: string; items: string; add: string; picker: string }> = {
   meal: {
-    noun: 'meal',
+    title: 'Meal',
     placeholder: 'Name',
     items: 'In This Meal',
     add: 'Add a food or recipe',
     picker: 'Add to meal',
   },
   recipe: {
-    noun: 'recipe',
+    title: 'Recipe',
     placeholder: 'Name',
     items: 'Ingredients',
     add: 'Add an ingredient',
@@ -67,7 +62,8 @@ const WORDS: Record<MealKind, { noun: string; placeholder: string; items: string
  * Making or changing a meal or recipe: a name, what's in it and how much of
  * each, and for a recipe how many servings it makes. Things come from the
  * saved foods (and, for a meal, recipes), and a food that isn't saved yet can
- * be made right here, which saves it to the foods too.
+ * be made right here, which saves it to the foods too. Every change is saved as
+ * it's made; a new one from the moment it has a name or something in it.
  */
 export function MealEditor({
   kind,
@@ -80,7 +76,7 @@ export function MealEditor({
   meal?: Meal;
   foods: FoodsStore;
   meals: MealsStore;
-  /** Saved, deleted or cancelled. */
+  /** Back to the list, or deleted. */
   onDone: () => void;
 }) {
   const { c, isDark } = useTheme();
@@ -100,12 +96,44 @@ export function MealEditor({
   }, [foods.foods]);
   const recipeIds = useMemo(() => new Set(meals.recipes.map((r) => r.id)), [meals.recipes]);
 
-  const items: MealItem[] = rows.map((r) => ({ ...r, servings: parseMacroInput(r.amount) }));
-  const counted = items.filter((i) => i.servings > 0);
-  const makesNumber = parseMacroInput(makes);
-  const total = mealTotals({ items: counted }, meals.lookup);
-  const each = perServing({ items: counted, makes: makesNumber || 1 }, meals.lookup);
-  const canSave = !!name.trim() && counted.length > 0 && (kind === 'meal' || makesNumber > 0);
+  // While the field is empty, the number from before stands.
+  const [makesNumber, setMakesNumber] = useState(meal?.makes ?? 1);
+  const changeMakes = (value: string, amount: number) => {
+    setMakes(value);
+    setMakesNumber(amount);
+  };
+  const changeAmount = (key: string, amount: string, servings: number) =>
+    setRows((prev) => prev.map((r) => (r.key === key ? { ...r, amount, servings } : r)));
+  const total = mealTotals({ items: rows }, meals.lookup);
+  const each = perServing({ items: rows, makes: makesNumber }, meals.lookup);
+
+  // The name to save: with the field emptied, the one it had before that, or "New Meal".
+  const [lastName, setLastName] = useState(meal?.name ?? `New ${words.title}`);
+  const nameBefore = useRef(lastName);
+  const changeName = (value: string) => {
+    setName(value);
+    setLastName(value.trim() || nameBefore.current);
+  };
+
+  // A new one gets its id the first time it's saved.
+  const [id, setId] = useState<string | null>(meal?.id ?? null);
+  const started = id !== null || !!name.trim() || rows.length > 0;
+  const { saveMeal } = meals;
+  const save = useRef(saveMeal);
+  save.current = saveMeal;
+  const opened = useRef(true);
+  useEffect(() => {
+    // Opening it isn't a change.
+    if (opened.current) {
+      opened.current = false;
+      return;
+    }
+    if (!started) return;
+    const items = rows.map(({ key: _key, amount: _amount, ...item }) => item);
+    setId(save.current({ kind, name: lastName, items, makes: kind === 'recipe' ? makesNumber : 1 }, id ?? undefined));
+    // Its own id coming back isn't a change to save again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, lastName, rows, makesNumber, started]);
 
   const add = (picked: Pickable) => {
     setPickerOpen(false);
@@ -114,7 +142,7 @@ export function MealEditor({
       const existing = prev.find((r) => r.ref === picked.id);
       if (existing) {
         return prev.map((r) =>
-          r === existing ? { ...r, amount: typedAmount(parseMacroInput(r.amount) + 1) } : r,
+          r === existing ? { ...r, servings: r.servings + 1, amount: typedAmount(r.servings + 1) } : r,
         );
       }
       if (prev.length >= MAX_ITEMS) return prev;
@@ -125,208 +153,165 @@ export function MealEditor({
     });
   };
 
-  const save = () => {
-    if (!canSave) return;
-    meals.saveMeal({ kind, name, items: counted, makes: kind === 'recipe' ? makesNumber : 1 }, meal?.id);
-    onDone();
-  };
-
   const remove = () => {
-    if (!meal) return;
+    if (!id) return;
     const inMeals =
-      kind === 'recipe' ? meals.mealsOnly.filter((m) => m.items.some((i) => i.ref === meal.id)).length : 0;
+      kind === 'recipe' ? meals.mealsOnly.filter((m) => m.items.some((i) => i.ref === id)).length : 0;
     confirmDestructive({
-      title: `Delete ${meal.name}?`,
+      title: `Delete ${lastName}?`,
       message:
         inMeals > 0
           ? `${inMeals === 1 ? 'A meal uses' : `${inMeals} meals use`} it. They keep its macros.`
           : undefined,
       confirmLabel: 'Delete',
       onConfirm: () => {
-        meals.removeMeal(meal.id);
+        meals.removeMeal(id);
         onDone();
       },
     });
   };
 
   return (
-    <View style={[styles.card, inset(c, isDark)]}>
-      <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>
-        {meal ? `Edit ${words.noun === 'meal' ? 'Meal' : 'Recipe'}` : `New ${words.noun === 'meal' ? 'Meal' : 'Recipe'}`}
-      </Text>
-      <DoneTextInput
-        value={name}
-        onChangeText={setName}
-        placeholder={words.placeholder}
-        placeholderTextColor={c.faint}
-        selectionColor={c.text}
-        maxLength={MAX_NAME}
-        returnKeyType="done"
-        accessibilityLabel={`${words.noun === 'meal' ? 'Meal' : 'Recipe'} name`}
-        style={[styles.input, { color: c.text, backgroundColor: c.surface, borderColor: c.border }]}
-      />
-
-      {kind === 'recipe' ? (
-        <>
-          <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>Servings</Text>
-          <ServingsInput value={makes} onChange={setMakes} noUnit />
-        </>
-      ) : null}
-
-      <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>{words.items}</Text>
-      {rows.length === 0 ? null : (
-        <View>
-          {rows.map((row, i) => {
-            const live = liveItem({ ...row, servings: parseMacroInput(row.amount) }, meals.lookup);
-            const amount = live.servings;
-            // What that many servings comes to in the food's own words ("¼ cup",
-            // "3 large"). A recipe, or a food with no serving size, is counted
-            // in servings.
-            const serving = amount > 0 ? amountText(amount, servingOf.get(row.ref)) : null;
-            return (
-              <View
-                key={row.key}
-                style={[styles.item, i === 0 ? styles.itemFirst : { borderTopWidth: LINE, borderTopColor: c.border }]}
-              >
-                <View style={styles.itemTop}>
-                  <Text style={[styles.itemName, { color: c.text }]} numberOfLines={1}>
-                    {live.name}
-                  </Text>
-                  <Pressable
-                    onPress={() => setRows((prev) => prev.filter((r) => r.key !== row.key))}
-                    hitSlop={10}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove ${live.name}`}
-                    style={styles.remove}
-                  >
-                    <Ionicons name="close-circle" size={20} color={c.faint} />
-                  </Pressable>
-                </View>
-                <MacroLine totals={{ c: live.c * amount, p: live.p * amount, f: live.f * amount }} small />
-                {/* The stepper on the left and what it comes to on the right, the same on every row. */}
-                <View style={styles.itemBottom}>
-                  <ServingsInput
-                    value={row.amount}
-                    onChange={(value) =>
-                      setRows((prev) => prev.map((r) => (r.key === row.key ? { ...r, amount: value } : r)))
-                    }
-                    compact
-                    noUnit
-                  />
-                  <Text style={[styles.itemServing, { color: c.muted }]} numberOfLines={1}>
-                    {recipeIds.has(row.ref) ? (serving ? `Recipe · ${serving}` : 'Recipe') : serving}
-                  </Text>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-      )}
-
-      <Pressable
-        onPress={() => setPickerOpen(true)}
-        disabled={rows.length >= MAX_ITEMS}
-        accessibilityRole="button"
-        style={({ pressed }) => [
-          styles.addItem,
-          rows.length === 0 && { marginTop: 0 },
-          { backgroundColor: c.surface, borderColor: c.border, opacity: rows.length >= MAX_ITEMS ? 0.35 : pressed ? 0.6 : 1 },
-          lift(isDark),
-        ]}
-      >
-        <Ionicons name="add" size={18} color={c.text} />
-        <Text style={[styles.addItemLabel, { color: c.text }]}>{words.add}</Text>
+    <>
+      <Pressable onPress={onDone} hitSlop={10} accessibilityRole="button" style={styles.back}>
+        <Ionicons name="chevron-back" size={18} color={c.muted} />
+        <Text style={[styles.backLabel, { color: c.muted }]}>Back</Text>
       </Pressable>
+      <View style={[styles.card, inset(c, isDark)]}>
+        <Text style={[styles.eyebrow, styles.sectionLabel, { color: c.muted }]}>
+          {meal ? `Edit ${words.title}` : `New ${words.title}`}
+        </Text>
+        <DoneTextInput
+          value={name}
+          onFocus={() => {
+            nameBefore.current = lastName;
+          }}
+          onChangeText={changeName}
+          placeholder={id ? lastName : words.placeholder}
+          placeholderTextColor={c.faint}
+          selectionColor={c.text}
+          maxLength={MAX_NAME}
+          returnKeyType="done"
+          accessibilityLabel={`${words.title} name`}
+          style={[styles.input, { color: c.text, backgroundColor: c.surface, borderColor: c.border }]}
+        />
 
-      {counted.length > 0 ? (
-        <View style={[styles.totals, { borderTopColor: c.border }]}>
-          <View style={styles.totalRow}>
-            <Text style={[styles.eyebrow, { color: c.muted }]}>
-              {kind === 'recipe' ? 'Whole Recipe' : 'Whole Meal'}
-            </Text>
-            <MacroLine totals={total} />
+        {kind === 'recipe' ? (
+          <>
+            <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>Servings</Text>
+            <ServingsInput value={makes} onChange={changeMakes} counts={makesNumber} noUnit />
+          </>
+        ) : null}
+
+        <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>{words.items}</Text>
+        {rows.length === 0 ? null : (
+          <View>
+            {rows.map((row, i) => {
+              const live = liveItem(row, meals.lookup);
+              const amount = live.servings;
+              // What that many servings comes to in the food's own words ("¼ cup",
+              // "3 large"). A recipe, or a food with no serving size, is counted
+              // in servings.
+              const serving = amountText(amount, servingOf.get(row.ref));
+              return (
+                <View
+                  key={row.key}
+                  style={[styles.item, i === 0 ? styles.itemFirst : { borderTopWidth: LINE, borderTopColor: c.border }]}
+                >
+                  <View style={styles.itemTop}>
+                    <Text style={[styles.itemName, { color: c.text }]} numberOfLines={1}>
+                      {live.name}
+                    </Text>
+                    <Pressable
+                      onPress={() => setRows((prev) => prev.filter((r) => r.key !== row.key))}
+                      hitSlop={10}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${live.name}`}
+                      style={styles.remove}
+                    >
+                      <Ionicons name="close-circle" size={20} color={c.faint} />
+                    </Pressable>
+                  </View>
+                  <MacroLine totals={{ c: live.c * amount, p: live.p * amount, f: live.f * amount }} small />
+                  {/* The stepper on the left and what it comes to on the right, the same on every row. */}
+                  <View style={styles.itemBottom}>
+                    <ServingsInput
+                      value={row.amount}
+                      onChange={(value, amount) => changeAmount(row.key, value, amount)}
+                      counts={row.servings}
+                      compact
+                      noUnit
+                    />
+                    <Text style={[styles.itemServing, { color: c.muted }]} numberOfLines={1}>
+                      {recipeIds.has(row.ref) ? `Recipe · ${serving}` : serving}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
           </View>
-          {/* Making one serving, the whole recipe is the serving: no second line saying so. */}
-          {kind === 'recipe' && makesNumber > 0 && makesNumber !== 1 ? (
-            <View style={[styles.totalRow, styles.totalGap]}>
-              <Text style={[styles.eyebrow, { color: c.muted }]}>
-                Per Serving · {makesText(makesNumber)}
-              </Text>
-              <MacroLine totals={each} />
-            </View>
-          ) : null}
-        </View>
-      ) : null}
+        )}
 
-      <View style={styles.formActions}>
-        {meal ? (
+        <Pressable
+          onPress={() => setPickerOpen(true)}
+          disabled={rows.length >= MAX_ITEMS}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.addItem,
+            rows.length === 0 && { marginTop: 0 },
+            { backgroundColor: c.surface, borderColor: c.border, opacity: rows.length >= MAX_ITEMS ? 0.35 : pressed ? 0.6 : 1 },
+            lift(isDark),
+          ]}
+        >
+          <Ionicons name="add" size={18} color={c.text} />
+          <Text style={[styles.addItemLabel, { color: c.text }]}>{words.add}</Text>
+        </Pressable>
+
+        {rows.length > 0 ? (
+          <View style={[styles.totals, { borderTopColor: c.border }]}>
+            <View style={styles.totalRow}>
+              <Text style={[styles.eyebrow, { color: c.muted }]}>
+                {kind === 'recipe' ? 'Whole Recipe' : 'Whole Meal'}
+              </Text>
+              <MacroLine totals={total} />
+            </View>
+            {/* Making one serving, the whole recipe is the serving: no second line saying so. */}
+            {kind === 'recipe' && makesNumber !== 1 ? (
+              <View style={[styles.totalRow, styles.totalGap]}>
+                <Text style={[styles.eyebrow, { color: c.muted }]}>
+                  Per Serving · {makesText(makesNumber)}
+                </Text>
+                <MacroLine totals={each} />
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
+        {id ? (
           <Pressable onPress={remove} hitSlop={8} accessibilityRole="button" style={styles.deleteButton}>
             <Ionicons name="trash-outline" size={18} color={c.muted} />
             <Text style={[styles.deleteLabel, { color: c.muted }]}>Delete</Text>
           </Pressable>
-        ) : (
-          <View />
-        )}
-        <View style={styles.formButtons}>
-          <Pressable
-            onPress={onDone}
-            hitSlop={8}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.secondary,
-              { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? 0.6 : 1 },
-              lift(isDark),
-            ]}
-          >
-            <Text style={[styles.secondaryLabel, { color: c.text }]}>Cancel</Text>
-          </Pressable>
-          <Pressable
-            onPress={save}
-            disabled={!canSave}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.primary,
-              { backgroundColor: primary(c, canSave).fill, opacity: pressed ? 0.8 : 1 },
-            ]}
-          >
-            <Text style={[styles.primaryLabel, { color: primary(c, canSave).ink }]}>Save</Text>
-          </Pressable>
-        </View>
+        ) : null}
+
+        <FoodPickerSheet
+          visible={pickerOpen}
+          onClose={() => setPickerOpen(false)}
+          title={words.picker}
+          foods={meals.pantry.foods}
+          // A recipe is made of foods; a meal can have recipes in it too.
+          recipes={kind === 'meal' ? meals.pantry.recipes : []}
+          onPick={add}
+          onNewFood={(draft) => foods.saveFood(draft)}
+        />
       </View>
-
-      <FoodPickerSheet
-        visible={pickerOpen}
-        onClose={() => setPickerOpen(false)}
-        title={words.picker}
-        foods={meals.pantry.foods}
-        // A recipe is made of foods; a meal can have recipes in it too.
-        recipes={kind === 'meal' ? meals.pantry.recipes : []}
-        onPick={add}
-        onNewFood={(draft) => foods.saveFood(draft)}
-      />
-    </View>
-  );
-}
-
-/** "47.2C 42P 20.8F · 560 kcal", in the macros' colours. */
-export function MacroLine({ totals, small }: { totals: Totals; small?: boolean }) {
-  const { c } = useTheme();
-  return (
-    <View style={styles.lineRow}>
-      {MACROS.map((m) => (
-        <Text key={m.key} style={[small ? styles.lineSmall : [styles.line, styles.lineMacro], { color: c.macro[m.key] }]}>
-          {formatGrams(Math.round(totals[m.key] * 10) / 10)}
-          {m.letter}
-        </Text>
-      ))}
-      <Text style={[styles.kcal, !small && styles.kcalEnd, { color: c.muted }]}>
-        {formatNumber(calories(totals))} kcal
-      </Text>
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, paddingVertical: 4, marginBottom: 8 },
+  backLabel: TEXT.link,
   card: {
     borderRadius: RADIUS.card,
     borderWidth: LINE,
@@ -370,41 +355,7 @@ const styles = StyleSheet.create({
   totals: { marginTop: 16, paddingTop: 14, borderTopWidth: LINE },
   totalRow: { gap: 4 },
   totalGap: { marginTop: 12 },
-  lineRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10 },
-  line: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  // As wide as most amounts, so a recipe's two totals line up in columns.
-  lineMacro: { minWidth: 52 },
-  lineSmall: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  // The calories stay the quieter part of a total.
-  kcal: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  kcalEnd: { marginLeft: 'auto' },
-  formActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 16,
-  },
-  formButtons: { flexDirection: 'row', gap: 8 },
   // The icon has empty room on its left: this puts the can at the card's text edge.
-  deleteButton: { flexDirection: 'row', alignItems: 'center', gap: 4, height: SIZE.small, marginLeft: -2 },
+  deleteButton: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', height: SIZE.small, marginTop: 16, marginLeft: -2 },
   deleteLabel: { ...TEXT.link },
-  secondary: {
-    height: SIZE.small,
-    minWidth: 84,
-    paddingHorizontal: 16,
-    borderRadius: RADIUS.field,
-    borderWidth: LINE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryLabel: { ...TEXT.link },
-  primary: {
-    height: SIZE.small,
-    minWidth: 84,
-    paddingHorizontal: 16,
-    borderRadius: RADIUS.field,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryLabel: { ...TEXT.link },
 });

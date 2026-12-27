@@ -20,16 +20,20 @@ import {
   type DayKey,
 } from '../date';
 import type { Pantry } from '../meals';
-import { calories, sumDay, type Log, type Totals } from '../storage';
-import { formatNumber, lift, LINE, NUMBERS, RADIUS, useTheme } from '../theme';
+import { averageTotals, calories, sumDay, type Log, type Totals } from '../storage';
+import { lift, LINE, SPACE, useTheme } from '../theme';
 import { DayCard } from './DayCard';
 import { KeyboardScrollView } from './KeyboardDone';
+import type { Goal } from './MacroSummary';
+import { DayFace, daysLogged, MonthlyAverage } from './MonthParts';
 
 type Props = {
   visible: boolean;
   onClose: () => void;
   log: Log;
   today: DayKey;
+  /** A day's targets, as on the main screen; null where it shows none. */
+  goalFor: (day: DayKey) => Goal | null;
   onAdd: (day: DayKey, values: Totals, name?: string) => void;
   onDelete: (day: DayKey, id: string) => void;
   onSetTotals: (day: DayKey, values: Totals) => void;
@@ -45,13 +49,14 @@ export function CalendarSheet({
   onClose,
   log,
   today,
+  goalFor,
   onAdd,
   onDelete,
   onSetTotals,
   pantry,
   onFoodUsed,
 }: Props) {
-  const { c, isDark } = useTheme();
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
 
   const [cursor, setCursor] = useState(() => {
@@ -79,8 +84,7 @@ export function CalendarSheet({
   const month = useMemo(() => {
     const stats = new Map<DayKey, DayStat>();
     let max = 0;
-    let sum = 0;
-    let finished = 0;
+    const finished: Totals[] = [];
     for (const key of cells) {
       if (!key) continue;
       const totals = sumDay(log[key]);
@@ -89,19 +93,12 @@ export function CalendarSheet({
       stats.set(key, { totals, kcal });
       if (kcal > max) max = kcal;
       // Today is still being logged. The moment breakfast goes in it would
-      // count as a whole day at breakfast's calories and drag the average
+      // count as a whole day at breakfast's numbers and drag the averages
       // down until midnight, so only finished days feed it.
       if (key === today) continue;
-      sum += kcal;
-      finished++;
+      finished.push(totals);
     }
-    return {
-      stats,
-      max,
-      logged: stats.size,
-      finished,
-      average: finished ? sum / finished : 0,
-    };
+    return { stats, max, logged: stats.size, average: averageTotals(finished) };
   }, [cells, log, today]);
 
   const atCurrentMonth = useMemo(() => {
@@ -114,16 +111,6 @@ export function CalendarSheet({
       const d = new Date(prev.year, prev.month + delta, 1);
       return { year: d.getFullYear(), month: d.getMonth() };
     });
-  };
-
-  // Heat tint: the bigger a day's calorie total, the more the cell stands out.
-  const tint = (kcal: number) => {
-    if (!kcal || !month.max) return 'transparent';
-    const intensity = 0.25 + 0.75 * (kcal / month.max);
-    const alpha = isDark ? 0.05 + 0.13 * intensity : 0.03 + 0.1 * intensity;
-    return isDark
-      ? 'rgba(243, 245, 249, ' + alpha.toFixed(3) + ')'
-      : 'rgba(13, 17, 23, ' + alpha.toFixed(3) + ')';
   };
 
   return (
@@ -201,27 +188,14 @@ export function CalendarSheet({
                     (stat ? ', ' + Math.round(stat.kcal) + ' calories' : ', nothing logged')
                   }
                 >
-                  <View
-                    style={[
-                      styles.cellInner,
-                      { backgroundColor: tint(stat ? stat.kcal : 0) },
-                      // One ring, two strengths: quiet for today, strong for the open day.
-                      isToday && { borderWidth: 2, borderColor: c.faint },
-                      isSelected && { borderWidth: 2, borderColor: c.text },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.cellDay,
-                        { color: isFuture ? c.faint : stat ? c.text : c.muted },
-                      ]}
-                    >
-                      {fromDayKey(key).getDate()}
-                    </Text>
-                    <Text style={[styles.cellKcal, { color: stat ? c.muted : 'transparent' }]}>
-                      {stat ? formatNumber(stat.kcal) : '0'}
-                    </Text>
-                  </View>
+                  <DayFace
+                    date={fromDayKey(key).getDate()}
+                    kcal={stat ? stat.kcal : 0}
+                    max={month.max}
+                    today={isToday}
+                    selected={isSelected}
+                    future={isFuture}
+                  />
                 </Pressable>
               );
             })}
@@ -230,6 +204,8 @@ export function CalendarSheet({
           <DayCard
             day={selected}
             entries={log[selected] ?? []}
+            goal={visible && selected <= today ? goalFor(selected) : null}
+            isToday={selected === today}
             editable={selected <= today}
             onAdd={(values, name) => onAdd(selected, values, name)}
             onDelete={(id) => onDelete(selected, id)}
@@ -238,14 +214,16 @@ export function CalendarSheet({
             onFoodUsed={onFoodUsed}
           />
 
-          <Text style={[styles.summary, { color: c.faint }]}>
-            {month.logged === 0
-              ? 'No days logged this month'
-              : month.logged +
-                (month.logged === 1 ? ' day logged' : ' days logged') +
-                // With only today logged there is no finished day to average.
-                (month.finished ? '  ·  ' + formatNumber(month.average) + ' kcal average' : '')}
-          </Text>
+          {month.average ? (
+            <View style={styles.average}>
+              <MonthlyAverage average={month.average} logged={month.logged} />
+            </View>
+          ) : (
+            // With only today logged there is no finished day to average.
+            <Text style={[styles.summary, { color: c.faint }]}>
+              {month.logged === 0 ? 'No days logged this month' : daysLogged(month.logged)}
+            </Text>
+          )}
         </KeyboardScrollView>
         </View>
       </View>
@@ -328,13 +306,6 @@ const styles = StyleSheet.create({
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -2.5 },
   cell: { width: '14.2857%', aspectRatio: 0.92, padding: 2.5 },
-  cellInner: {
-    flex: 1,
-    borderRadius: RADIUS.field,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cellDay: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
-  cellKcal: { fontSize: 10, fontWeight: '600', marginTop: 1, fontVariant: ['tabular-nums'], fontFamily: NUMBERS },
+  average: { marginTop: SPACE.cards },
   summary: { marginTop: 16, textAlign: 'center', fontSize: 12, fontWeight: '600' },
 });

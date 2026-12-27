@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
+  Keyboard,
   Modal,
   Platform,
   Pressable,
@@ -12,12 +14,16 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Food, FoodDraft } from '../foods';
-import type { Pickable } from '../meals';
+import type { MealsStore, Pickable } from '../meals';
+import { pickNote, pickName, pickTotals, startPick, withRow, withServings, type Pick as Ticked } from '../picking';
+import type { Totals } from '../storage';
 import { inset, LINE, lift, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
+import { PickRow } from './PickRow';
 import { FoodForm, FoodRow } from './SavedFoodForm';
 import { ServingsInput } from './ServingsInput';
 import { KeyboardScrollView } from './KeyboardDone';
 import { DoneTextInput } from './DoneTextInput';
+import { TodayItems } from './TodayChanges';
 
 /** Search shows once the list is long enough to need it. */
 const SEARCH_FROM = 8;
@@ -25,10 +31,28 @@ const SEARCH_FROM = 8;
 /** Phones narrower than this leave off the word "servings", so the food's name can be read. */
 const UNIT_FROM = 360;
 
+/** The quiet button that opens the saved foods. */
+export function SavedFoodLink({ onOpen }: { onOpen: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onOpen}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel="Pick a saved food"
+      style={({ pressed }) => [styles.pickButton, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      <Ionicons name="bookmark-outline" size={15} color={c.muted} />
+      <Text style={[styles.pickLabel, { color: c.muted }]}>Saved food</Text>
+      <Ionicons name="chevron-down" size={13} color={c.faint} />
+    </Pressable>
+  );
+}
+
 /**
- * The small saved-food line under the main screen's macro fields. Empty, it's
- * a single quiet button; with a food picked, it shows the food and how many
- * servings, and the fields above hold the grams for that many.
+ * The small saved-food line under the Calendar's fields to add to a day.
+ * Empty, it's the quiet button; with a food picked, it shows the food and how
+ * many servings, and the fields above hold the grams for that many.
  */
 export function SavedFoodBar({
   picked,
@@ -46,21 +70,7 @@ export function SavedFoodBar({
   const { c, isDark } = useTheme();
   const { width } = useWindowDimensions();
 
-  if (!picked) {
-    return (
-      <Pressable
-        onPress={onOpen}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel="Pick a saved food"
-        style={({ pressed }) => [styles.pickButton, { opacity: pressed ? 0.6 : 1 }]}
-      >
-        <Ionicons name="bookmark-outline" size={15} color={c.muted} />
-        <Text style={[styles.pickLabel, { color: c.muted }]}>Saved food</Text>
-        <Ionicons name="chevron-down" size={13} color={c.faint} />
-      </Pressable>
-    );
-  }
+  if (!picked) return <SavedFoodLink onOpen={onOpen} />;
 
   return (
     <View style={styles.pickedRow}>
@@ -93,6 +103,17 @@ export function SavedFoodBar({
   );
 }
 
+/** A ticked food, ready for the log. */
+export type Picked = { values: Totals; name: string; foodId: string };
+
+/** Ticking several and adding them all at once, in place of picking one. */
+type Several = {
+  /** "Add to today" */
+  label: string;
+  store: Pick<MealsStore, 'meals' | 'recipes' | 'lookup'>;
+  onAdd: (picked: Picked[]) => void;
+};
+
 type Section = { key: string; heading: string; items: Pickable[]; newLabel: string; onNew?: () => void };
 
 /**
@@ -100,6 +121,8 @@ type Section = { key: string; heading: string; items: Pickable[]; newLabel: stri
  * `onNewFood`, a food that isn't saved yet can be made here too: it's saved
  * to the foods, then picked. `onNewRecipe` and `onNewMeal` add the same small
  * link beside their sections' labels, or in place of a list that's empty.
+ * With `several`, foods are ticked, each with its servings, and one button at
+ * the bottom adds them all.
  */
 export function FoodPickerSheet({
   visible,
@@ -108,6 +131,7 @@ export function FoodPickerSheet({
   recipes = [],
   meals = [],
   onPick,
+  several,
   title = 'Pick a saved food',
   onNewFood,
   onNewRecipe,
@@ -118,7 +142,8 @@ export function FoodPickerSheet({
   foods: Pickable[];
   recipes?: Pickable[];
   meals?: Pickable[];
-  onPick: (food: Pickable) => void;
+  onPick?: (food: Pickable) => void;
+  several?: Several;
   title?: string;
   onNewFood?: (draft: FoodDraft) => Food | null;
   /** Make a recipe (the picker is left for the recipe editor). */
@@ -130,6 +155,10 @@ export function FoodPickerSheet({
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
+  // In the order they were ticked, which is the order they're added.
+  const [ticked, setTicked] = useState<Ticked[]>([]);
+  // A second tap while the page slides away doesn't add them again.
+  const added = useRef(false);
 
   // Starts fresh each time it opens. Keyed on `visible` rather than the
   // Modal's onShow, which fires once the slide-in ends (so a quick tap before
@@ -138,13 +167,39 @@ export function FoodPickerSheet({
     if (!visible) return;
     setQuery('');
     setCreating(false);
+    setTicked([]);
+    added.current = false;
   }, [visible]);
+
+  const change = (id: string, next: (t: Ticked) => Ticked) =>
+    setTicked((prev) => prev.map((t) => (t.food.id === id ? next(t) : t)));
+  const pick = (food: Pickable) => {
+    if (!several) return onPick?.(food);
+    setTicked((prev) =>
+      prev.some((t) => t.food.id === food.id)
+        ? prev.filter((t) => t.food.id !== food.id)
+        : [...prev, startPick(food, several.store)],
+    );
+  };
+  const ready: Picked[] = several
+    ? ticked
+        .map((t) => ({ values: pickTotals(t, several.store.lookup), name: pickName(t), foodId: t.food.id }))
+        .filter(({ values }) => values.c + values.p + values.f > 0)
+    : [];
+  const add = () => {
+    if (added.current) return;
+    added.current = true;
+    several?.onAdd(ready);
+  };
+  const recipeIds = useMemo(() => new Set(several?.store.recipes.map((m) => m.id)), [several?.store.recipes]);
 
   const count = foods.length + recipes.length + meals.length;
   const searching = query.trim().length > 0;
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const match = (list: Pickable[]) => (q ? list.filter((f) => f.name.toLowerCase().includes(q)) : list);
+    // A meal or recipe with nothing in it yet has nothing to add.
+    const match = (list: Pickable[]) =>
+      list.filter((f) => (!f.kind || f.c + f.p + f.f > 0) && (!q || f.name.toLowerCase().includes(q)));
     const all: Section[] = [
       { key: 'meals', heading: 'Meals', items: match(meals), newLabel: 'New meal', onNew: onNewMeal },
       { key: 'recipes', heading: 'Recipes', items: match(recipes), newLabel: 'New recipe', onNew: onNewRecipe },
@@ -184,7 +239,10 @@ export function FoodPickerSheet({
         </View>
 
         <KeyboardScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]}
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingBottom: insets.bottom + 32 + (ready.length > 0 ? BAR_HEIGHT : 0) },
+          ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -194,7 +252,11 @@ export function FoodPickerSheet({
               <FoodForm
                 onSave={(draft) => {
                   const food = onNewFood(draft);
-                  if (food) onPick(food);
+                  if (!food) return;
+                  setCreating(false);
+                  // Saved over one that's ticked, it stays ticked, with the new numbers.
+                  if (!ticked.some((t) => t.food.id === food.id)) pick(food);
+                  else change(food.id, (t) => ({ ...t, food }));
                 }}
                 onCancel={() => setCreating(false)}
               />
@@ -242,21 +304,50 @@ export function FoodPickerSheet({
                       ) : null}
                       {section.items.length > 0 ? (
                         <View style={[styles.list, inset(c, isDark)]}>
-                          {section.items.map((food, i) => (
-                            <Pressable
-                              key={food.id}
-                              onPress={() => onPick(food)}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Pick ${food.name}`}
-                              style={({ pressed }) => [
-                                styles.row,
-                                i > 0 && { borderTopWidth: LINE, borderTopColor: c.border },
-                                { opacity: pressed ? 0.6 : 1 },
-                              ]}
-                            >
-                              <FoodRow food={food} />
-                            </Pressable>
-                          ))}
+                          {section.items.map((food, i) => {
+                            if (several) {
+                              const t = ticked.find((p) => p.food.id === food.id);
+                              return (
+                                <PickRow
+                                  key={food.id}
+                                  food={
+                                    t ? { ...food, ...pickTotals(t, several.store.lookup), note: pickNote(t) } : food
+                                  }
+                                  ticked={!!t}
+                                  servings={t?.servings ?? ''}
+                                  amount={t?.amount ?? 1}
+                                  first={i === 0}
+                                  onToggle={() => pick(food)}
+                                  onServings={(value, amount) => change(food.id, (p) => withServings(p, value, amount))}
+                                >
+                                  {t?.rows ? (
+                                    <TodayItems
+                                      rows={t.rows}
+                                      onChange={(key, amount) => change(food.id, (p) => withRow(p, key, amount))}
+                                      lookup={several.store.lookup}
+                                      foods={foods}
+                                      recipeIds={recipeIds}
+                                    />
+                                  ) : null}
+                                </PickRow>
+                              );
+                            }
+                            return (
+                              <Pressable
+                                key={food.id}
+                                onPress={() => pick(food)}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Pick ${food.name}`}
+                                style={({ pressed }) => [
+                                  styles.row,
+                                  i > 0 && { borderTopWidth: LINE, borderTopColor: c.border },
+                                  { opacity: pressed ? 0.6 : 1 },
+                                ]}
+                              >
+                                <FoodRow food={food} />
+                              </Pressable>
+                            );
+                          })}
                         </View>
                       ) : section.onNew ? (
                         // Nothing saved yet: the link fills the list's place.
@@ -280,12 +371,77 @@ export function FoodPickerSheet({
             )}
           </View>
         </KeyboardScrollView>
+
+        {several && !creating ? (
+          <AddBar visible={ready.length > 0} label={several.label} onPress={add} />
+        ) : null}
       </View>
     </Modal>
   );
 }
 
+/** The big button at the bottom of the page, there once something's ticked. */
+function AddBar({ visible, label, onPress }: { visible: boolean; label: string; onPress: () => void }) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  const up = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(up, { toValue: visible ? 1 : 0, duration: 180, useNativeDriver: true }).start();
+  }, [visible, up]);
+  return (
+    <Animated.View
+      pointerEvents={visible ? 'box-none' : 'none'}
+      aria-hidden={!visible}
+      style={[
+        styles.bar,
+        {
+          paddingBottom: Math.max(insets.bottom, 16),
+          backgroundColor: c.bg,
+          borderTopColor: c.border,
+          opacity: up,
+          transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [BAR_HEIGHT, 0] }) }],
+        },
+      ]}
+    >
+      <Pressable
+        onPress={() => {
+          Keyboard.dismiss();
+          onPress();
+        }}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.barButton, { backgroundColor: c.accent, opacity: pressed ? 0.8 : 1 }]}
+      >
+        <Ionicons name="add" size={21} color={c.onAccent} />
+        <Text style={[TEXT.button, { color: c.onAccent }]}>{label}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** The bar's button and the room over it. */
+const BAR_HEIGHT = SIZE.button + 12;
+
 const styles = StyleSheet.create({
+  bar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: 12,
+    paddingHorizontal: 16,
+    borderTopWidth: LINE,
+  },
+  barButton: {
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+    height: SIZE.button,
+    borderRadius: RADIUS.button,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
   pickButton: {
     flexDirection: 'row',
     alignItems: 'center',
