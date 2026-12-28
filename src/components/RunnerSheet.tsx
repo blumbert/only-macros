@@ -102,15 +102,20 @@ function cardHeading(offset: number, noun: 'Training' | 'Targets'): string {
 /** Narrowest half of the training row that still fits cross-training on one line. */
 const NARROW_COL = 120;
 
+/** A day's type by name: one with cross-training and no run is a deload day, not a rest day. */
+type NamedDay = DayType | 'deload';
+
 /** The day's type, for the card's heading: "Today – Rest Day". */
-const DAY_HEADING: Record<DayType, string> = {
+const DAY_HEADING: Record<NamedDay, string> = {
+  deload: 'Deload Day',
   rest: 'Rest Day',
   easy: 'Easy Day',
   workout: 'Workout Day',
   long: 'Long Run Day',
 };
 
-const DAY_NOUN: Record<DayType, string> = {
+const DAY_NOUN: Record<NamedDay, string> = {
+  deload: 'a deload day',
   rest: 'a rest day',
   easy: 'an easy day',
   workout: 'a workout day',
@@ -541,6 +546,10 @@ function DayTargetsCard({
         }
       : null);
 
+  const xt = xtFor(day);
+  // Only the name: its targets are a rest day's plus the cross-training.
+  const named: NamedDay = plan?.type === 'rest' && xt.min > 0 ? 'deload' : (plan?.type ?? 'rest');
+
   // The day's training beside its date, in the Weekly Plan's colours:
   // workouts blue, long runs purple, easy and rest days plain.
   const tagColor =
@@ -554,7 +563,7 @@ function DayTargetsCard({
       onOffset={setOffset}
       tag={
         plan && !problem
-          ? { label: DAY_HEADING[plan.type], color: tagColor, tint: plan.type === 'workout' || plan.type === 'long' }
+          ? { label: DAY_HEADING[named], color: tagColor, tint: plan.type === 'workout' || plan.type === 'long' }
           : null
       }
     />
@@ -582,7 +591,6 @@ function DayTargetsCard({
   const unit = imperial ? 'mi' : 'km';
   const toUnit = (km: number) => Math.round((imperial ? km / KM_PER_MI : km) * 10) / 10;
   const toKm = (v: number) => (imperial ? v * KM_PER_MI : v);
-  const xt = xtFor(day);
   const t = dayTargets(
     profile,
     { type: plan.type, km: plan.km, crossTrainingKcal: xt.kcal },
@@ -628,7 +636,7 @@ function DayTargetsCard({
   const proteinPerKg = Math.round((t.proteinG / profile.weightKg) * 10) / 10;
 
   const why: string[] = [
-    `Carbs ${carbsPerKg} g/kg — the range for ${DAY_NOUN[plan.type]} is ${range.min}–${range.max}.`,
+    `Carbs ${carbsPerKg} g/kg — the range for ${DAY_NOUN[named]} is ${range.min}–${range.max}.`,
     t.goal === 'maintain'
       ? `Protein ${proteinPerKg} g/kg.`
       : t.goal === 'gain'
