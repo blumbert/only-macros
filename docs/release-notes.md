@@ -44,7 +44,7 @@ The AI search server (`server/ai-search`) deploys separately with
 
 ## 1.0.15
 
-Nine new screenshots on a dark page with a quiet glow, in this order: logging,
+Build 47, submitted for review on 2027-01-01. Nine new screenshots on a dark page with a quiet glow, in this order: logging,
 Smart Search, Runner fueling, Meals, Daily Targets, scan, Recipes, Saved foods,
 calendar. The app adds the shorter Smart Search page (where the numbers came
 from sits under the macros); the rest had already gone out over the air.
