@@ -16,7 +16,6 @@
 
 const fs = require('fs');
 const path = require('path');
-const { backdropAt } = require('./store-backdrop.cjs');
 
 const DEPS = process.env.SHOT_DEPS;
 const load = (m) => require(require.resolve(m, DEPS ? { paths: [DEPS] } : undefined));
@@ -38,61 +37,31 @@ const SIZES = [
 // An iPhone's logical width; the status bar is drawn by the frame above it.
 const PHONE = { width: 393, height: 852, statusBar: 54 };
 
-// The glow's colours are Only Macros' in PromoMaster. Highlighted words take turns in the
-// app's macro colours, in its order: carbs, protein, fat.
-const GLOW = { bg: '#0A0B0E', fg: '#F3F5F9', colors: ['#8b5cb8', '#d99a2b', '#4a7fc4'] };
-const HIGHLIGHTS = ['#FFB020', '#5B9BFF', '#B98BFF'];
+// A dark page with a quiet glow at the top. The glow and the highlighted line
+// take turns in the app's macro colours, in its order: carbs, protein, fat.
+const TONES = [
+  { glow: '#33270f', fade: '#17140f', highlight: '#FFB020' },
+  { glow: '#182d50', fade: '#0f1a2e', highlight: '#5B9BFF' },
+  { glow: '#2b2350', fade: '#171430', highlight: '#B98BFF' },
+];
+
+// The day the pictures are taken on, so the calendar always shows a full month.
+const SHOT_DAY = process.env.SHOT_DAY || '2026-12-31T16:00:00';
 
 // Daily Targets, Smart Search, Runner fueling and Meals & Recipes need Premium.
 // The captions leave that out, by choice; the App Store description says
 // which features are Premium (Guideline 2.3.2). The main screen is a Premium
 // user's, with its targets on.
 const SHOTS = [
-  {
-    file: '1-log',
-    title: 'Track macros in <em>seconds</em>',
-    sub: 'Type carbs, protein and fat, or pick a saved food. No ads, no account.',
-  },
-  {
-    file: '2-meals',
-    title: 'Whole meals <em>in one go</em>',
-    sub: 'Save your usual meals. Had 2 eggs, not 3? Change it before you add it.',
-  },
-  {
-    file: '3-targets',
-    title: 'Know your <em>numbers</em>',
-    sub: 'Daily calorie and macro targets from your goal, or set your own.',
-  },
-  {
-    file: '4-scan',
-    title: 'Snap a label. <em>Done.</em>',
-    sub: 'Servings are multiplied for you, and the label is read right on your phone.',
-  },
-  {
-    file: '5-search',
-    title: 'Describe it. <em>Get the macros.</em>',
-    sub: 'Type any meal and get its macros, from the real label when there is one.',
-  },
-  {
-    file: '6-recipes',
-    title: 'Saved <em>recipes</em>',
-    sub: 'Build a dish from your foods, and get its macros per serving.',
-  },
-  {
-    file: '7-foods',
-    title: 'Your usual foods, <em>two taps</em> away',
-    sub: 'Save them once. Then pick one, set the servings, add.',
-  },
-  {
-    file: '8-calendar',
-    title: 'Every day <em>at a glance</em>',
-    sub: 'Macros and calories for the whole month. Missed a day? Fix it later.',
-  },
-  {
-    file: '9-runner',
-    title: 'Fuel the <em>miles</em> you run',
-    sub: 'Daily targets that move with your training, from sports-nutrition research.',
-  },
+  { file: '1-log', title: 'Log macros<br><em>in seconds.</em>', sub: 'One screen. No sign-in.' },
+  { file: '2-search', title: 'Describe it.<br><em>Get the macros.</em>', sub: 'Any food, brand or restaurant.' },
+  { file: '3-runner', title: 'Daily targets<br><em>for runners.</em>', sub: 'Not a runner? You get targets too.' },
+  { file: '4-meals', title: 'Whole meals<br><em>in one go.</em>', sub: 'Save your usuals once.' },
+  { file: '5-targets', title: 'Know your<br><em>numbers.</em>', sub: 'Targets made from your goal.' },
+  { file: '6-scan', title: 'Snap a label.<br><em>Done.</em>', sub: 'Read right on your phone.' },
+  { file: '7-recipes', title: 'Save your<br><em>recipes.</em>', sub: 'Built from your foods.' },
+  { file: '8-foods', title: 'Your foods,<br><em>saved.</em>', sub: 'Save once. Add any time.' },
+  { file: '9-calendar', title: 'Every day<br><em>at a glance.</em>', sub: 'See your whole month.' },
 ];
 
 // The FDA's sample label, as Vision returns it (see parseLabel's tests).
@@ -105,7 +74,19 @@ const LABEL_LINES = [
 ].map((text) => ({ text }));
 
 /** Runs in the page before the app: the stand-in Vision module and tap helpers. */
-function beforeApp(lines) {
+function beforeApp(lines, day) {
+  // The clock starts at the pictures' day and runs on from there.
+  const RealDate = Date;
+  const shift = new RealDate(day).getTime() - RealDate.now();
+  globalThis.Date = class extends RealDate {
+    constructor(...args) {
+      if (args.length) super(...args);
+      else super(RealDate.now() + shift);
+    }
+    static now() {
+      return RealDate.now() + shift;
+    }
+  };
   // The scan button opens the app's own camera straight away; a headless
   // browser has no camera, so it gets a blank one to open and close.
   if (navigator.mediaDevices) {
@@ -342,6 +323,14 @@ async function captureApp(page, step) {
   // A sheet focuses its first button on open, and the browser draws a focus
   // ring an iPhone never would.
   await page.evaluate(() => document.activeElement?.blur());
+  // The (?) help buttons stay out of the pictures: 25 wide, one icon in them.
+  await page.evaluate(() => {
+    for (const b of document.querySelectorAll('[role=button]')) {
+      if (Math.round(b.getBoundingClientRect().width) === 25 && [...b.textContent].length === 1) {
+        b.style.visibility = 'hidden';
+      }
+    }
+  });
   await new Promise((r) => setTimeout(r, 400));
   return page.screenshot({ type: 'png' });
 }
@@ -538,37 +527,34 @@ async function realScanScreen() {
     );
 }
 
-function frameHtml(shot, screenPng, glowPng, highlight, size) {
+function frameHtml(shot, screenPng, tone, size) {
   const w = size.width / 3;
   const h = size.height / 3;
-  const phoneW = 316;
-  const bezel = 9;
-  const screenW = phoneW - bezel * 2;
+  const screenW = 362;
+  const bezel = 5;
   const scale = screenW / PHONE.width;
   return `<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=block">
 <style>
   * { margin: 0; box-sizing: border-box; }
-  html, body { width: ${w}px; height: ${h}px; overflow: hidden; }
   body {
-    font-family: Inter, sans-serif; color: #F3F5F9;
-    background: #0A0B0E url(data:image/png;base64,${glowPng.toString('base64')}) 0 0 / 100% 100%;
-    display: flex; flex-direction: column; align-items: center;
+    width: ${w}px; height: ${h}px; overflow: hidden; font-family: Inter, sans-serif; color: #fff;
+    background: radial-gradient(120% 46% at 50% 0%, ${tone.glow} 0%, ${tone.fade} 45%, #090c13 100%);
   }
-  .caption { padding: 46px 30px 0; text-align: center; }
-  h1 { font-size: 33px; line-height: 1.12; font-weight: 800; letter-spacing: -0.9px; }
-  h1 em { font-style: normal; color: ${highlight}; }
-  p { margin-top: 12px; font-size: 16.5px; line-height: 1.4; font-weight: 500; color: #D3D6E0; }
+  .caption { padding: 32px 16px 0; text-align: center; }
+  h1 { font-size: 40px; line-height: 1.1; font-weight: 800; letter-spacing: -1.4px; }
+  h1 em { font-style: normal; color: ${tone.highlight}; }
+  p { margin-top: 10px; font-size: 16.5px; font-weight: 500; color: #C9CEDA; }
   .phone {
-    margin-top: 30px; width: ${phoneW}px; padding: ${bezel}px;
-    border-radius: 54px; background: #1E222B;
-    box-shadow: 0 0 0 1.5px #343947, 0 30px 70px rgba(0,0,0,0.6);
+    position: absolute; top: 168px; left: ${(w - screenW) / 2 - bezel}px;
+    width: ${screenW + 2 * bezel}px; padding: ${bezel}px; border-radius: 56px;
+    background: #20242e; box-shadow: 0 0 0 1.5px #3b4252;
   }
-  .screen { position: relative; border-radius: 45px; overflow: hidden; background: #0A0B0E; }
-  .status { height: ${PHONE.statusBar * scale}px; display: flex; align-items: center; justify-content: space-between; padding: 0 ${26 * scale}px 0 ${36 * scale}px; }
-  .time { font-size: ${17 * scale}px; font-weight: 600; letter-spacing: -0.2px; }
-  .icons { display: flex; gap: ${6 * scale}px; align-items: center; transform: scale(${scale}); transform-origin: right center; }
-  .island { position: absolute; top: ${11 * scale}px; left: 50%; transform: translateX(-50%); width: ${124 * scale}px; height: ${36 * scale}px; border-radius: 99px; background: #000; }
+  .screen { position: relative; border-radius: 51px; overflow: hidden; background: #000; }
+  .status { height: ${PHONE.statusBar * scale}px; display: flex; align-items: center; justify-content: space-between; padding: 0 26px 0 38px; }
+  .time { font-size: 16.5px; font-weight: 600; }
+  .icons { display: flex; gap: 6px; align-items: center; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 120px; height: 35px; border-radius: 99px; background: #000; box-shadow: 0 0 0 1px #15171c; }
   .app { display: block; width: 100%; }
 </style></head><body>
   <div class="caption"><h1>${shot.title}</h1><p>${shot.sub}</p></div>
@@ -592,7 +578,7 @@ async function main() {
       height: PHONE.height - PHONE.statusBar,
       deviceScaleFactor: 3,
     });
-    await page.evaluateOnNewDocument(beforeApp, LABEL_LINES);
+    await page.evaluateOnNewDocument(beforeApp, LABEL_LINES, SHOT_DAY);
     await page.goto(APP_URL, { waitUntil: 'networkidle0' });
     await page.evaluate(seed);
     await page.reload({ waitUntil: 'networkidle0' });
@@ -618,7 +604,10 @@ async function main() {
 
     // The usual breakfast ticked in Saved food: its totals, and everything in it
     // listed underneath, with one egg fewer than usual.
-    screens['2-meals'] = await captureApp(page, async () => {
+    // A little shorter, so its Add to today button clears the frame's edge.
+    const short = { width: PHONE.width, height: 758, deviceScaleFactor: 3 };
+    await page.setViewport(short);
+    screens['4-meals'] = await captureApp(page, async () => {
       __press('[aria-label="Pick a saved food"]');
       await __wait(900);
       __press('[aria-label="Pick Usual breakfast"]');
@@ -630,9 +619,10 @@ async function main() {
       await __wait(400);
     });
     await page.evaluate(async () => { __press('Cancel'); await __wait(700); });
+    await page.setViewport({ ...short, height: PHONE.height - PHONE.statusBar });
 
     // A recipe's own page: Meals & Recipes, the Recipes tab, scrambled eggs.
-    screens['6-recipes'] = await captureApp(page, async () => {
+    screens['7-recipes'] = await captureApp(page, async () => {
       await __menu('Meals & Recipes');
       const tab = [...document.querySelectorAll('[role=radio]')].find((e) => e.textContent.includes('Recipes'));
       __press(tab);
@@ -648,17 +638,9 @@ async function main() {
     });
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
 
-    // The targets button beside the menu opens on Daily Targets here, since it
-    // sets today's targets. Its main-screen switch is already on.
-    screens['3-targets'] = await captureApp(page, async () => {
-      __press('[aria-label="Targets"]');
-      await __wait(1200);
-    });
-    await page.evaluate(async () => { __press('Done'); await __wait(700); });
-
     // Smart Search from the menu. The preview answers with the app's built-in
     // example.
-    screens['5-search'] = await captureApp(page, async () => {
+    screens['2-search'] = await captureApp(page, async () => {
       await __menu('Smart Search');
       __set('Describe what you ate', 'Chipotle chicken bowl with white rice, black beans, mild salsa and cheese');
       await __wait(200);
@@ -692,7 +674,7 @@ async function main() {
       () => document.querySelector('[aria-label="Per serving Carbs in grams"]')?.value === '37',
     );
     await page.evaluate(() => __wait(300));
-    screens['4-scan'] = await captureApp(page, async () => {
+    screens['6-scan'] = await captureApp(page, async () => {
       __press('[aria-label="One more serving"]');
       await __wait(200);
       __press('[aria-label="One more serving"]');
@@ -704,15 +686,15 @@ async function main() {
 
     // A real photo of the camera at work, when there is one, in place of the form.
     const scanPhoto = await realScanScreen();
-    if (scanPhoto) screens['4-scan'] = scanPhoto;
+    if (scanPhoto) screens['6-scan'] = scanPhoto;
 
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
-    screens['7-foods'] = await captureApp(page, () => __menu('Saved foods'));
+    screens['8-foods'] = await captureApp(page, () => __menu('Saved foods'));
 
     await page.evaluate(async () => { __press('Done'); await __wait(700); });
     // Early in a month the calendar's own month is nearly empty, so the shot
     // shows the month before, with its last logged day picked.
-    screens['8-calendar'] = await captureApp(page, async () => {
+    screens['9-calendar'] = await captureApp(page, async () => {
       await __menu('Calendar');
       if (new Date().getDate() < 15) {
         __press('[aria-label="Previous month"]');
@@ -727,7 +709,7 @@ async function main() {
     // Runner fueling is the second tab behind the targets button. Daily Targets
     // set the seed's targets, so its page first hands them back to Runner
     // fueling, the usual state for someone with a training plan.
-    screens['9-runner'] = await captureApp(page, async () => {
+    screens['3-runner'] = await captureApp(page, async () => {
       __press('[aria-label="Targets"]');
       await __wait(1200);
       __press('[aria-label="Runner fueling"]');
@@ -757,6 +739,17 @@ async function main() {
       await __wait(300);
     });
 
+    // Daily Targets as someone who doesn't run sees it: with no runner profile,
+    // the page has no Runner fueling card.
+    await page.evaluate(() => localStorage.removeItem('macrotracker.runner.v1'));
+    await page.reload({ waitUntil: 'networkidle0' });
+    await page.waitForSelector('[aria-label="Menu"]');
+    screens['5-targets'] = await captureApp(page, async () => {
+      await __wait(800);
+      __press('[aria-label="Targets"]');
+      await __wait(1200);
+    });
+
     fs.rmSync(photo);
 
     const framer = await browser.newPage();
@@ -768,10 +761,7 @@ async function main() {
       await framer.setViewport({ width: size.width / 3, height: size.height / 3, deviceScaleFactor: 3 });
       for (const [i, shot] of SHOTS.entries()) {
         const { width, height } = size;
-        const glow = await sharp(backdropAt(GLOW, i / (SHOTS.length - 1), { width, height }), {
-          raw: { width, height, channels: 3 },
-        }).png().toBuffer();
-        await framer.setContent(frameHtml(shot, screens[shot.file], glow, HIGHLIGHTS[i % 3], size), {
+        await framer.setContent(frameHtml(shot, screens[shot.file], TONES[i % 3], size), {
           waitUntil: 'load',
           timeout: 60000,
         });

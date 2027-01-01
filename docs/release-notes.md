@@ -42,6 +42,22 @@ The AI search server (`server/ai-search`) deploys separately with
 
 ---
 
+## 1.0.15
+
+Nine new screenshots on a dark page with a quiet glow, in this order: logging,
+Smart Search, Runner fueling, Meals, Daily Targets, scan, Recipes, Saved foods,
+calendar. The app adds the shorter Smart Search page (where the numbers came
+from sits under the macros); the rest had already gone out over the air.
+
+```
+• Swipe to earlier days on the main screen and add to them.
+• Add several saved foods at once.
+• The Calendar shows your targets and your monthly average macros.
+• A simpler Smart Search that shows where its numbers came from.
+```
+
+---
+
 ## 1.0.14
 
 Build 46, live since 2026-12-26. New App Store screenshots. The app itself is

@@ -50,7 +50,7 @@ function HowToSearch() {
     <InfoButton title="What to Type">
       {HOW_TO.map(([label, line]) => (
         <View key={label} style={styles.howRow}>
-          <Text style={[styles.howLabel, { color: c.text }]}>{label}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.howLabel, { color: c.text }]}>{label}</Text>
           <Text style={[styles.howLine, { color: c.muted }]}>{line}</Text>
         </View>
       ))}
@@ -66,8 +66,8 @@ function HowToSearch() {
 const FEW_LEFT = 10;
 
 /**
- * Where an answer came from, in one line, so the macros follow straight after
- * the search. How it was worked out and its sources are a tap away.
+ * Where an answer's macros came from, in one line right under them. How it was
+ * worked out and its sources are a tap away.
  */
 function AnswerNote({ report, usage }: { report: AiReport; usage?: { used: number; limit: number } | null }) {
   const { c } = useTheme();
@@ -205,6 +205,7 @@ export function AiSearchSheet({
         prefill={prefill}
         prefillId={prefillId}
         sourceNoun="estimate"
+        note={report ? <AnswerNote key={prefillId} report={report} usage={usage} /> : null}
         onAdded={() => {
           setReport(null);
           setQuery('');
@@ -257,13 +258,11 @@ export function AiSearchSheet({
                 <Ionicons name="alert-circle-outline" size={16} color={c.macro.c} style={styles.lineIcon} />
                 <Text style={[styles.statusText, { color: c.muted }]}>{error}</Text>
               </View>
-            ) : report ? (
-              <AnswerNote key={prefillId} report={report} usage={usage} />
             ) : null}
 
             {usage && usage.limit - usage.used <= FEW_LEFT ? (
               <Text style={[styles.usage, { color: c.muted }]}>
-                {Math.max(0, usage.limit - usage.used)} searches left this month
+                {Math.max(0, usage.limit - usage.used)} {usage.limit - usage.used === 1 ? 'search' : 'searches'} left this month
               </Text>
             ) : null}
           </View>
@@ -333,7 +332,6 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
           </View>
         ) : null}
 
-        <AnswerNote report={r} />
       </View>
 
       <View style={[entryStyles.card, inset(c, isDark)]}>
@@ -352,6 +350,7 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
             <Text style={[styles.unit, { color: c.faint }]}> kcal</Text>
           </Text>
         </View>
+        <AnswerNote report={r} />
         <Text style={[styles.after, { color: c.muted }]}>
           Add it or save it.
         </Text>

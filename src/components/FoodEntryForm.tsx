@@ -44,6 +44,8 @@ type Props = {
   onAdd: (day: DayKey, values: Totals, name?: string) => void;
   /** The page's own way in: scan buttons, a search box. Sits under the day. */
   top: ReactNode;
+  /** Where the numbers came from, right under them. */
+  note?: ReactNode;
   prefill: Prefill | null;
   /** Bump to apply `prefill` again, even when it's equal to the last one. */
   prefillId: number;
@@ -71,6 +73,7 @@ export function FoodEntryForm({
   foods,
   onAdd,
   top,
+  note,
   prefill,
   prefillId,
   sourceNoun,
@@ -161,10 +164,10 @@ export function FoodEntryForm({
         >
           <Ionicons name="chevron-back" size={20} color={c.text} />
         </Pressable>
-        <View style={styles.dayLabelWrap}>
-          <Text style={[styles.eyebrow, { color: c.muted }]}>Adding to</Text>
-          <Text style={[styles.dayLabel, { color: c.text }]}>{dayName}</Text>
-        </View>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.dayLabel, { color: c.text }]}>
+          <Text style={{ color: c.muted }}>Adding to </Text>
+          {dayName}
+        </Text>
         <Pressable
           onPress={() => step(1)}
           disabled={daysBack === 0}
@@ -211,6 +214,7 @@ export function FoodEntryForm({
             {formatNumber(calories(perServing))}. Check the numbers.
           </Text>
         ) : null}
+        {note}
 
         <Text style={[styles.eyebrow, styles.sectionLabel, styles.spaced, { color: c.muted }]}>
           How Much
@@ -317,13 +321,12 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.card,
     borderWidth: LINE,
     paddingHorizontal: SPACE.cardX,
-    paddingVertical: SPACE.cardY,
+    paddingVertical: 9,
   },
   // The chevron has room of its own inside its icon: this puts its edge in
   // line with what's in the cards below.
   dayArrow: { marginHorizontal: -5 },
-  dayLabelWrap: { alignItems: 'center' },
-  dayLabel: { fontSize: 16, fontWeight: '600', lineHeight: 20, marginTop: 2 },
+  dayLabel: { ...TEXT.row, flexShrink: 1 },
   sectionLabel: { marginBottom: 8 },
   spaced: { marginTop: 16 },
   added: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACE.cards, paddingHorizontal: 4 },
