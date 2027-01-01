@@ -16,6 +16,8 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   title: string;
+  /** A (?) beside the title, for what the page doesn't spell out. */
+  info?: ReactNode;
   /** Runs each time the sheet finishes opening. */
   onShow?: () => void;
   /** The close button's label: "Done", or "Close" where nothing gets done. */
@@ -26,10 +28,18 @@ type Props = {
 };
 
 /** A page sheet with a title and a close button, the frame every menu page uses. */
-export function Sheet({ title, contentKey, children, ...frame }: Props) {
+export function Sheet({ title, info, contentKey, children, ...frame }: Props) {
   const { c } = useTheme();
   return (
-    <SheetFrame {...frame} header={<Text style={[styles.title, { color: c.text }]}>{title}</Text>}>
+    <SheetFrame
+      {...frame}
+      header={
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, { color: c.text }]}>{title}</Text>
+          {info}
+        </View>
+      }
+    >
       <SheetScroll contentKey={contentKey}>{children}</SheetScroll>
     </SheetFrame>
   );
@@ -147,6 +157,7 @@ const styles = StyleSheet.create({
   },
   // Level with the tabs' labels.
   tabsDone: { paddingBottom: 11, paddingRight: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center' },
   title: { fontSize: 18, fontWeight: '700' },
   done: { fontSize: 16, fontWeight: '600' },
   scroll: { paddingHorizontal: 16, paddingTop: 12 },

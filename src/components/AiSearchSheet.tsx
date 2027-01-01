@@ -5,10 +5,12 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'r
 import type { DayKey } from '../date';
 import type { FoodsStore } from '../foods';
 import { aiSearch, type AiReport } from '../premium/aiSearch';
+import { basisLine } from '../premium/basis';
 import { EXAMPLE_QUERY, EXAMPLE_REPORT } from '../premium/example';
 import type { Totals } from '../storage';
 import { formatGrams, formatNumber, inset, LINE, NUMBERS, primary, RADIUS, SIZE, SPACE, TEXT, useTheme } from '../theme';
 import { entryStyles, FoodEntryForm, type Prefill } from './FoodEntryForm';
+import { InfoButton } from './InfoButton';
 import { PremiumOffer } from './PremiumOffer';
 import { Sheet } from './Sheet';
 import { DoneTextInput } from './DoneTextInput';
@@ -32,13 +34,85 @@ type Props = {
   onChanged: () => void;
 };
 
-export const BASIS: Record<AiReport['basis'], string> = {
-  product_label: 'From the label',
-  similar_products: 'Estimate: similar products',
-  general_knowledge: 'Estimate: typical values',
-};
-
 const MAX_QUERY = 200;
+
+const HOW_TO: [label: string, line: string][] = [
+  ['Food', 'Type it how you’d say it.'],
+  ['Brand', 'Like Chobani or Ben & Jerry’s.'],
+  ['Amount', '2 slices, 6 oz, half a pint.'],
+  ['Restaurant', 'Name and town, if it’s local.'],
+];
+
+/** The (?) beside the title: what to type, and what happens with it. */
+function HowToSearch() {
+  const { c } = useTheme();
+  return (
+    <InfoButton title="What to Type">
+      {HOW_TO.map(([label, line]) => (
+        <View key={label} style={styles.howRow}>
+          <Text style={[styles.howLabel, { color: c.text }]}>{label}</Text>
+          <Text style={[styles.howLine, { color: c.muted }]}>{line}</Text>
+        </View>
+      ))}
+      <View style={[styles.howDivider, { backgroundColor: c.border }]} />
+      <Text style={[styles.howAfter, { color: c.muted }]}>
+        The app looks it up and fills in the macros. Tap Details to see where they came from.
+      </Text>
+    </InfoButton>
+  );
+}
+
+/** This few searches left is worth saying without being asked. */
+const FEW_LEFT = 10;
+
+/**
+ * Where an answer came from, in one line, so the macros follow straight after
+ * the search. How it was worked out and its sources are a tap away.
+ */
+function AnswerNote({ report, usage }: { report: AiReport; usage?: { used: number; limit: number } | null }) {
+  const { c } = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={styles.result}>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        hitSlop={12}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${basisLine(report)}. Details`}
+        style={styles.noteRow}
+      >
+        <Text numberOfLines={1} style={[styles.basis, { color: c.text }]}>{basisLine(report)}</Text>
+        <View style={styles.noteToggle}>
+          <Text style={[styles.noteToggleText, { color: c.muted }]}>{open ? 'Hide' : 'Details'}</Text>
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={c.muted} />
+        </View>
+      </Pressable>
+      {open ? (
+        <>
+          <Text style={[styles.explanation, { color: c.muted }]}>{report.explanation}</Text>
+          {report.sources.slice(0, 3).map((s) => (
+            <Text
+              key={s.url}
+              onPress={() => void Linking.openURL(s.url)}
+              accessibilityRole="link"
+              numberOfLines={1}
+              style={[styles.source, { color: c.muted }]}
+            >
+              {s.title || s.url}
+            </Text>
+          ))}
+          <Text style={[styles.fine, { color: c.muted }]}>Check it against the package.</Text>
+          {usage ? (
+            <Text style={[styles.fine, { color: c.muted }]}>
+              {usage.used} of {usage.limit} searches used this month
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
 
 /**
  * Premium: describe what you ate in your own words, and Claude works out the
@@ -114,14 +188,14 @@ export function AiSearchSheet({
 
   if (locked) {
     return (
-      <Sheet visible={visible} onClose={onClose} title="Smart Search" closeLabel="Close">
+      <Sheet visible={visible} onClose={onClose} title="Smart Search" info={<HowToSearch />} closeLabel="Close">
         <LockedSearch key={opened} visible={visible} onChanged={onChanged} />
       </Sheet>
     );
   }
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Smart Search">
+    <Sheet visible={visible} onClose={onClose} title="Smart Search" info={<HowToSearch />}>
       <FoodEntryForm
         key={opened}
         today={today}
@@ -137,7 +211,6 @@ export function AiSearchSheet({
         }}
         top={
           <View style={[entryStyles.card, inset(c, isDark)]}>
-            <Text style={[styles.cardLabel, { color: c.muted }]}>Brand and amount help.</Text>
             <View style={styles.searchRow}>
               <DoneTextInput
                 value={query}
@@ -185,29 +258,12 @@ export function AiSearchSheet({
                 <Text style={[styles.statusText, { color: c.muted }]}>{error}</Text>
               </View>
             ) : report ? (
-              <View style={styles.result}>
-                <Text style={[styles.basis, { color: c.text }]}>{BASIS[report.basis]}</Text>
-                <Text style={[styles.explanation, { color: c.muted }]}>{report.explanation}</Text>
-                {report.sources.slice(0, 3).map((s) => (
-                  <Text
-                    key={s.url}
-                    onPress={() => void Linking.openURL(s.url)}
-                    accessibilityRole="link"
-                    numberOfLines={1}
-                    style={[styles.source, { color: c.muted }]}
-                  >
-                    {s.title || s.url}
-                  </Text>
-                ))}
-                <Text style={[styles.check, { color: c.muted }]}>
-                  Check it against the package.
-                </Text>
-              </View>
+              <AnswerNote key={prefillId} report={report} usage={usage} />
             ) : null}
 
-            {usage ? (
+            {usage && usage.limit - usage.used <= FEW_LEFT ? (
               <Text style={[styles.usage, { color: c.muted }]}>
-                {usage.used} of {usage.limit} smart searches used this month
+                {Math.max(0, usage.limit - usage.used)} searches left this month
               </Text>
             ) : null}
           </View>
@@ -277,21 +333,7 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
           </View>
         ) : null}
 
-        <View style={[styles.result, styles.resultLast]}>
-          <Text style={[styles.basis, { color: c.text }]}>{BASIS[r.basis]}</Text>
-          <Text style={[styles.explanation, { color: c.muted }]}>{r.explanation}</Text>
-          {r.sources.map((s) => (
-            <Text
-              key={s.url}
-              onPress={() => void Linking.openURL(s.url)}
-              accessibilityRole="link"
-              numberOfLines={1}
-              style={[styles.source, { color: c.muted }]}
-            >
-              {s.title}
-            </Text>
-          ))}
-        </View>
+        <AnswerNote report={r} />
       </View>
 
       <View style={[entryStyles.card, inset(c, isDark)]}>
@@ -328,6 +370,11 @@ function LockedSearch({ visible, onChanged }: { visible: boolean; onChanged: () 
 }
 
 const styles = StyleSheet.create({
+  howRow: { flexDirection: 'row', gap: 12, marginTop: 8 },
+  howLabel: { ...TEXT.row, width: 92 },
+  howLine: { ...TEXT.hint, flex: 1, lineHeight: 20 },
+  howDivider: { height: LINE, marginTop: 16, marginBottom: 12 },
+  howAfter: TEXT.hint,
   lockedEyebrow: { ...TEXT.label, marginTop: 4, paddingHorizontal: 4 },
   lockedHeadline: { fontSize: 24, fontWeight: '700', letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 4 },
   /** The quiet line over a card's field. */
@@ -380,10 +427,12 @@ const styles = StyleSheet.create({
   statusText: { ...TEXT.hint, flex: 1 },
   // Everything under the explanation sits 8 apart, half of it the links' tap room.
   result: { marginTop: 12 },
-  resultLast: { marginBottom: -4 },
-  basis: TEXT.row,
-  explanation: { ...TEXT.hint, marginTop: 4, marginBottom: 4 },
+  noteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  noteToggle: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  noteToggleText: TEXT.label,
+  basis: { ...TEXT.row, flexShrink: 1 },
+  explanation: { ...TEXT.hint, marginTop: 8, marginBottom: 4 },
   source: { ...TEXT.hint, paddingVertical: 4, textDecorationLine: 'underline' },
-  check: { ...TEXT.fine, marginTop: 4 },
+  fine: { ...TEXT.fine, marginTop: 4 },
   usage: { ...TEXT.fine, fontVariant: ['tabular-nums'], marginTop: 8 },
 });

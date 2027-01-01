@@ -17,7 +17,7 @@ import {
 import { calories } from '../storage';
 import { asDayGoal, autoTargets, type BodyProfile } from '../targets/model';
 import { formatGrams, formatNumber, inset, LINE, MACROS, NUMBERS, RADIUS, SPACE, useTheme } from '../theme';
-import { BASIS } from './AiSearchSheet';
+import { basisLine } from '../premium/basis';
 import { weeklyText } from './TargetsProfileForm';
 
 /*
@@ -85,7 +85,7 @@ export function SearchFindShot() {
   return (
     <Shot>
       <Card>
-        <Text style={[styles.basis, { color: c.text }]}>{BASIS[r.basis]}</Text>
+        <Text style={[styles.basis, { color: c.text }]}>{basisLine(r)}</Text>
         <Text numberOfLines={2} style={[styles.small, { color: c.muted }]}>
           {r.explanation}
         </Text>
